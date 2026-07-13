@@ -1,7 +1,7 @@
-package org.draken.usagi.core.parser
+package org.draken.usanami.core.parser
 
-import org.draken.usagi.core.cache.MemoryContentCache
-import org.draken.usagi.core.model.TestMangaSource
+import org.draken.usanami.core.cache.MemoryContentCache
+import org.draken.usanami.core.model.TestMangaSource
 import tsuki.MangaLoaderContext
 
 @Suppress("unused")

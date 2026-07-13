@@ -1,0 +1,20 @@
+package org.draken.usanami.list.ui.adapter
+
+import com.hannesdorfmann.adapterdelegates4.dsl.adapterDelegateViewBinding
+import org.draken.usanami.core.util.ext.setTextAndVisible
+import org.draken.usanami.databinding.ItemInfoBinding
+import org.draken.usanami.list.ui.model.InfoModel
+import org.draken.usanami.list.ui.model.ListModel
+
+fun infoAD() = adapterDelegateViewBinding<InfoModel, ListModel, ItemInfoBinding>(
+	{ layoutInflater, parent -> ItemInfoBinding.inflate(layoutInflater, parent, false) },
+) {
+
+	bind {
+		binding.textViewTitle.setText(item.title)
+		binding.textViewBody.setTextAndVisible(item.text)
+		binding.textViewTitle.setCompoundDrawablesRelativeWithIntrinsicBounds(
+			item.icon, 0, 0, 0,
+		)
+	}
+}

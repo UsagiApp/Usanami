@@ -1,4 +1,4 @@
-package org.draken.usagi.core.ui
+package org.draken.usanami.core.ui
 
 import android.content.Context
 import androidx.core.content.ContextCompat

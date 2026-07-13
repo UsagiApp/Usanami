@@ -13,16 +13,16 @@ plugins {
 android {
 	compileSdkVersion 'android-37.0'
 	buildToolsVersion = '37.0.0'
-	namespace = 'org.draken.usagi'
+	namespace = 'org.draken.usanami'
 
 	defaultConfig {
-		applicationId 'org.draken.usagi'
+		applicationId 'org.draken.usanami'
 		minSdk = 21
 		targetSdk = 37
 		versionCode = 15
-		versionName = '0.0.32-beta1'
+		versionName = '0.1.0'
 		generatedDensities = []
-		testInstrumentationRunner 'org.draken.usagi.HiltTestRunner'
+		testInstrumentationRunner 'org.draken.usanami.HiltTestRunner'
 		ksp {
 			arg('room.generateKotlin', 'true')
 		}
@@ -173,6 +173,9 @@ dependencies {
 	implementation libs.ssiv
 	implementation libs.disk.lru.cache
 	implementation libs.markwon
+	implementation libs.media3.exoplayer
+	implementation libs.media3.exoplayer.hls
+	implementation libs.media3.ui
 	implementation(libs.usagi.rpc) {
 		exclude group: 'org.json', module: 'json'
 	}

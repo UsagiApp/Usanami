@@ -1,0 +1,17 @@
+package org.draken.usanami.explore.ui.model
+
+import org.draken.usanami.core.model.MangaSourceInfo
+import org.draken.usanami.list.ui.model.ListModel
+import tsuki.util.longHashCode
+
+data class MangaSourceItem(
+	val source: MangaSourceInfo,
+	val isGrid: Boolean,
+) : ListModel {
+
+	val id: Long = source.name.longHashCode()
+
+	override fun areItemsTheSame(other: ListModel): Boolean {
+		return other is MangaSourceItem && other.source == source
+	}
+}

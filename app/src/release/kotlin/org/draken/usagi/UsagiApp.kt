@@ -1,7 +1,7 @@
-package org.draken.usagi
+package org.draken.usanami
 
 import dagger.hilt.android.HiltAndroidApp
-import org.draken.usagi.core.BaseApp
+import org.draken.usanami.core.BaseApp
 
 @HiltAndroidApp
 class UsagiApp : BaseApp()

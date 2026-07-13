@@ -1,4 +1,4 @@
-package org.draken.usagi.core.network
+package org.draken.usanami.core.network
 
 import okhttp3.Interceptor
 import okhttp3.Response
