@@ -72,7 +72,7 @@ class MangaDirectorySelectDialog : AlertDialogFragment<DialogDirectorySelectBind
 	override fun onBuildDialog(builder: MaterialAlertDialogBuilder): MaterialAlertDialogBuilder {
 		return super.onBuildDialog(builder)
 			.setCancelable(true)
-			.setTitle(R.string.manga_save_location)
+			.setTitle(R.string.media_save_location)
 			.setNegativeButton(android.R.string.cancel, null)
 	}
 

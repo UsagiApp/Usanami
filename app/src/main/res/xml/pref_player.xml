@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <ListPreference
+        android:defaultValue="1.0"
+        android:entries="@array/playback_speed_entries"
+        android:entryValues="@array/playback_speed_values"
+        android:key="playback_speed"
+        android:summary="%s"
+        android:title="@string/default_speed" />
+
+    <SwitchPreferenceCompat
+        android:defaultValue="true"
+        android:key="autoplay_next"
+        android:summary="@string/autoplay_next_summary"
+        android:title="@string/autoplay_next" />
+
+    <SwitchPreferenceCompat
+        android:defaultValue="false"
+        android:key="hardware_acceleration"
+        android:summary="@string/hardware_acceleration_summary"
+        android:title="@string/hardware_acceleration" />
+
+    <SwitchPreferenceCompat
+        android:defaultValue="true"
+        android:key="subtitle_use_default"
+        android:summary="@string/subtitle_use_default_summary"
+        android:title="@string/subtitle_use_default" />
+
+</PreferenceScreen>

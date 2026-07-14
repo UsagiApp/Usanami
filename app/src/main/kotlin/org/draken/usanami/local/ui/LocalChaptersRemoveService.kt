@@ -74,7 +74,7 @@ class LocalChaptersRemoveService : CoroutineIntentService() {
 
 	@SuppressLint("InlinedApi")
 	private fun startForeground(jobContext: IntentJobContext) {
-		val title = getString(R.string.local_manga_processing)
+		val title = getString(R.string.local_media_processing)
 		val manager = NotificationManagerCompat.from(this)
 		val channel = NotificationChannelCompat.Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_LOW)
 			.setName(title)

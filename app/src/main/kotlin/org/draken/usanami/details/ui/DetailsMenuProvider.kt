@@ -75,7 +75,7 @@ class DetailsMenuProvider(
 
 			R.id.action_delete -> {
 				buildAlertDialog(activity) {
-					setTitle(R.string.delete_manga)
+					setTitle(R.string.delete_media)
 					setMessage(activity.getString(R.string.text_delete_local_manga, manga.title))
 					setPositiveButton(R.string.delete) { _, _ -> viewModel.deleteLocal() }
 					setNegativeButton(android.R.string.cancel, null)

@@ -64,7 +64,7 @@
 		android:requestLegacyExternalStorage="true"
 		android:roundIcon="@mipmap/ic_launcher_round"
 		android:supportsRtl="true"
-		android:theme="@style/Theme.Usagi"
+		android:theme="@style/Theme.Usanami"
 		tools:ignore="UnusedAttribute">
 
 		<activity
@@ -86,7 +86,7 @@
 		<activity
 			android:name="org.draken.usanami.core.ui.AppCrashActivity"
 			android:process=":crash"
-			android:theme="@style/Theme.Usagi"
+			android:theme="@style/Theme.Usanami"
 			android:launchMode="singleTask"
 			android:taskAffinity="org.draken.usanami.crash" />
 		<activity
@@ -114,7 +114,7 @@
 				<category android:name="android.intent.category.BROWSABLE" />
 
 				<data android:scheme="kotatsu" />
-				<data android:scheme="usagi" />
+				<data android:scheme="usanami" />
 				<data android:host="manga" />
 				<data android:host="kotatsu.app" />
 				<data android:host="yumemi.moe" />
@@ -163,7 +163,7 @@
 				<category android:name="android.intent.category.BROWSABLE" />
 
 				<data android:scheme="kotatsu" />
-				<data android:scheme="usagi" />
+				<data android:scheme="usanami" />
 				<data android:host="about" />
 				<data android:host="sync-settings" />
 			</intent-filter>
@@ -195,9 +195,7 @@
 				<data android:mimeType="application/vnd.android.package-archive" />
 			</intent-filter>
 		</activity>
-		<activity
-			android:name="org.draken.usanami.settings.reader.ReaderTapGridConfigActivity"
-			android:label="@string/reader_actions" />
+		<!-- ReaderTapGridConfigActivity removed: reader feature stripped for video player -->
 		<activity
 			android:name="org.draken.usanami.settings.storage.directories.MangaDirectoriesActivity"
 			android:label="@string/local_manga_directories" />
@@ -256,9 +254,7 @@
 			android:name="org.draken.usanami.sync.ui.SyncAuthActivity"
 			android:exported="true"
 			android:label="@string/sync" />
-		<activity
-			android:name="org.draken.usanami.reader.ui.colorfilter.ColorFilterConfigActivity"
-			android:label="@string/color_correction" />
+		<!-- ColorFilterConfigActivity removed: reader feature stripped for video player -->
 		<activity
 			android:name="org.draken.usanami.scrobbling.common.ui.config.ScrobblerConfigActivity"
 			android:exported="true"
@@ -272,7 +268,7 @@
 				<category android:name="android.intent.category.BROWSABLE" />
 
 				<data android:scheme="kotatsu" />
-				<data android:scheme="usagi" />
+				<data android:scheme="usanami" />
 				<data android:host="shikimori-auth" />
 				<data android:host="anilist-auth" />
 				<data android:host="mal-auth" />
@@ -292,7 +288,7 @@
 				<action android:name="android.intent.action.VIEW" />
 				<category android:name="android.intent.category.DEFAULT" />
 				<data android:scheme="kotatsu+kitsu" />
-				<data android:scheme="usagi+kitsu" />
+				<data android:scheme="usanami+kitsu" />
 			</intent-filter>
 		</activity>
 		<activity
@@ -335,7 +331,7 @@
 				<category android:name="android.intent.category.DEFAULT" />
 				<category android:name="android.intent.category.BROWSABLE" />
 				<data android:scheme="kotatsu" />
-				<data android:scheme="usagi" />
+				<data android:scheme="usanami" />
     			<data android:host="discord-auth" />
 			</intent-filter>
 		</activity>
@@ -1584,7 +1580,7 @@
 				<data android:host="readmanga.me" />
 				<data android:host="seimanga.me" />
 				<data android:host="selfmanga.live" />
-				<data android:host="web.usagi.one" />
+				<data android:host="web.usanami.one" />
 				<data android:host="xxxx.henchan.pro" />
 				<data android:host="xxl.hentaichan.live" />
 				<data android:host="xxx.henchan.pro" />

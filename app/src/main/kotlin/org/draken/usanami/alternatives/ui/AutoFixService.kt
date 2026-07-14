@@ -147,7 +147,7 @@ class AutoFixService : CoroutineIntentService() {
 					.setContentTitle(getString(R.string.fixed))
 					.setContentText(
 						getString(
-							R.string.manga_replaced,
+							R.string.media_replaced,
 							seed.title,
 							seed.source.getTitle(this),
 							replacement.title,

@@ -18,7 +18,7 @@
 		android:scaleType="centerCrop"
 		app:layout_constraintStart_toStartOf="parent"
 		app:layout_constraintTop_toTopOf="parent"
-		app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.Usagi.Cover.Medium"
+		app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.Usanami.Cover.Medium"
 		tools:src="@tools:sample/backgrounds/scenic" />
 
 	<View

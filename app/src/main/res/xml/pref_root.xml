@@ -15,10 +15,10 @@
         android:title="@string/remote_sources" />
 
     <PreferenceScreen
-        android:fragment="org.draken.usanami.settings.ReaderSettingsFragment"
+        android:fragment="org.draken.usanami.settings.PlayerSettingsFragment"
         android:icon="@drawable/ic_book_page"
-        android:key="reader"
-        android:title="@string/reader_settings" />
+        android:key="player"
+        android:title="@string/player_settings" />
 
     <PreferenceScreen
         android:fragment="org.draken.usanami.settings.StorageAndNetworkSettingsFragment"

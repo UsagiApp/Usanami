@@ -120,7 +120,7 @@ class TrackerNotificationHelper @Inject constructor(
 			val style = NotificationCompat.InboxStyle(this)
 			for (item in notifications) {
 				style.addLine(
-					applicationContext.getString(R.string.new_chapters_pattern, item.manga.title, item.newChapters),
+					applicationContext.getString(R.string.new_episodes_pattern, item.manga.title, item.newChapters),
 				)
 			}
 			style.setBigContentTitle(title)
@@ -157,7 +157,7 @@ class TrackerNotificationHelper @Inject constructor(
 		manager.deleteNotificationChannelGroup(LEGACY_CHANNELS_GROUP_ID)
 
 		val channel = NotificationChannelCompat.Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_DEFAULT)
-			.setName(applicationContext.getString(R.string.new_chapters))
+			.setName(applicationContext.getString(R.string.new_episodes))
 			.setDescription(applicationContext.getString(R.string.show_notification_new_chapters_on))
 			.setShowBadge(true)
 			.setLightColor(ContextCompat.getColor(applicationContext, R.color.blue_primary))

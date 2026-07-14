@@ -201,8 +201,8 @@ fun MangaChapter.getLocalizedTitle(resources: Resources, index: Int = -1): Strin
 	val num = numberString()
 	val vol = volumeString()
 	return when {
-		num != null && vol != null -> resources.getString(R.string.chapter_volume_number, vol, num)
-		num != null -> resources.getString(R.string.chapter_number, num)
+		num != null && vol != null -> resources.getString(R.string.episode_volume_number, vol, num)
+		num != null -> resources.getString(R.string.episode_number, num)
 		index > 0 -> resources.getString(
 			R.string.chapters_time_pattern,
 			resources.getString(R.string.unnamed_chapter),

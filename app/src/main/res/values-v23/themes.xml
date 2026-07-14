@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-	<style name="Base.V23.Usagi" parent="Base.Theme.Usagi">
+	<style name="Base.V23.Usanami" parent="Base.Theme.Usanami">
 		<item name="android:statusBarColor">@android:color/transparent</item>
 		<item name="android:navigationBarColor">@color/dim</item>
 	</style>
 
-	<style name="Theme.Usagi" parent="Base.V23.Usagi" />
+	<style name="Theme.Usanami" parent="Base.V23.Usanami" />
 
 </resources>
