@@ -17,7 +17,7 @@ enum class ListSortOrder(
 	ALPHABETIC_REVERSE(R.string.by_name_reverse),
 	RATING(R.string.by_rating),
 	RELEVANCE(R.string.by_relevance),
-	NEW_CHAPTERS(R.string.new_chapters),
+	NEW_CHAPTERS(R.string.new_episodes),
 	LAST_READ(R.string.last_read),
 	LONG_AGO_READ(R.string.long_ago_read),
 	UPDATED(R.string.updated),

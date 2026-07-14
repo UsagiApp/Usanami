@@ -115,7 +115,7 @@ fun downloadItemAD(
 
 			WorkInfo.State.RUNNING -> {
 				binding.textViewStatus.setText(
-					if (item.isPaused) R.string.paused else R.string.manga_downloading_,
+					if (item.isPaused) R.string.paused else R.string.media_downloading_,
 				)
 				binding.progressBar.isIndeterminate = item.isIndeterminate
 				binding.progressBar.isVisible = true

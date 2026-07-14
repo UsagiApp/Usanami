@@ -630,9 +630,9 @@ class DetailsClassicActivity :
 		buttonRead.subtitle = when {
 			isLoading -> getString(R.string.loading_)
 			info.isIncognitoMode -> getString(R.string.incognito_mode)
-			info.isChapterMissing -> getString(R.string.chapter_is_missing)
+			info.isChapterMissing -> getString(R.string.episode_is_missing)
 			info.currentChapter >= 0 -> getString(
-				R.string.chapter_d_of_d,
+				R.string.episode_d_of_d,
 				info.currentChapter + 1,
 				info.totalChapters,
 			)
@@ -686,7 +686,7 @@ class DetailsClassicActivity :
 	private fun openReader(isIncognitoMode: Boolean) {
 		val manga = viewModel.getMangaOrNull() ?: return
 		if (viewModel.historyInfo.value.isChapterMissing) {
-			Toast.makeText(this, R.string.chapter_is_missing, Toast.LENGTH_SHORT).show()
+			Toast.makeText(this, R.string.episode_is_missing, Toast.LENGTH_SHORT).show()
 		} else {
 			val builder = ReaderIntent.Builder(this)
 				.manga(manga)

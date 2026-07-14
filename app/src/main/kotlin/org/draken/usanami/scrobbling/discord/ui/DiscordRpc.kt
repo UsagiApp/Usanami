@@ -96,9 +96,9 @@ class DiscordRpc @Inject constructor(
 		}
 
 		val title = state.getChapterTitle(context.resources)
-		val noTitle = state.chapter.title.isNullOrBlank() || title == context.getString(R.string.chapter_number, state.chapterNumber.toString())
+		val noTitle = state.chapter.title.isNullOrBlank() || title == context.getString(R.string.episode_number, state.chapterNumber.toString())
 		val (presenceState, largeText) = if (noTitle && state.chapter.volume == 0) {
-			context.getString(R.string.chapter_d_of_d, state.chapterNumber, state.chaptersTotal) to
+			context.getString(R.string.episode_d_of_d, state.chapterNumber, state.chaptersTotal) to
 				context.getString(R.string.reading_s, manga.title)
 		} else title to "Season ${state.chapter.volume}, Episode ${state.chapterNumber}"
 

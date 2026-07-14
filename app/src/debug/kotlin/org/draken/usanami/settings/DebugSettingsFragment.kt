@@ -3,7 +3,7 @@ package org.draken.usanami.settings
 import android.os.Bundle
 import androidx.preference.Preference
 import leakcanary.LeakCanary
-import org.draken.usanami.UsagiApp
+import org.draken.usanami.UsanamiApp
 import org.draken.usanami.R
 import org.draken.usanami.core.model.TestMangaSource
 import org.draken.usanami.core.nav.router
@@ -15,7 +15,7 @@ class DebugSettingsFragment : BasePreferenceFragment(R.string.debug), Preference
 	Preference.OnPreferenceClickListener {
 
 	private val application
-		get() = requireContext().applicationContext as UsagiApp
+		get() = requireContext().applicationContext as UsanamiApp
 
 	override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
 		addPreferencesFromResource(R.xml.pref_debug)

@@ -2,50 +2,50 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
 
 	<!-- Base application theme. -->
-	<style name="Base.Theme.Usagi" parent="Theme.Material3.DayNight.NoActionBar">
+	<style name="Base.Theme.Usanami" parent="Theme.Material3.DayNight.NoActionBar">
 
 		<!-- Theme Colors -->
-		<item name="colorPrimary">@color/usagi_primary</item>
-		<item name="colorPrimaryContainer">@color/usagi_primaryContainer</item>
-		<item name="colorOnPrimary">@color/usagi_onPrimary</item>
-		<item name="colorOnPrimaryContainer">@color/usagi_onPrimaryContainer</item>
-		<item name="colorPrimaryInverse">@color/usagi_inversePrimary</item>
-		<item name="colorSecondary">@color/usagi_secondary</item>
-		<item name="colorSecondaryContainer">@color/usagi_secondaryContainer</item>
-		<item name="colorOnSecondary">@color/usagi_onSecondary</item>
-		<item name="colorOnSecondaryContainer">@color/usagi_onSecondaryContainer</item>
-		<item name="colorTertiary">@color/usagi_tertiary</item>
-		<item name="colorTertiaryContainer">@color/usagi_tertiaryContainer</item>
-		<item name="colorOnTertiary">@color/usagi_onTertiary</item>
-		<item name="colorOnTertiaryContainer">@color/usagi_onTertiaryContainer</item>
-		<item name="colorSurface">@color/usagi_surface</item>
-		<item name="colorSurfaceDim">@color/usagi_surfaceDim</item>
-		<item name="colorSurfaceBright">@color/usagi_surfaceBright</item>
-		<item name="colorSurfaceContainerLowest">@color/usagi_surfaceContainerLowest</item>
-		<item name="colorSurfaceContainerLow">@color/usagi_surfaceContainerLow</item>
-		<item name="colorSurfaceContainer">@color/usagi_surfaceContainer</item>
-		<item name="colorSurfaceContainerHigh">@color/usagi_surfaceContainerHigh</item>
-		<item name="colorSurfaceContainerHighest">@color/usagi_surfaceContainerHighest</item>
-		<item name="colorSurfaceVariant">@color/usagi_surfaceVariant</item>
-		<item name="colorOnSurface">@color/usagi_onSurface</item>
-		<item name="colorOnSurfaceVariant">@color/usagi_onSurfaceVariant</item>
-		<item name="colorSurfaceInverse">@color/usagi_inverseSurface</item>
-		<item name="colorOnSurfaceInverse">@color/usagi_inverseOnSurface</item>
-		<item name="colorOnBackground">@color/usagi_onSurface</item>
+		<item name="colorPrimary">@color/usanami_primary</item>
+		<item name="colorPrimaryContainer">@color/usanami_primaryContainer</item>
+		<item name="colorOnPrimary">@color/usanami_onPrimary</item>
+		<item name="colorOnPrimaryContainer">@color/usanami_onPrimaryContainer</item>
+		<item name="colorPrimaryInverse">@color/usanami_inversePrimary</item>
+		<item name="colorSecondary">@color/usanami_secondary</item>
+		<item name="colorSecondaryContainer">@color/usanami_secondaryContainer</item>
+		<item name="colorOnSecondary">@color/usanami_onSecondary</item>
+		<item name="colorOnSecondaryContainer">@color/usanami_onSecondaryContainer</item>
+		<item name="colorTertiary">@color/usanami_tertiary</item>
+		<item name="colorTertiaryContainer">@color/usanami_tertiaryContainer</item>
+		<item name="colorOnTertiary">@color/usanami_onTertiary</item>
+		<item name="colorOnTertiaryContainer">@color/usanami_onTertiaryContainer</item>
+		<item name="colorSurface">@color/usanami_surface</item>
+		<item name="colorSurfaceDim">@color/usanami_surfaceDim</item>
+		<item name="colorSurfaceBright">@color/usanami_surfaceBright</item>
+		<item name="colorSurfaceContainerLowest">@color/usanami_surfaceContainerLowest</item>
+		<item name="colorSurfaceContainerLow">@color/usanami_surfaceContainerLow</item>
+		<item name="colorSurfaceContainer">@color/usanami_surfaceContainer</item>
+		<item name="colorSurfaceContainerHigh">@color/usanami_surfaceContainerHigh</item>
+		<item name="colorSurfaceContainerHighest">@color/usanami_surfaceContainerHighest</item>
+		<item name="colorSurfaceVariant">@color/usanami_surfaceVariant</item>
+		<item name="colorOnSurface">@color/usanami_onSurface</item>
+		<item name="colorOnSurfaceVariant">@color/usanami_onSurfaceVariant</item>
+		<item name="colorSurfaceInverse">@color/usanami_inverseSurface</item>
+		<item name="colorOnSurfaceInverse">@color/usanami_inverseOnSurface</item>
+		<item name="colorOnBackground">@color/usanami_onSurface</item>
 		<item name="colorError">@color/error</item>
 		<item name="colorErrorContainer">@color/errorContainer</item>
 		<item name="colorOnError">@color/onError</item>
 		<item name="colorOnErrorContainer">@color/onErrorContainer</item>
-		<item name="colorOutline">@color/usagi_outline</item>
-		<item name="colorOutlineVariant">@color/usagi_outline</item>
-		<item name="colorControlNormal">@color/usagi_onSurface</item>
-		<item name="colorControlActivated">@color/usagi_primary</item>
+		<item name="colorOutline">@color/usanami_outline</item>
+		<item name="colorOutlineVariant">@color/usanami_outline</item>
+		<item name="colorControlNormal">@color/usanami_onSurface</item>
+		<item name="colorControlActivated">@color/usanami_primary</item>
 		<item name="colorControlHighlight">@color/selector_overlay</item>
-		<item name="android:colorControlNormal">@color/usagi_onSurface</item>
-		<item name="android:colorControlActivated">@color/usagi_primary</item>
+		<item name="android:colorControlNormal">@color/usanami_onSurface</item>
+		<item name="android:colorControlActivated">@color/usanami_primary</item>
 		<item name="android:colorControlHighlight">@color/selector_overlay</item>
-		<item name="android:textColorPrimary">@color/usagi_onSurface</item>
-		<item name="android:textColorSecondary">@color/usagi_onSurfaceVariant</item>
+		<item name="android:textColorPrimary">@color/usanami_onSurface</item>
+		<item name="android:textColorSecondary">@color/usanami_onSurfaceVariant</item>
 
 		<!-- Drawables (icons) -->
 		<item name="actionModeCloseDrawable">@drawable/abc_ic_clear_material</item>
@@ -62,45 +62,45 @@
 		<item name="windowActionModeOverlay">true</item>
 
 		<!-- System components styles -->
-		<item name="android:alertDialogTheme">@style/ThemeOverlay.Usagi.AlertDialog</item>
-		<item name="alertDialogTheme">@style/ThemeOverlay.Usagi.AlertDialog</item>
-		<item name="bottomSheetDialogTheme">@style/ThemeOverlay.Usagi.BottomSheetDialog</item>
-		<item name="sideSheetDialogTheme">@style/ThemeOverlay.Usagi.SideSheetDialog</item>
-		<item name="recyclerViewStyle">@style/Widget.Usagi.RecyclerView</item>
-		<item name="android:dropDownSpinnerStyle">@style/Widget.Usagi.Spinner.DropDown</item>
+		<item name="android:alertDialogTheme">@style/ThemeOverlay.Usanami.AlertDialog</item>
+		<item name="alertDialogTheme">@style/ThemeOverlay.Usanami.AlertDialog</item>
+		<item name="bottomSheetDialogTheme">@style/ThemeOverlay.Usanami.BottomSheetDialog</item>
+		<item name="sideSheetDialogTheme">@style/ThemeOverlay.Usanami.SideSheetDialog</item>
+		<item name="recyclerViewStyle">@style/Widget.Usanami.RecyclerView</item>
+		<item name="android:dropDownSpinnerStyle">@style/Widget.Usanami.Spinner.DropDown</item>
 		<item name="switchPreferenceCompatStyle">@style/Preference.SwitchPreferenceCompat.M3</item>
-		<item name="circularProgressIndicatorStyle">@style/Widget.Usagi.CircularProgressIndicator</item>
-		<item name="linearProgressIndicatorStyle">@style/Widget.Usagi.LinearProgressIndicator</item>
-		<item name="bottomSheetDragHandleStyle">@style/Widget.Usagi.BottomSheet.DragHandle</item>
-		<item name="preferenceTheme">@style/PreferenceThemeOverlay.Usagi</item>
+		<item name="circularProgressIndicatorStyle">@style/Widget.Usanami.CircularProgressIndicator</item>
+		<item name="linearProgressIndicatorStyle">@style/Widget.Usanami.LinearProgressIndicator</item>
+		<item name="bottomSheetDragHandleStyle">@style/Widget.Usanami.BottomSheet.DragHandle</item>
+		<item name="preferenceTheme">@style/PreferenceThemeOverlay.Usanami</item>
 		<!-- Fix crash in A15 -->
 		<item name="actionButtonStyle">@style/Widget.AppCompat.ActionButton</item>
 
 		<!-- Custom views -->
-		<item name="fastScrollerStyle">@style/Widget.Usagi.FastScroller</item>
-		<item name="listItemTextViewStyle">@style/Widget.Usagi.ListItemTextView</item>
-		<item name="dotIndicatorStyle">@style/Widget.Usagi.DotIndicator</item>
-		<item name="badgeViewStyle">@style/Widget.Usagi.BadgeView</item>
-		<item name="coverImageViewStyle">@style/Widget.Usagi.ImageView.Cover</item>
+		<item name="fastScrollerStyle">@style/Widget.Usanami.FastScroller</item>
+		<item name="listItemTextViewStyle">@style/Widget.Usanami.ListItemTextView</item>
+		<item name="dotIndicatorStyle">@style/Widget.Usanami.DotIndicator</item>
+		<item name="badgeViewStyle">@style/Widget.Usanami.BadgeView</item>
+		<item name="coverImageViewStyle">@style/Widget.Usanami.ImageView.Cover</item>
 	</style>
 
 	<!--== Default Theme ==-->
-	<style name="Theme.Usagi" parent="Base.Theme.Usagi" />
+	<style name="Theme.Usanami" parent="Base.Theme.Usanami" />
 
 	<!-- Base ThemeOverlay -->
-	<style name="ThemeOverlay.Usagi" parent="ThemeOverlay.Material3.Light" />
+	<style name="ThemeOverlay.Usanami" parent="ThemeOverlay.Material3.Light" />
 
 	<!-- Monet theme only support S+ -->
-	<style name="ThemeOverlay.Usagi.Monet" parent="ThemeOverlay.Material3.DynamicColors.Light" />
+	<style name="ThemeOverlay.Usanami.Monet" parent="ThemeOverlay.Material3.DynamicColors.Light" />
 
 	<!-- Expressive Monet theme -->
-	<style name="ThemeOverlay.Usagi.Expressive" parent="ThemeOverlay.Material3Expressive.DynamicColors.DayNight">
+	<style name="ThemeOverlay.Usanami.Expressive" parent="ThemeOverlay.Material3Expressive.DynamicColors.DayNight">
 		<item name="alertDialogTheme">@style/ThemeOverlay.Material3Expressive.Dialog.Alert</item>
 		<item name="materialAlertDialogTheme">@style/ThemeOverlay.Material3Expressive.MaterialAlertDialog</item>
 
 		<item name="appBarLayoutStyle">@style/Widget.Material3Expressive.AppBarLayout</item>
 		<item name="collapsingToolbarLayoutStyle">@style/Widget.Material3Expressive.CollapsingToolbar</item>
-		<item name="collapsingToolbarLayoutMediumStyle">@style/Widget.Usagi.CollapsingToolbar.Medium.Expressive</item>
+		<item name="collapsingToolbarLayoutMediumStyle">@style/Widget.Usanami.CollapsingToolbar.Medium.Expressive</item>
 		<item name="collapsingToolbarLayoutLargeStyle">@style/Widget.Material3Expressive.CollapsingToolbar.Large</item>
 
 		<item name="materialSearchBarStyle">@style/Widget.Material3Expressive.SearchBar</item>
@@ -135,13 +135,13 @@
 		<item name="materialButtonGroupStyle">@style/Widget.Material3Expressive.MaterialButtonGroup</item>
 		<item name="materialButtonToggleGroupStyle">@style/Widget.Material3Expressive.MaterialButtonToggleGroup</item>
 
-		<item name="bottomNavigationStyle">@style/Widget.Usagi.BottomNavigationView.Expressive</item>
+		<item name="bottomNavigationStyle">@style/Widget.Usanami.BottomNavigationView.Expressive</item>
 		<item name="navigationRailStyle">@style/Widget.Material3Expressive.NavigationRailView</item>
 
 		<item name="toolbarStyle">@style/Widget.Material3Expressive.Toolbar</item>
 		<item name="toolbarSurfaceStyle">@style/Widget.Material3Expressive.Toolbar.Surface</item>
 
-		<item name="linearProgressIndicatorStyle">@style/Widget.Usagi.LinearProgressIndicator.Expressive</item>
+		<item name="linearProgressIndicatorStyle">@style/Widget.Usanami.LinearProgressIndicator.Expressive</item>
 		<item name="circularProgressIndicatorStyle">@style/Widget.Material3Expressive.CircularProgressIndicator.Wavy</item>
 
 		<item name="expandedTitleTextAppearance">?attr/textAppearanceHeadlineSmall</item>
@@ -175,12 +175,12 @@
 	</style>
 
 	<!-- Changes only for night -->
-	<style name="ThemeOverlay.Usagi.Amoled" parent="" />
+	<style name="ThemeOverlay.Usanami.Amoled" parent="" />
 
 	<!-- App Widgets -->
 
-	<style name="Theme.Usagi.AppWidgetContainer" parent="@style/Theme.MaterialComponents.Light">
-		<item name="android:colorBackground">@color/usagi_background</item>
-		<item name="android:panelColorBackground">@color/usagi_primaryContainer</item>
+	<style name="Theme.Usanami.AppWidgetContainer" parent="@style/Theme.MaterialComponents.Light">
+		<item name="android:colorBackground">@color/usanami_background</item>
+		<item name="android:panelColorBackground">@color/usanami_primaryContainer</item>
 	</style>
 </resources>

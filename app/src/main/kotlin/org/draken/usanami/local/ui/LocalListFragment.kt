@@ -119,7 +119,7 @@ class LocalListFragment : MangaListFragment(), FilterCoordinator.Owner {
 
 	private fun showDeletionConfirm(ids: Set<Long>, mode: ActionMode?) {
 		MaterialAlertDialogBuilder(context ?: return)
-			.setTitle(R.string.delete_manga)
+			.setTitle(R.string.delete_media)
 			.setMessage(getString(R.string.text_delete_local_manga_batch))
 			.setPositiveButton(R.string.delete) { _, _ ->
 				viewModel.delete(ids)

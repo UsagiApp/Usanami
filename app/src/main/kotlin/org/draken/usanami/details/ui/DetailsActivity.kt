@@ -532,7 +532,7 @@ class DetailsActivity :
 		textViewChapters.text = when {
 			isLoading -> getString(R.string.loading_)
 			info.currentChapter >= 0 -> getString(
-				R.string.chapter_d_of_d,
+				R.string.episode_d_of_d,
 				info.currentChapter + 1,
 				info.totalChapters,
 			).withEstimatedTime(info.estimatedTime)

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:title="@string/reader_settings">
+
+    <PreferenceCategory android:title="@string/reader_settings">
+
+        <ListPreference
+            android:key="reader_mode"
+            android:title="@string/reader_mode"
+            app:useSimpleSummaryProvider="true" />
+
+        <Preference
+            android:key="reader_mode_detect"
+            android:title="@string/reader_mode_detect"
+            android:summary="@string/reader_mode_detect_summary" />
+
+        <ListPreference
+            android:key="zoom_mode"
+            android:title="@string/zoom_mode"
+            app:useSimpleSummaryProvider="true" />
+
+        <MultiSelectListPreference
+            android:key="reader_crop"
+            android:title="@string/crop_pages"
+            app:useSimpleSummaryProvider="true" />
+
+        <org.draken.usanami.settings.utils.SliderPreference
+            android:key="webtoon_zoom_out"
+            android:stepSize="5"
+            android:title="@string/webtoon_zoom_out"
+            android:valueFrom="0"
+            android:valueTo="50"
+            app:defaultValue="0" />
+
+        <Preference
+            android:key="reader_tap_actions"
+            android:title="@string/reader_actions" />
+
+    </PreferenceCategory>
+
+</PreferenceScreen>

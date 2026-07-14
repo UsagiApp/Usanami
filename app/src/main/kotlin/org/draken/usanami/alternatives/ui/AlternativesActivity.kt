@@ -105,7 +105,7 @@ class AlternativesActivity : BaseActivity<ActivityAlternativesBinding>(),
 	private fun confirmMigration(target: Manga) {
 		buildAlertDialog(this, isCentered = true) {
 			setIcon(R.drawable.ic_replace)
-			setTitle(R.string.manga_migration)
+			setTitle(R.string.media_migration)
 			setMessage(
 				getString(
 					R.string.migrate_confirmation,

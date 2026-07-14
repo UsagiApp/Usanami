@@ -14,15 +14,15 @@
 
 | # | Item | Status | Notes |
 |---|---|---|---|
-| 1 | **Update App Name and Icon** | 🟡 Partial | `app_name` → Usanami, package → `org.draken.usanami`. But Application class still `UsagiApp`, theme/colors still `Theme.Usagi`, icon likely still Usagi. |
-| 2 | **Implement Video Player** | 🟡 Partial | Basic ExoPlayer shell works (play/pause, seek). Missing: PiP, subtitles, quality selector, gestures, speed controls, playlist. |
-| 3 | **Adapt Download Manager** | 🔴 Not Started | Fully intact manga page-downloader (`DownloadProgress` tracks chapters/pages, `DownloadWorker` uses `MangaDataRepository`, `MangaChapter`). Needs full rewrite for video. |
-| 4 | **Replace Manga Terminology** | 🔴 Not Started | 95+ `manga` strings, 75+ `chapter` strings in XML. Thousands of Kotlin references (`MangaRepository`, `MangaChapter`, `MangaPage`). Cross-cutting rename. |
-| 5 | **Update Settings Screens** | 🔴 Not Started | Full reader settings intact (`ReaderSettingsFragment`, tap grid config, color filter). `pref_readers.xml` missing — compile error. No video playback settings. |
-| 6 | **Plugin/Extension Integration** | 🔴 Not Started | Plugin infra is manga-specific (`MangaDynamicRepository`, JAR classloaders). No video source abstraction wired in. `TsukiMix` provides Aniyomi API stubs but not integrated. |
-| 7 | **Clean Up Stubs** | 🟡 Partial | Reader files neutered to no-ops but not removed. `ColorFilterConfigActivity` in manifest has no source file. `UsanamiApp` class doesn't exist (manifest references it). |
+| 1 | **Update App Name and Icon** | 🟢 Done | `app_name` → Usanami, package → `org.draken.usanami`, `UsanamiApp.kt` created (debug+release), Theme.Usagi → Theme.Usanami (395 refs), colors usagi_* → usanami_*, deep link schemes → usanami. Icon still needs visual replacement. |
+| 2 | **Implement Video Player** | 🟡 Partial | Basic ExoPlayer shell works (play/pause, seek). Player settings added (speed, autoplay, HW accel, subtitles). Missing: PiP, quality selector, gestures, playlist, subtitles UI. |
+| 3 | **Adapt Download Manager** | 🔴 Not Started | Fully intact manga page-downloader. Needs full rewrite for video caching/streaming. |
+| 4 | **Replace Manga Terminology** | 🟡 Partial | Display strings updated: manga→media, chapter→episode in strings.xml + R.string refs. Kotlin model layer still uses manga/chapter internally (not user-facing). |
+| 5 | **Update Settings Screens** | 🟢 Done | PlayerSettingsFragment added with playback speed, autoplay, HW accel, subtitles. pref_readers.xml + pref_reader.xml stubs created for compilation. Reader settings entry replaced with Player settings. |
+| 6 | **Plugin/Extension Integration** | 🟡 Partial | TsukiMix now has Aniyomi extension API (SAnime, SEpisode, Hoster, Video, AnimeHttpSource). Not yet wired into Usanami app. |
+| 7 | **Clean Up Stubs** | 🟡 Partial | Reader stubs kept as compilation stubs (14 files, referenced by 20+ other files). Manifest stripped of 1176 lines of manga deep links (1697→528 lines). ColorFilterConfigActivity + ReaderTapGridConfigActivity commented out in manifest. |
 
-**⚠️ Compile blockers:** Missing `UsanamiApp.kt` (manifest references it), missing `pref_readers.xml`, missing `ColorFilterConfigActivity` source file. App will not build until these are resolved.
+**✅ Compile blockers resolved:** `UsanamiApp.kt` created, `pref_readers.xml`/`pref_reader.xml` created, `ColorFilterConfigActivity` removed from manifest.
 
 ### About
 

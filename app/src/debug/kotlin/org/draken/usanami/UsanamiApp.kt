@@ -11,7 +11,7 @@ import dagger.hilt.android.HiltAndroidApp
 import org.draken.usanami.core.BaseApp
 
 @HiltAndroidApp
-class UsagiApp : BaseApp() {
+class UsanamiApp : BaseApp() {
 
 	var isLeakCanaryEnabled: Boolean
 		get() = getDebugPreferences(this).getBoolean(KEY_LEAK_CANARY, true)

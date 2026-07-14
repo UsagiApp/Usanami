@@ -7,17 +7,17 @@
     <string name="error_occurred">An error occurred</string>
     <string name="network_error">Network error</string>
     <string name="details">Details</string>
-    <string name="chapters">Chapters</string>
+    <string name="episodes">Episodes</string>
     <string name="list">Liste</string>
     <string name="detailed_list">Detailed list</string>
     <string name="grid">Grid</string>
     <string name="cover_only">Cover only</string>
     <string name="list_mode">List mode</string>
     <string name="settings">Settings</string>
-    <string name="remote_sources">Manga sources</string>
+    <string name="remote_sources">Media sources</string>
     <string name="loading_">Loading…</string>
     <string name="computing_">Computing…</string>
-	<string name="chapter_d_of_d">Chapter %1$d of %2$d</string>
+	<string name="episode_d_of_d">Episode %1$d of %2$d</string>
     <string name="close">Close</string>
     <string name="try_again">Try again</string>
     <!-- Should be short -->
@@ -35,8 +35,8 @@
     <string name="create_shortcut">Create shortcut</string>
     <string name="share_s">Share %s</string>
     <string name="search">Search</string>
-    <string name="search_manga">Search manga</string>
-    <string name="manga_downloading_">Downloading…</string>
+    <string name="search_media">Search media</string>
+    <string name="media_downloading_">Downloading…</string>
     <string name="processing_">Processing…</string>
     <string name="download_complete">Downloaded</string>
     <string name="downloads">Downloads</string>
@@ -73,9 +73,11 @@
     <string name="read_mode">Read mode</string>
     <string name="grid_size">Grid size</string>
     <string name="search_on_s">Search on %s</string>
-    <string name="delete_manga">Delete manga</string>
-    <string name="text_delete_local_manga">Permanently delete \"%s\" from device?</string>
-    <string name="reader_settings">Reader settings</string>
+    <string name="delete_media">Delete media</string>
+    <string name="text_delete_local_media">Permanently delete \"%s\" from device?</string>
+    <string name="player_settings">Player settings</string>
+    <string name="playback_speed">Playback speed</string>
+    <string name="default_speed">Default speed</string>
     <string name="switch_pages">Switch pages</string>
     <string name="_continue">Continue</string>
     <string name="error">Error</string>
@@ -89,7 +91,7 @@
     <string name="open_in_browser">Open in web browser</string>
     <string name="notifications">Notifications</string>
     <string name="enabled_d_of_d" tools:ignore="PluralsCandidate">%1$d of %2$d on</string>
-    <string name="new_chapters">New chapters</string>
+    <string name="new_episodes">New episodes</string>
     <string name="download">Download</string>
     <string name="notifications_settings">Notifications settings</string>
     <string name="notification_sound">Notification sound</string>
@@ -101,13 +103,13 @@
     <string name="text_search_holder_secondary">Try to reformulate the query.</string>
     <string name="text_history_holder_primary">What you read will be displayed here</string>
     <string name="text_history_holder_secondary">Find what to read in the «Explore» section</string>
-    <string name="text_empty_holder_secondary_filtered">There are no manga matching the filters you selected</string>
+    <string name="text_empty_holder_secondary_filtered">There are no media matching the filters you selected</string>
     <string name="text_local_holder_primary">Save something first</string>
     <string name="text_local_holder_secondary">Save something from an online catalog or import it from a file.</string>
-    <string name="manga_shelf">Shelf</string>
-    <string name="recent_manga">Recent</string>
+    <string name="media_shelf">Shelf</string>
+    <string name="recent_media">Recent</string>
     <string name="pages_animation">Page animation</string>
-    <string name="manga_save_location">Downloads folder</string>
+    <string name="media_save_location">Downloads folder</string>
     <string name="not_available">Not available</string>
     <string name="cannot_find_available_storage">No available storage</string>
     <string name="other_storage">Other storage</string>
@@ -116,7 +118,7 @@
     <string name="favourites_category_empty">Empty category</string>
     <string name="read_later">Read later</string>
     <string name="updates">Updates</string>
-    <string name="text_feed_holder">New chapters of what you are reading are shown here</string>
+    <string name="text_feed_holder">New episodes of what you are reading are shown here</string>
     <string name="search_results">Search results</string>
     <string name="new_version_s">New version: %s</string>
     <string name="size_s">Size: %s</string>
@@ -130,7 +132,7 @@
     <string name="enter_password">Enter password</string>
     <string name="wrong_password">Wrong password</string>
     <string name="protect_application">Protect the app</string>
-    <string name="protect_application_summary">Ask for password when starting Usagi</string>
+    <string name="protect_application_summary">Ask for password when starting Usanami</string>
     <string name="repeat_password">Repeat the password</string>
     <string name="passwords_mismatch">Mismatching passwords</string>
     <string name="about">About</string>
@@ -161,7 +163,7 @@
     <string name="group">Group</string>
     <string name="today">Today</string>
     <string name="tap_to_try_again">Tap to try again</string>
-    <string name="reader_mode_hint">The chosen configuration will be remembered for this manga</string>
+    <string name="reader_mode_hint">The chosen configuration will be remembered for this media</string>
     <string name="silent">Silent</string>
     <string name="captcha_required">CAPTCHA required</string>
     <string name="captcha_solve">Solve</string>
@@ -169,9 +171,9 @@
     <string name="cookies_cleared">All cookies were removed</string>
     <string name="clear_feed">Clear feed</string>
     <string name="text_clear_updates_feed_prompt">Clear all update history permanently?</string>
-    <string name="check_for_new_chapters">Check for new chapters</string>
+    <string name="check_for_new_episodes">Check for new episodes</string>
     <string name="reverse">Reverse</string>
-    <string name="chapters_grid_view">Grid view</string>
+    <string name="episodes_grid_view">Grid view</string>
     <string name="sign_in">Sign in</string>
     <string name="auth_required">Sign in to view this content</string>
     <string name="default_s">Default: %s</string>
@@ -185,7 +187,7 @@
     <string name="tracker_warning">Some devices have different system behavior, which may break background tasks.</string>
     <string name="read_more">Read more</string>
     <string name="queued">Queued</string>
-    <string name="chapter_is_missing">The chapter is missing</string>
+    <string name="episode_is_missing">The episode is missing</string>
     <string name="about_app_translation_summary">Translate this app</string>
     <string name="about_app_translation">Translation</string>
     <string name="auth_complete">Authorized</string>
@@ -195,7 +197,7 @@
     <string name="state_finished">Finished</string>
     <string name="state_ongoing">Ongoing</string>
     <string name="system_default">Default</string>
-    <string name="exclude_nsfw_from_history">Exclude NSFW manga from history</string>
+    <string name="exclude_nsfw_from_history">Exclude NSFW media from history</string>
     <string name="show_pages_numbers">Numbered pages</string>
     <string name="screenshots_policy">Screenshot policy</string>
     <string name="screenshots_allow">Allow</string>
@@ -203,17 +205,17 @@
     <string name="screenshots_block_all">Always block</string>
     <string name="suggestions">Suggestions</string>
     <string name="suggestions_enable">Enable suggestions</string>
-    <string name="suggestions_summary">Suggest manga based on your preferences</string>
+    <string name="suggestions_summary">Suggest media based on your preferences</string>
     <string name="suggestions_info">All data is only analyzed locally on this device and never sent anywhere.</string>
-    <string name="text_suggestion_holder">Start reading manga and you will get personalized suggestions</string>
-    <string name="exclude_nsfw_from_suggestions">Do not suggest NSFW manga</string>
+    <string name="text_suggestion_holder">Start reading media and you will get personalized suggestions</string>
+    <string name="exclude_nsfw_from_suggestions">Do not suggest NSFW media</string>
     <string name="enabled">Enabled</string>
     <string name="disabled">Disabled</string>
     <string name="reset_filter">Reset filter</string>
     <string name="enter_name">Enter name</string>
     <string name="pinned_sources_only">Pinned sources only</string>
     <string name="hide_empty_sources">Hide empty sources</string>
-    <string name="onboard_text">Select languages which you want to read manga. You can change it later in settings.</string>
+    <string name="onboard_text">Select languages which you want to read media. You can change it later in settings.</string>
     <string name="never">Never</string>
     <string name="only_using_wifi">Only on Wi-Fi</string>
     <string name="always">Always</string>
@@ -222,21 +224,21 @@
     <string name="nsfw">18+</string>
     <string name="nsfw_16">16+</string>
     <string name="various_languages">Various languages</string>
-    <string name="search_chapters">Find chapter</string>
-    <string name="chapters_empty">No chapters in this manga</string>
+    <string name="search_episodes">Find episode</string>
+    <string name="episodes_empty">No episodes in this media</string>
     <string name="percent_string_pattern" translatable="false">%1$s%%</string>
     <string name="appearance">Appearance</string>
     <string name="suggestions_updating">Suggestions updating</string>
     <string name="suggestions_excluded_genres">Exclude genres</string>
     <string name="suggestions_excluded_genres_summary">Specify genres that you do not want to see in the suggestions</string>
-    <string name="text_delete_local_manga_batch">Delete selected items from device permanently?</string>
+    <string name="text_delete_local_media_batch">Delete selected items from device permanently?</string>
     <string name="removal_completed">Removal completed</string>
     <string name="shikimori" translatable="false">Shikimori</string>
     <string name="anilist" translatable="false">AniList</string>
     <string name="download_slowdown">Download slowdown</string>
     <string name="download_slowdown_summary">Helps avoid blocking your IP address</string>
-    <string name="local_manga_processing">Saved manga processing</string>
-    <string name="chapters_will_removed_background">Chapters will be removed in the background</string>
+    <string name="local_media_processing">Saved media processing</string>
+    <string name="episodes_will_removed_background">Episodes will be removed in the background</string>
     <string name="canceled">Canceled</string>
     <string name="account_already_exists">Account already exists</string>
     <string name="back">Back</string>
@@ -244,10 +246,10 @@
     <string name="sync_title">Sync your data</string>
     <string name="email_enter_hint">Enter your email to continue</string>
     <string name="hide">Hide</string>
-    <string name="new_sources_text">New manga sources are available</string>
-    <string name="check_new_chapters_title">Check for new chapters and notify about it</string>
-    <string name="show_notification_new_chapters_on">You will receive notifications about updates of manga you are reading</string>
-    <string name="show_notification_new_chapters_off">You will not receive notifications but new chapters will be highlighted in the lists</string>
+    <string name="new_sources_text">New media sources are available</string>
+    <string name="check_new_episodes_title">Check for new episodes and notify about it</string>
+    <string name="show_notification_new_episodes_on">You will receive notifications about updates of media you are reading</string>
+    <string name="show_notification_new_episodes_off">You will not receive notifications but new episodes will be highlighted in the lists</string>
     <string name="notifications_enable">Enable notifications</string>
     <string name="name">Name</string>
     <string name="edit">Edit</string>
@@ -265,7 +267,7 @@
     <string name="dns_over_https">DNS over HTTPS</string>
     <string name="default_mode">Default mode</string>
     <string name="detect_reader_mode">Autodetect reader mode</string>
-    <string name="detect_reader_mode_summary">Automatically detect if manga is webtoon</string>
+    <string name="detect_reader_mode_summary">Automatically detect if media is webtoon</string>
     <string name="disable_battery_optimization">Disable battery optimization</string>
     <string name="disable_battery_optimization_summary">Helps with background updates checks</string>
     <string name="crash_text">Something went wrong. Please submit a bug report to the developers to help us fix it.</string>
@@ -280,13 +282,13 @@
     <string name="status_dropped">Dropped</string>
     <string name="disable_all">Disable all</string>
     <string name="use_fingerprint">Use biometric if available</string>
-    <string name="appwidget_shelf_description">Manga from your favorites</string>
-    <string name="appwidget_recent_description">Your recently read manga</string>
+    <string name="appwidget_shelf_description">Media from your favorites</string>
+    <string name="appwidget_recent_description">Your recently read media</string>
     <string name="report">Report</string>
     <string name="show_reading_indicators">Show reading progress indicators</string>
     <string name="data_deletion">Data deletion</string>
     <string name="show_reading_indicators_summary">Show percentage read in history and favorites</string>
-    <string name="exclude_nsfw_from_history_summary">Manga marked as NSFW will never be added to the history and your progress will not be saved</string>
+    <string name="exclude_nsfw_from_history_summary">Media marked as NSFW will never be added to the history and your progress will not be saved</string>
     <string name="clear_cookies_summary">Can help in case of some issues. All authorizations will be invalidated</string>
     <string name="show_all">Show all</string>
     <string name="invalid_domain_message">Invalid domain</string>
@@ -297,19 +299,19 @@
     <string name="history_cleared">History cleared</string>
     <string name="manage">Manage</string>
     <string name="no_bookmarks_yet">No bookmarks yet</string>
-    <string name="no_bookmarks_summary">You can create bookmark while reading manga</string>
+    <string name="no_bookmarks_summary">You can create bookmark while reading media</string>
     <string name="bookmarks_removed">Bookmarks removed</string>
-    <string name="no_manga_sources">No manga sources</string>
-    <string name="no_manga_sources_text">Enable manga sources to read manga online</string>
+    <string name="no_media_sources">No media sources</string>
+    <string name="no_media_sources_text">Enable media sources to read media online</string>
     <string name="random">Random</string>
-    <string name="categories_delete_confirm">Are you sure you want to delete the selected favorite categories?\nAll manga in it will be lost and this cannot be undone.</string>
+    <string name="categories_delete_confirm">Are you sure you want to delete the selected favorite categories?\nAll media in it will be lost and this cannot be undone.</string>
     <string name="reorder">Reorder</string>
     <string name="empty">Empty</string>
     <string name="explore">Explore</string>
     <string name="confirm_exit">Press "Back" again to exit</string>
     <string name="exit_confirmation_summary">Press "Back" twice to exit the app</string>
     <string name="exit_confirmation">Exit confirmation</string>
-    <string name="saved_manga">Saved manga</string>
+    <string name="saved_media">Saved media</string>
     <string name="pages_cache">Pages cache</string>
     <string name="other_cache">Other cache</string>
     <string name="storage_usage">Storage usage</string>
@@ -320,20 +322,20 @@
     <string name="not_found_404">Content not found or removed</string>
     <string name="download_summary_pattern" translatable="false">%1$s · %2$s</string>
     <string name="incognito_mode">Incognito mode</string>
-    <string name="no_chapters">No chapters</string>
+    <string name="no_episodes">No episodes</string>
     <string name="automatic_scroll">Automatic scroll</string>
     <string name="reader_info_pattern">Ch. %1$d/%2$d Pg. %3$d/%4$d</string>
     <string name="reader_info_bar">Show information bar in reader</string>
     <string name="comics_archive">Comics archive</string>
     <string name="folder_with_images">Folder with images</string>
-    <string name="importing_manga">Importing manga</string>
+    <string name="importing_media">Importing media</string>
     <string name="import_completed">Import completed</string>
     <string name="import_completed_hint">You can delete the original file from storage to save space</string>
     <string name="import_will_start_soon">Import will start soon</string>
     <string name="feed">Feed</string>
-    <string name="manga_error_description_pattern">Error details:&lt;br&gt;&lt;tt&gt;%1$s&lt;/tt&gt;&lt;br&gt;&lt;br&gt;1. Try to &lt;a href="%2$s"&gt;open manga in a web browser&lt;/a&gt; to ensure it is available on its source&lt;br&gt;2. Make sure you are using the &lt;a href="kotatsu://about"&gt;latest version of Usagi&lt;/a&gt;&lt;br&gt;3. If it is available, send an error report to the developers.</string>
-    <string name="history_shortcuts">Show recent manga shortcuts</string>
-    <string name="history_shortcuts_summary">Make recent manga available by long pressing on application icon</string>
+    <string name="media_error_description_pattern">Error details:&lt;br&gt;&lt;tt&gt;%1$s&lt;/tt&gt;&lt;br&gt;&lt;br&gt;1. Try to &lt;a href="%2$s"&gt;open media in a web browser&lt;/a&gt; to ensure it is available on its source&lt;br&gt;2. Make sure you are using the &lt;a href="kotatsu://about"&gt;latest version of Usanami&lt;/a&gt;&lt;br&gt;3. If it is available, send an error report to the developers.</string>
+    <string name="history_shortcuts">Show recent media shortcuts</string>
+    <string name="history_shortcuts_summary">Make recent media available by long pressing on application icon</string>
     <string name="reader_control_ltr_summary">Do not adjust the page switching direction to the reader mode, e. g. pressing the right key always switches to the next page. This option affects only hardware input devices</string>
     <string name="reader_control_ltr">Ergonomic reader control</string>
     <string name="color_correction">Color correction</string>
@@ -346,9 +348,9 @@
     <string name="reader_slider">Show page switching slider</string>
     <string name="webtoon_zoom">Webtoon zoom</string>
     <string name="network_unavailable">Network is not available</string>
-    <string name="network_unavailable_hint">Turn on Wi-Fi or mobile network to read manga online</string>
+    <string name="network_unavailable_hint">Turn on Wi-Fi or mobile network to read media online</string>
     <string name="server_error">Server side error (%1$d). Please try again later</string>
-    <string name="clear_new_chapters_counters">Also clear information about new chapters</string>
+    <string name="clear_new_episodes_counters">Also clear information about new episodes</string>
     <string name="compact">Compact</string>
     <string name="mal" translatable="false">MyAnimeList</string>
     <string name="source_disabled">Source disabled</string>
@@ -371,7 +373,7 @@
     <string name="theme_name_mamimi">Mamimi</string>
     <string name="theme_name_kanade">Kanade</string>
     <string name="nothing_here">There is nothing here</string>
-    <string name="scrobbling_empty_hint">To track reading progress, select Menu → Track on the manga details screen.</string>
+    <string name="scrobbling_empty_hint">To track reading progress, select Menu → Track on the media details screen.</string>
     <string name="services">Services</string>
     <string name="allow_unstable_updates">Allow unstable updates</string>
     <string name="allow_unstable_updates_summary">Receive notifications about unstable builds</string>
@@ -380,8 +382,8 @@
     <string name="sources_reorder_tip">Tap and hold on an item to reorder them</string>
     <string name="user_agent">UserAgent header</string>
     <string name="settings_apply_restart_required">Please restart the application to apply these changes</string>
-    <string name="comics_archive_import_description">You can select one or more .cbz, .pdf or .zip files, each file will be recognized as a separate manga.</string>
-    <string name="folder_with_images_import_description">You can select a directory with archives or images. Each archive (or subdirectory) will be recognized as a chapter.</string>
+    <string name="comics_archive_import_description">You can select one or more .cbz, .pdf or .zip files, each file will be recognized as a separate media.</string>
+    <string name="folder_with_images_import_description">You can select a directory with archives or images. Each archive (or subdirectory) will be recognized as an episode.</string>
     <string name="speed">Speed</string>
     <string name="show_on_shelf">Show on the Shelf</string>
     <string name="sync_auth_hint">You can sign in into an existing account or create a new one</string>
@@ -391,7 +393,7 @@
     <string name="sync_host_description">You can use a self-hosted synchronization server or a default one. Don\'t change this if you\'re not sure what you\'re doing.</string>
     <string name="ignore_ssl_errors">Ignore SSL errors</string>
     <string name="mirror_switching">Choose mirror automatically</string>
-    <string name="mirror_switching_summary">Automatically switch domains for manga sources on errors if mirrors are available</string>
+    <string name="mirror_switching_summary">Automatically switch domains for media sources on errors if mirrors are available</string>
     <string name="pause">Pause</string>
     <string name="resume">Resume</string>
     <string name="paused">Paused</string>
@@ -400,8 +402,8 @@
     <string name="cancel_all">Cancel all</string>
     <string name="downloads_wifi_only">Download only via Wi-Fi</string>
     <string name="downloads_wifi_only_summary">Stop downloading when switching to a mobile network</string>
-    <string name="suggestion_manga">Suggestion: %s</string>
-    <string name="suggestions_notifications_summary">Sometimes show notifications with suggested manga</string>
+    <string name="suggestion_media">Suggestion: %s</string>
+    <string name="suggestions_notifications_summary">Sometimes show notifications with suggested media</string>
     <string name="more">More</string>
     <string name="enable">Enable</string>
     <string name="no_thanks">No thanks</string>
@@ -412,7 +414,7 @@
     <string name="downloads_paused">Downloads have been paused</string>
     <string name="downloads_removed">Downloads have been removed</string>
     <string name="downloads_cancelled">Downloads have been cancelled</string>
-    <string name="suggestions_enable_prompt">Do you want to receive personalized manga suggestions?</string>
+    <string name="suggestions_enable_prompt">Do you want to receive personalized media suggestions?</string>
     <string name="web_view_unavailable">WebView not available: check if WebView provider is installed</string>
     <string name="clear_network_cache">Clear network cache</string>
     <string name="type">Type</string>
@@ -437,27 +439,27 @@
     <string name="data_and_privacy">Data and privacy</string>
     <string name="restore_summary">Restore previously created backup</string>
     <string name="webtoon_zoom_summary">Allow zoom in gesture in webtoon mode</string>
-    <string name="pull_to_prev_chapter">Release to open previous chapter</string>
-    <string name="pull_to_next_chapter">Release to open next chapter</string>
-    <string name="pull_top_no_prev">No previous chapter</string>
-    <string name="pull_bottom_no_next">No next chapter</string>
+    <string name="pull_to_prev_chapter">Release to open previous episode</string>
+    <string name="pull_to_next_chapter">Release to open next episode</string>
+    <string name="pull_top_no_prev">No previous episode</string>
+    <string name="pull_bottom_no_next">No next episode</string>
     <string name="reader_info_bar_summary">Show the current time and reading progress at the top of the screen</string>
     <string name="show_pages_numbers_summary">Show page numbers in bottom corner</string>
     <string name="clear_source_cookies_summary">Clear cookies for specified domain only. In most cases will invalidate authorization</string>
-    <string name="download_option_all_chapters">All chapters with translation %s</string>
-    <string name="download_option_whole_manga">The whole manga</string>
-    <string name="download_option_first_n_chapters">First %s</string>
-    <string name="download_option_next_unread_n_chapters">Next unread %s</string>
-    <string name="download_option_all_unread">All unread chapters</string>
-    <string name="download_option_all_unread_b">All unread chapters (%s)</string>
-    <string name="download_option_manual_selection">Select chapters manually</string>
+    <string name="download_option_all_episodes">All episodes with translation %s</string>
+    <string name="download_option_whole_media">The whole media</string>
+    <string name="download_option_first_n_episodes">First %s</string>
+    <string name="download_option_next_unread_n_episodes">Next unread %s</string>
+    <string name="download_option_all_unread">All unread episodes</string>
+    <string name="download_option_all_unread_b">All unread episodes (%s)</string>
+    <string name="download_option_manual_selection">Select episodes manually</string>
     <string name="pick_custom_directory">Pick custom directory</string>
     <string name="no_access_to_file">You have no access to this file or directory</string>
-    <string name="local_manga_directories">Local manga directories</string>
+    <string name="local_media_directories">Local media directories</string>
     <string name="description">Description</string>
     <string name="this_month">This month</string>
     <string name="voice_search">Voice search</string>
-    <string name="related_manga">Related manga</string>
+    <string name="related_media">Related media</string>
     <string name="color_light">Light</string>
     <string name="color_dark">Dark</string>
     <string name="color_white">White</string>
@@ -467,8 +469,8 @@
     <string name="data_not_restored_text">Make sure you have selected the correct backup file</string>
     <string name="manage_categories">Manage categories</string>
     <string name="suggestions_wifi_only_summary">Do not update suggestions using metered network connections</string>
-    <string name="tracker_wifi_only_summary">Do not check for new chapters using metered network connections</string>
-    <string name="search_hint">Enter manga title, genre or source name</string>
+    <string name="tracker_wifi_only_summary">Do not check for new episodes using metered network connections</string>
+    <string name="search_hint">Enter media title, genre or source name</string>
     <string name="progress">Progress</string>
     <string name="order_added">Added</string>
     <string name="show">Show</string>
@@ -479,9 +481,9 @@
     <string name="disable_nsfw">Disable NSFW</string>
     <string name="too_many_requests_message">Too many requests. Try again later</string>
     <string name="too_many_requests_message_retry">Too many requests. Try again after %s</string>
-    <string name="related_manga_summary">Show a list of related manga. In some cases it may be inaccurate or missing</string>
+    <string name="related_media_summary">Show a list of related media. In some cases it may be inaccurate or missing</string>
     <string name="advanced">Advanced</string>
-    <string name="manga_list">Manga list</string>
+    <string name="media_list">Media list</string>
     <string name="error_corrupted_file">Invalid data is returned or file is corrupted</string>
     <string name="on_device">On device</string>
     <string name="directories">Directories</string>
@@ -494,7 +496,7 @@
     <string name="reader_zoom_buttons">Show zoom buttons</string>
     <string name="reader_zoom_buttons_summary">Whether to show zoom control buttons in the bottom right corner</string>
     <string name="keep_screen_on">Keep screen on</string>
-    <string name="keep_screen_on_summary">Do not turn the screen off while you\'re reading manga</string>
+    <string name="keep_screen_on_summary">Do not turn the screen off while you\'re reading media</string>
     <string name="state_abandoned">Dropped</string>
     <string name="enhanced_colors_summary">Reduces banding, but may impact performance</string>
     <string name="enhanced_colors">32-bit color mode</string>
@@ -517,39 +519,39 @@
     <string name="last_successful_backup">Last successful backup: %s</string>
     <string name="speed_value">x%.1f</string>
     <string name="lock_screen_rotation">Lock screen rotation</string>
-    <string name="content_type_manga">Manga</string>
+    <string name="content_type_media">Media</string>
     <string name="content_type_hentai">Hentai</string>
     <string name="content_type_comics">Comics</string>
     <string name="content_type_other">Other</string>
     <string name="source_summary_pattern" translatable="false">%1$s, %2$s</string>
     <string name="sources_catalog">Sources catalog</string>
     <string name="source_enabled">Source enabled</string>
-    <string name="no_manga_sources_catalog_text">There are no sources available in this section, or all of it might have been already added.\nStay tuned</string>
-    <string name="no_manga_sources_found">No available manga sources found by your query</string>
+    <string name="no_media_sources_catalog_text">There are no sources available in this section, or all of it might have been already added.\nStay tuned</string>
+    <string name="no_media_sources_found">No available media sources found by your query</string>
     <string name="catalog">Catalog</string>
     <string name="manage_sources">Manage sources</string>
     <string name="manual">Manual</string>
     <string name="available_d">Available: %1$d</string>
-    <string name="disable_nsfw_summary">Disable NSFW sources and hide adult manga from list if possible</string>
+    <string name="disable_nsfw_summary">Disable NSFW sources and hide adult media from list if possible</string>
     <string name="state_paused">Paused</string>
     <string name="reader_optimize">Reduce memory consumption (beta)</string>
     <string name="reader_optimize_summary">Reduce offscreen pages quality to use less memory</string>
     <string name="state">State</string>
-    <string name="error_multiple_genres_not_supported">Filtering by multiple genres is not supported by this manga source</string>
-    <string name="error_multiple_states_not_supported">Filtering by multiple states is not supported by this manga source</string>
-    <string name="error_search_not_supported">Search is not supported by this manga source</string>
-    <string name="downloads_settings_info">You can enable download slowdown for each manga source individually in the source settings if you are having problems with server-side blocking</string>
+    <string name="error_multiple_genres_not_supported">Filtering by multiple genres is not supported by this media source</string>
+    <string name="error_multiple_states_not_supported">Filtering by multiple states is not supported by this media source</string>
+    <string name="error_search_not_supported">Search is not supported by this media source</string>
+    <string name="downloads_settings_info">You can enable download slowdown for each media source individually in the source settings if you are having problems with server-side blocking</string>
     <string name="skip">Skip</string>
     <string name="grayscale">Grayscale</string>
     <string name="globally">Globally</string>
-    <string name="this_manga">This manga</string>
-    <string name="color_correction_apply_text">These settings can be applied globally or only to the current manga. If applied globally, individual settings will not be overridden.</string>
+    <string name="this_media">This media</string>
+    <string name="color_correction_apply_text">These settings can be applied globally or only to the current media. If applied globally, individual settings will not be overridden.</string>
     <string name="apply">Apply</string>
     <string name="error_filter_locale_genre_not_supported">Filtering by both genres and locale is not supported by this source</string>
     <string name="error_filter_states_genre_not_supported">Filtering by both genres and states is not supported by this source</string>
     <string name="genres_search_hint">Start typing the genre name</string>
     <string name="disable_battery_optimization_summary_downloads">Might help with getting the download started if you have any issues with it</string>
-    <string name="welcome_text">This is the beginning of Usagi, let\'s get acquainted. You can restore your old data using the quick options below. None of the content is currently available in Usagi, but you can customize the content you want to read in app settings later.</string>
+    <string name="welcome_text">This is the beginning of Usanami, let\'s get acquainted. You can restore your old data using the quick options below. None of the content is currently available in Usanami, but you can customize the content you want to read in app settings later.</string>
     <string name="sync_auth">Login to sync account</string>
     <string name="restore">Restore</string>
     <string name="backup_date_">Backup date: %s</string>
@@ -562,7 +564,7 @@
     <string name="rating_adult">Adult</string>
     <string name="default_tab">Default tab</string>
     <string name="mark_as_completed">Mark as completed</string>
-    <string name="mark_as_completed_prompt">Mark selected manga as completely read?\n\nWarning: current reading progress will be lost.</string>
+    <string name="mark_as_completed_prompt">Mark selected media as completely read?\n\nWarning: current reading progress will be lost.</string>
     <string name="category_hidden_done">This category was hidden from the main screen and is accessible through Menu → Manage categories</string>
     <string name="remaining_time_pattern" translatable="false">%1$s %2$s</string>
     <string name="volume_">Volume %d</string>
@@ -572,8 +574,8 @@
     <string name="last_read">Last read</string>
     <string name="show_menu">Show menu</string>
     <string name="toggle_ui">Show/hide UI</string>
-    <string name="prev_chapter">Previous chapter</string>
-    <string name="next_chapter">Next chapter</string>
+    <string name="prev_chapter">Previous episode</string>
+    <string name="next_chapter">Next episode</string>
     <string name="prev_page">Previous page</string>
     <string name="next_page">Next page</string>
     <string name="reader_actions">Reader actions</string>
@@ -596,7 +598,7 @@
     <string name="reading_time_estimation">Show estimated reading time</string>
     <string name="reading_time_estimation_summary">The time estimation value may be inaccurate</string>
     <string name="suggestions_unavailable_text">Suggestions feature is disabled</string>
-    <string name="check_for_new_chapters_disabled">Checking for new chapters is disabled</string>
+    <string name="check_for_new_episodes_disabled">Checking for new episodes is disabled</string>
     <string name="show_labels_in_navbar">Show labels in navigation bar</string>
     <string name="pages_saving">Saving pages</string>
     <string name="ask_for_dest_dir_every_time">Ask for the destination dir every time</string>
@@ -608,7 +610,7 @@
     <string name="single_cbz_file">Single CBZ file</string>
     <string name="multiple_cbz_files">Multiple CBZ files</string>
     <string name="reading_stats">Reading statistics</string>
-    <string name="other_manga">Other manga</string>
+    <string name="other_media">Other media</string>
     <string name="less_than_minute">Less than a minute</string>
     <string name="statistics">Statistics</string>
     <string name="clear_stats">Clear statistics</string>
@@ -623,27 +625,27 @@
     <string name="pages_read_s">Pages read: %s</string>
     <string name="alternatives">Alternatives</string>
     <string name="migrate">Migrate</string>
-    <string name="migrate_confirmation">Manga \"%1$s\" from \"%2$s\" will be replaced with \"%3$s\" from \"%4$s\" in your history and favorites (if present)</string>
-    <string name="manga_migration">Manga migration</string>
+    <string name="migrate_confirmation">Media \"%1$s\" from \"%2$s\" will be replaced with \"%3$s\" from \"%4$s\" in your history and favorites (if present)</string>
+    <string name="media_migration">Media migration</string>
     <string name="migration_completed">Migration completed</string>
-    <string name="delete_read_chapters">Delete read chapters</string>
-    <string name="no_chapters_deleted">No chapters have been deleted</string>
-    <string name="chapters_deleted_pattern">Removed %1$s, cleared %2$s</string>
-    <string name="delete_read_chapters_summary">Delete chapters you have already read from local storage to free up space</string>
-    <string name="delete_read_chapters_prompt">This will permanently delete all chapters marked as read from your local storage. You can re-download it later, but the imported chapters may be lost forever</string>
-    <string name="delete_read_chapters_auto">Delete read chapters automatically</string>
+    <string name="delete_read_episodes">Delete read episodes</string>
+    <string name="no_episodes_deleted">No episodes have been deleted</string>
+    <string name="episodes_deleted_pattern">Removed %1$s, cleared %2$s</string>
+    <string name="delete_read_episodes_summary">Delete episodes you have already read from local storage to free up space</string>
+    <string name="delete_read_episodes_prompt">This will permanently delete all episodes marked as read from your local storage. You can re-download it later, but the imported episodes may be lost forever</string>
+    <string name="delete_read_episodes_auto">Delete read episodes automatically</string>
     <string name="runs_on_app_start">Runs when the application starts</string>
     <string name="split_by_translations">Split by translations</string>
-    <string name="split_by_translations_summary">Show chapters with different translations separately, rather than in one list</string>
+    <string name="split_by_translations_summary">Show episodes with different translations separately, rather than in one list</string>
     <string name="order_oldest">Oldest</string>
     <string name="long_ago_read">Long time ago read</string>
     <string name="unread">Unread</string>
     <string name="enable_source">Enable source</string>
-    <string name="unsupported_source">This manga source is not supported</string>
+    <string name="unsupported_source">This media source is not supported</string>
     <string name="show_pages_thumbs">Show pages thumbnails</string>
     <string name="show_pages_thumbs_summary">Enable the \"Pages\" tab on the details screen</string>
     <string name="error_no_data_received">No data was received from server</string>
-    <string name="unsupported_backup_message">Please select a proper Usagi backup file</string>
+    <string name="unsupported_backup_message">Please select a proper Usanami backup file</string>
     <string name="list_ellipsize_pattern" translatable="false">(+%d)</string>
     <!-- Short hours format pattern -->
     <string name="hours_short">%d h</string>
@@ -656,17 +658,17 @@
     <!-- Short minutes and seconds format pattern -->
     <string name="minutes_seconds_short">%1$d m %2$d s</string>
     <string name="fix">Fix</string>
-    <string name="missing_storage_permission">There is no permission to access manga on external storage</string>
+    <string name="missing_storage_permission">There is no permission to access media on external storage</string>
     <string name="last_used">Last used</string>
     <string name="show_updated">Show updated</string>
     <string name="webtoon_gaps">Gaps in webtoon mode</string>
     <string name="webtoon_gaps_summary">Show vertical gaps between pages in webtoon mode</string>
     <string name="enable_pull_gesture_title">Enable pull gesture</string>
-    <string name="enable_pull_gesture_summary">Use pull gesture to switch chapters in webtoon</string>
+    <string name="enable_pull_gesture_summary">Use pull gesture to switch episodes in webtoon</string>
     <string name="less_frequently">Less frequently</string>
     <string name="more_frequently">More frequently</string>
     <string name="frequency_of_check">Frequency of check</string>
-    <string name="new_chapters_pattern" translatable="false">%1$s: %2$d</string>
+    <string name="new_episodes_pattern" translatable="false">%1$s: %2$d</string>
     <string name="pin_navigation_ui">Pin navigation UI</string>
     <string name="pin_navigation_ui_summary">Do not hide navigation bar and search view on scroll</string>
     <string name="search_suggestions">Search suggestions</string>
@@ -680,9 +682,9 @@
     <string name="ignore_ssl_errors_summary">You can disable SSL certificates verification in case you face an SSL-related issues when accessing network resources. This may affect your security. Application restarting is required after changing this setting.</string>
     <string name="disable_connectivity_check_summary">Skip the connectivity check in case you have issues with it (e.g. going offline mode even though the network is connected)</string>
     <string name="disable_nsfw_notifications">Disable NSFW notifications</string>
-    <string name="disable_nsfw_notifications_summary">Do not show notifications about NSFW manga updates</string>
-    <string name="tracker_debug_info">Checking for new chapters log</string>
-    <string name="tracker_debug_info_summary">Debug information about background checks for new chapters</string>
+    <string name="disable_nsfw_notifications_summary">Do not show notifications about NSFW media updates</string>
+    <string name="tracker_debug_info">Checking for new episodes log</string>
+    <string name="tracker_debug_info_summary">Debug information about background checks for new episodes</string>
     <!-- In plural, used for filter -->
     <string name="_new">New</string>
     <string name="all_languages">All languages</string>
@@ -699,15 +701,15 @@
     <string name="recent_sources">Recent sources</string>
     <string name="percent_read">Percent read</string>
     <string name="percent_left">Percent left</string>
-    <string name="chapters_read">Chapters read</string>
-    <string name="chapters_left">Chapters left</string>
+    <string name="episodes_read">Episodes read</string>
+    <string name="episodes_left">Episodes left</string>
     <string name="external_source">External/plugin</string>
-    <string name="plugin_incompatible">Incompatible plugin or internal error. Make sure you are using the latest version of the plugin and Usagi</string>
-    <string name="plugin_incompatible_with_cause">Plugin error: %s\n Make sure you are using the latest version of the plugin and Usagi</string>
+    <string name="plugin_incompatible">Incompatible plugin or internal error. Make sure you are using the latest version of the plugin and Usanami</string>
+    <string name="plugin_incompatible_with_cause">Plugin error: %s\n Make sure you are using the latest version of the plugin and Usanami</string>
     <string name="connection_ok">Connection is OK</string>
     <string name="invalid_proxy_configuration">Invalid proxy configuration</string>
     <string name="show_quick_filters">Show quick filters</string>
-    <string name="show_quick_filters_summary">Provides the ability to filter manga lists by certain parameters</string>
+    <string name="show_quick_filters_summary">Provides the ability to filter media lists by certain parameters</string>
     <string name="sfw">SFW</string>
     <string name="skip_all">Skip all</string>
     <string name="stuck">Stuck</string>
@@ -720,18 +722,18 @@
     <string name="by_date">Date</string>
     <string name="popularity">Popularity</string>
     <string name="scrobbler_auth_required">Sign in to %s to continue</string>
-    <string name="scrobbler_auth_intro">Sign in to set up integration with %s. This will allow you to track your manga reading progress and status</string>
+    <string name="scrobbler_auth_intro">Sign in to set up integration with %s. This will allow you to track your media reading progress and status</string>
     <string name="unstable_feature">Unstable feature</string>
     <string name="unstable_feature_summary">This function is experimental. Please make sure you have a backup to avoid data loss</string>
     <string name="downloads_background">Background downloads</string>
-    <string name="download_new_chapters">Download new chapters</string>
-    <string name="manga_with_downloaded_chapters">Manga with downloaded chapters</string>
-    <string name="manga_replaced">Manga \"%1$s\" (%2$s) replaced with \"%3$s\" (%4$s)</string>
-    <string name="fixing_manga">Fixing manga</string>
+    <string name="download_new_episodes">Download new episodes</string>
+    <string name="media_with_downloaded_episodes">Media with downloaded episodes</string>
+    <string name="media_replaced">Media \"%1$s\" (%2$s) replaced with \"%3$s\" (%4$s)</string>
+    <string name="fixing_media">Fixing media</string>
     <string name="fixed">Fixed successfully</string>
     <string name="no_fix_required">No fix required for \"%s\"</string>
     <string name="no_alternatives_found">No alternatives found for \"%s\"</string>
-    <string name="manga_fix_prompt">This function will find alternative sources for the selected manga. The task will take some time and will proceed in the background</string>
+    <string name="media_fix_prompt">This function will find alternative sources for the selected media. The task will take some time and will proceed in the background</string>
     <string name="content_type_novel">Novel</string>
     <string name="content_type_manhua">Manhua</string>
     <string name="content_type_manhwa">Manhwa</string>
@@ -765,15 +767,15 @@
     <string name="error_image_format">Unsupported image format: %s</string>
     <string name="error_not_image">Invalid format: expected image but got %s</string>
     <string name="start_download">Start download</string>
-    <string name="save_manga_confirm">Save selected manga? This may consume traffic and disk space</string>
-    <string name="save_manga">Save manga</string>
+    <string name="save_media_confirm">Save selected media? This may consume traffic and disk space</string>
+    <string name="save_media">Save media</string>
     <string name="genre">Genre</string>
     <string name="download_added">Download added</string>
     <string name="more_options">More options</string>
     <string name="destination_directory">Destination directory</string>
-    <string name="chapter_selection_hint">You can select chapters to download by long click on item in the chapter list.</string>
-    <!-- For chapters -->
-    <string name="chapters_all">All</string>
+    <string name="episode_selection_hint">You can select episodes to download by long click on item in the episode list.</string>
+    <!-- For episodes -->
+    <string name="episodes_all">All</string>
     <string name="download_over_cellular">Downloading over cellular network</string>
     <string name="download_cellular_confirm">Allow downloads over cellular network?</string>
     <string name="dont_allow">Don\'t allow</string>
@@ -789,14 +791,14 @@
     <string name="delete_old_backups">Delete old backups</string>
     <string name="delete_old_backups_summary">Automatically delete old backup files to save storage space</string>
     <string name="handle_links">Handle links</string>
-    <string name="handle_links_summary">Handle manga links from external applications (e.g. web browser). You may also need to enable it manually in the application\'s system settings</string>
+    <string name="handle_links_summary">Handle media links from external applications (e.g. web browser). You may also need to enable it manually in the application\'s system settings</string>
     <string name="email">Email</string>
     <string name="captcha_required_message">This source requires solving a captcha to continue</string>
     <string name="author">Author</string>
     <string name="rating">Rating</string>
     <string name="source">Source</string>
     <string name="translation">Translation</string>
-    <string name="chapters_time_pattern" translatable="false">%1$s (%2$s)</string>
+    <string name="episodes_time_pattern" translatable="false">%1$s (%2$s)</string>
     <string name="show_slider">Show slider</string>
     <!-- Button label, should be as short as possible -->
     <string name="incognito">Incognito</string>
@@ -811,17 +813,17 @@
     <string name="telegram_chat_id_summary">Enter the chat ID where backups should be sent</string>
     <string name="open_telegram_bot_summary">Press to open chat with Kotatsu Backup Bot</string>
     <string name="clear_database">Clear database</string>
-    <string name="clear_database_summary">Delete information about manga that is not used</string>
-    <string name="enable_all_sources">Enable all manga sources</string>
-    <string name="enable_all_sources_summary">All available manga sources will be enabled permanently</string>
+    <string name="clear_database_summary">Delete information about media that is not used</string>
+    <string name="enable_all_sources">Enable all media sources</string>
+    <string name="enable_all_sources_summary">All available media sources will be enabled permanently</string>
     <string name="all_sources_enabled">All sources are enabled</string>
-    <string name="reader_chapter_toast">Show chapter change popup</string>
-    <string name="reader_chapter_toast_summary">Show a pop-up message with a chapter title when it is changed</string>
+    <string name="reader_episode_toast">Show episode change popup</string>
+    <string name="reader_episode_toast_summary">Show a pop-up message with a episode title when it is changed</string>
     <string name="reader_info_bar_transparent">Transparent reader information bar</string>
     <string name="backup_restored_background">The backup will be restored in the background</string>
     <string name="restoring_backup">Restoring backup</string>
     <string name="reader_controls_in_bottom_bar">Reader controls in bottom bar</string>
-    <string name="chapters_and_pages">Chapters and pages</string>
+    <string name="episodes_and_pages">Episodes and pages</string>
     <string name="pages_slider">Page switch slider</string>
     <string name="screen_rotation_locked">Screen rotation has been locked</string>
     <string name="screen_rotation_unlocked">Screen rotation has been unlocked</string>
@@ -830,35 +832,35 @@
     <string name="simple">Simple</string>
     <string name="global_search">Global search</string>
     <string name="disable_captcha_notifications">Disable captcha notifications</string>
-    <string name="disable_captcha_notifications_summary">You will not receive notifications about solving CAPTCHA for this source but this can lead to breaking background operations (checking for new chapters, obtaining recommendations, etc)</string>
-    <string name="chapter_volume_number">Vol %1$s Chapter %2$s</string>
-    <string name="chapter_number">Chapter %s</string>
-    <string name="unnamed_chapter">Unnamed chapter</string>
+    <string name="disable_captcha_notifications_summary">You will not receive notifications about solving CAPTCHA for this source but this can lead to breaking background operations (checking for new episodes, obtaining recommendations, etc)</string>
+    <string name="episode_volume_number">Vol %1$s Episode %2$s</string>
+    <string name="episode_number">Episode %s</string>
+    <string name="unnamed_chapter">Unnamed episode</string>
     <string name="search_disabled_sources">Search through disabled sources</string>
     <string name="error_details">Error details</string>
-    <string name="error_disclaimer_manga">Try to open manga in a web browser to ensure it is available on its source.</string>
-    <string name="error_disclaimer_app_outdated">It looks like your version of Usagi is out of date. Please install the latest version to get all available fixes.</string>
+    <string name="error_disclaimer_media">Try to open media in a web browser to ensure it is available on its source.</string>
+    <string name="error_disclaimer_app_outdated">It looks like your version of Usanami is out of date. Please install the latest version to get all available fixes.</string>
     <string name="error_disclaimer_report">You can submit a bug report to the developers. This will help us investigate and fix the issue.</string>
-    <string name="link_to_manga_on_s">Link to manga on %s</string>
-    <string name="link_to_manga_in_app">Link to manga in Usagi</string>
+    <string name="link_to_media_on_s">Link to media on %s</string>
+    <string name="link_to_media_in_app">Link to media in Usanami</string>
     <string name="clear_browser_data">Clear browser data</string>
-    <string name="clear_browser_data_summary">Clear browser data such as cache and cookies. Warning: Authorization in manga sources may become invalid</string>
+    <string name="clear_browser_data_summary">Clear browser data such as cache and cookies. Warning: Authorization in media sources may become invalid</string>
     <string name="no_write_permission_to_file">Does not have permission to write a file</string>
-    <string name="exclude_nsfw_from_suggestions_summary">Adult manga will not be shown in suggestions. This option may work inaccurate with some sources</string>
+    <string name="exclude_nsfw_from_suggestions_summary">Adult media will not be shown in suggestions. This option may work inaccurate with some sources</string>
     <string name="include_disabled_sources">Include disabled sources</string>
-    <string name="suggestions_disabled_sources_summary">Show suggestions from all manga sources, including disabled ones</string>
+    <string name="suggestions_disabled_sources_summary">Show suggestions from all media sources, including disabled ones</string>
     <string name="tags_warnings">Highlight dangerous genres</string>
     <string name="tags_warnings_summary">Highlight genres that may be inappropriate for most users</string>
     <string name="error_non_file_uri">The selected path cannot be used because it does not denote a file or directory</string>
-    <string name="manga_override_hint">These changes will affect how manga is displayed in the app</string>
+    <string name="media_override_hint">These changes will affect how media is displayed in the app</string>
     <string name="use_default_cover">Use default cover</string>
-    <string name="pick_manga_page">Pick manga page</string>
+    <string name="pick_media_page">Pick media page</string>
     <string name="pick_custom_file">Pick custom file</string>
     <string name="change_cover">Change cover</string>
     <string name="page_switch_timer">The page will switch every ~%d seconds</string>
     <string name="dont_ask_again">Don\'t ask again</string>
-    <string name="incognito_mode_hint_nsfw">This manga may contain adult content. Do you want to use incognito mode?</string>
-    <string name="incognito_for_nsfw">Incognito mode for NSFW manga</string>
+    <string name="incognito_mode_hint_nsfw">This media may contain adult content. Do you want to use incognito mode?</string>
+    <string name="incognito_for_nsfw">Incognito mode for NSFW media</string>
     <string name="additional_action_required">Additional action is required</string>
     <string name="hide_from_main_screen">Hide from main screen</string>
     <string name="changelog">Changelog</string>
@@ -874,7 +876,7 @@
     <string name="creating_backup">Creating backup</string>
     <string name="share_backup">Share backup</string>
     <string name="reader_multitask">Open reader in a separate task</string>
-    <string name="reader_multitask_summary">Allows you to keep multiple readers with different manga open at the same time</string>
+    <string name="reader_multitask_summary">Allows you to keep multiple readers with different media open at the same time</string>
     <string name="theme_name_itsuka">Itsuka</string>
     <string name="theme_name_totoro">Totoro</string>
     <string name="book_effect">Yellowish background (blue filter)</string>
@@ -892,18 +894,18 @@
     <string name="discord_token_hint">Paste your Discord Token here</string>
     <string name="discord_rpc_summary">Show your reading status on Discord</string>
     <string name="obtain">Obtain</string>
-    <string name="discord_rpc_description">Reading manga on Usagi - a manga reader app</string>
+    <string name="discord_rpc_description">Reading media on Usanami - a media reader app</string>
     <string name="reading_s">Reading %s</string>
     <string name="read_on_s">Read on %s</string>
     <string name="rpc_skip_nsfw_summary">Do not use RPC for adult content</string>
     <string name="invalid_token">Invalid token: %s</string>
     <string name="show_floating_control_button">Show floating control button</string>
     <string name="unavailable">Unavailable</string>
-    <string name="manga_restricted_description">This manga is not available to read in this source. Try searching for it in other sources or opening it in a browser for more information</string>
-    <string name="no_chapters_in_manga">This manga does not contain any chapters</string>
-    <string name="chapters_load_failed">Failed to load chapter list</string>
+    <string name="media_restricted_description">This media is not available to read in this source. Try searching for it in other sources or opening it in a browser for more information</string>
+    <string name="no_episodes_in_media">This media does not contain any episodes</string>
+    <string name="episodes_load_failed">Failed to load episode list</string>
     <string name="telegram_integration">Telegram integration</string>
-    <string name="test_parser">Test manga source</string>
+    <string name="test_parser">Test media source</string>
     <string name="rename">Rename</string>
     <string name="save_filter">Save filter</string>
     <string name="overwrite">Overwrite</string>
@@ -912,8 +914,8 @@
     <string name="create_or_restore_backup">Create or restore a backup</string>
     <string name="data_removal">Data removal</string>
     <string name="privacy">Privacy</string>
-    <string name="source_broken_warning">This manga source has been marked as broken. Some features may not work</string>
-    <string name="download_default_directory">Default directory for downloading manga</string>
+    <string name="source_broken_warning">This media source has been marked as broken. Some features may not work</string>
+    <string name="download_default_directory">Default directory for downloading media</string>
     <string name="private_app_directory_warning">This directory with all data will be deleted if you uninstall the application</string>
     <string name="available_pattern">%1$s available</string>
     <string name="hide_broken_sources">Hide broken sources</string>
@@ -935,7 +937,7 @@
 	<string name="confirm_delete_plugin">Are you sure you want to delete %1$s?</string>
 	<string name="delete_plugin">Delete plugin</string>
 	<string name="import_from_github">Import from GitHub</string>
-	<string name="import_github_summary">You can enter a full GitHub URL or Username/Repository. Usagi will automatically find and install the plugin from the latest release.</string>
+	<string name="import_github_summary">You can enter a full GitHub URL or Username/Repository. Usanami will automatically find and install the plugin from the latest release.</string>
 	<string name="load_failed">Failed to load plugin</string>
 	<string name="load_from_storage">Import from local storage</string>
 	<string name="load_storage_summary">You can select a JAR file from local storage, that file will be recognized as a plugin.</string>
@@ -949,9 +951,50 @@
 	<string name="set_plugin_name">Set name for this plugin</string>
 	<string name="updates_remind">Notify about app updates</string>
 	<string name="updates_remind_summary">Show a dialog on app start when an update is available</string>
-	<string name="update_available_message">A new version of Usagi is available. Do you want to update it now?</string>
+	<string name="update_available_message">A new version of Usanami is available. Do you want to update it now?</string>
 	<string name="check_app_update">Automatically check for updates</string>
 	<string name="check_app_update_summary">Check for app updates automatically at startup</string>
 	<string name="auto_update_plugins">Auto update plugins</string>
 	<string name="auto_update_plugins_summary">Automatically refresh and update all installed plugins at startup</string>
+
+	<!-- Reader/Player settings -->
+	<string name="reader_mode">Reading mode</string>
+	<string name="reader_mode_detect">Auto-detect reading mode</string>
+	<string name="reader_mode_detect_summary">Automatically switch between standard and webtoon mode</string>
+	<string name="zoom_mode">Zoom mode</string>
+	<string name="webtoon_zoom_out">Webtoon zoom out</string>
+
+	<!-- Debug settings -->
+	<string name="leak_canary">LeakCanary</string>
+	<string name="work_inspector">Work Inspector</string>
+
+	<!-- Player settings -->
+	<string name="autoplay_next">Autoplay next</string>
+	<string name="autoplay_next_summary">Automatically play the next episode when current finishes</string>
+	<string name="hardware_acceleration">Hardware acceleration</string>
+	<string name="hardware_acceleration_summary">Use hardware decoding for video playback</string>
+	<string name="subtitle_use_default">Use system subtitles</string>
+	<string name="subtitle_use_default_summary">Use system subtitle settings for video playback</string>
+	<string-array name="playback_speed_entries">
+		<item>0.25x</item>
+		<item>0.5x</item>
+		<item>0.75x</item>
+		<item>1.0x (Normal)</item>
+		<item>1.25x</item>
+		<item>1.5x</item>
+		<item>1.75x</item>
+		<item>2.0x</item>
+		<item>3.0x</item>
+	</string-array>
+	<string-array name="playback_speed_values">
+		<item>0.25</item>
+		<item>0.5</item>
+		<item>0.75</item>
+		<item>1.0</item>
+		<item>1.25</item>
+		<item>1.5</item>
+		<item>1.75</item>
+		<item>2.0</item>
+		<item>3.0</item>
+	</string-array>
 </resources>
