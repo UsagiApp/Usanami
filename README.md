@@ -12,13 +12,17 @@
 
 ### TODO
 
-- [ ] **Update App Name and Icon** — currently inherits Usagi branding throughout the app
-- [ ] **Implement Video Player** — replace reader with ExoPlayer/Media3 (in progress)
-- [ ] **Adapt Download Manager** — strip manga-specific download logic, implement video caching
-- [ ] **Replace Manga Terminology** — chapters → episodes, manga → media, reader → player
-- [ ] **Update Settings Screens** — remove reader-specific options, add video playback settings
-- [ ] **Plugin/Extension Integration** — wire up Aniyomi-compatible video source extensions
-- [ ] **Clean Up Stubs** — remove reader activity stubs, unused reader dependencies
+| # | Item | Status | Notes |
+|---|---|---|---|
+| 1 | **Update App Name and Icon** | 🟡 Partial | `app_name` → Usanami, package → `org.draken.usanami`. But Application class still `UsagiApp`, theme/colors still `Theme.Usagi`, icon likely still Usagi. |
+| 2 | **Implement Video Player** | 🟡 Partial | Basic ExoPlayer shell works (play/pause, seek). Missing: PiP, subtitles, quality selector, gestures, speed controls, playlist. |
+| 3 | **Adapt Download Manager** | 🔴 Not Started | Fully intact manga page-downloader (`DownloadProgress` tracks chapters/pages, `DownloadWorker` uses `MangaDataRepository`, `MangaChapter`). Needs full rewrite for video. |
+| 4 | **Replace Manga Terminology** | 🔴 Not Started | 95+ `manga` strings, 75+ `chapter` strings in XML. Thousands of Kotlin references (`MangaRepository`, `MangaChapter`, `MangaPage`). Cross-cutting rename. |
+| 5 | **Update Settings Screens** | 🔴 Not Started | Full reader settings intact (`ReaderSettingsFragment`, tap grid config, color filter). `pref_readers.xml` missing — compile error. No video playback settings. |
+| 6 | **Plugin/Extension Integration** | 🔴 Not Started | Plugin infra is manga-specific (`MangaDynamicRepository`, JAR classloaders). No video source abstraction wired in. `TsukiMix` provides Aniyomi API stubs but not integrated. |
+| 7 | **Clean Up Stubs** | 🟡 Partial | Reader files neutered to no-ops but not removed. `ColorFilterConfigActivity` in manifest has no source file. `UsanamiApp` class doesn't exist (manifest references it). |
+
+**⚠️ Compile blockers:** Missing `UsanamiApp.kt` (manifest references it), missing `pref_readers.xml`, missing `ColorFilterConfigActivity` source file. App will not build until these are resolved.
 
 ### About
 
