@@ -76,6 +76,11 @@
     <string name="delete_media">Delete media</string>
     <string name="text_delete_local_media">Permanently delete \"%s\" from device?</string>
     <string name="player_settings">Player settings</string>
+    <string name="playlist_title">Playlist</string>
+    <string name="pip_mode">Picture-in-Picture</string>
+    <string name="quality">Quality</string>
+    <string name="auto">Auto</string>
+    <string name="playlist_empty">Playlist is empty</string>
     <string name="playback_speed">Playback speed</string>
     <string name="default_speed">Default speed</string>
     <string name="switch_pages">Switch pages</string>
