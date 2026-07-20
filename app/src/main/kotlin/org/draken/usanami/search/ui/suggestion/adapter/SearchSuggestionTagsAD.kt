@@ -3,7 +3,7 @@ package org.draken.usanami.search.ui.suggestion.adapter
 import com.hannesdorfmann.adapterdelegates4.dsl.adapterDelegateViewBinding
 import org.draken.usanami.core.ui.widgets.ChipsView
 import org.draken.usanami.databinding.ItemSearchSuggestionTagsBinding
-import tsuki.model.MangaTag
+import tsuki.model.MediaTag
 import org.draken.usanami.search.ui.suggestion.SearchSuggestionListener
 import org.draken.usanami.search.ui.suggestion.model.SearchSuggestionItem
 
@@ -14,7 +14,7 @@ fun searchSuggestionTagsAD(
 ) {
 
 	binding.chipsGenres.onChipClickListener = ChipsView.OnChipClickListener { _, data ->
-		listener.onTagClick(data as? MangaTag ?: return@OnChipClickListener)
+		listener.onTagClick(data as? MediaTag ?: return@OnChipClickListener)
 	}
 
 	bind {

@@ -19,12 +19,12 @@ import org.draken.usanami.core.util.ext.joinToStringWithLimit
 import org.draken.usanami.core.util.ext.observe
 import org.draken.usanami.core.util.ext.observeEvent
 import org.draken.usanami.databinding.DialogFavoriteBinding
-import org.draken.usanami.favourites.ui.categories.select.adapter.MangaCategoriesAdapter
-import org.draken.usanami.favourites.ui.categories.select.model.MangaCategoryItem
+import org.draken.usanami.favourites.ui.categories.select.adapter.MediaCategoriesAdapter
+import org.draken.usanami.favourites.ui.categories.select.model.MediaCategoryItem
 
 @AndroidEntryPoint
 class FavoriteDialog : AlertDialogFragment<DialogFavoriteBinding>(),
-	OnListItemClickListener<MangaCategoryItem>, DialogInterface.OnClickListener {
+	OnListItemClickListener<MediaCategoryItem>, DialogInterface.OnClickListener {
 
 	private val viewModel by viewModels<FavoriteDialogViewModel>()
 
@@ -44,14 +44,14 @@ class FavoriteDialog : AlertDialogFragment<DialogFavoriteBinding>(),
 		savedInstanceState: Bundle?,
 	) {
 		super.onViewBindingCreated(binding, savedInstanceState)
-		val adapter = MangaCategoriesAdapter(this)
+		val adapter = MediaCategoriesAdapter(this)
 		binding.recyclerViewCategories.adapter = adapter
 		viewModel.content.observe(viewLifecycleOwner, adapter)
 		viewModel.onError.observeEvent(viewLifecycleOwner, ::onError)
 		bindHeader()
 	}
 
-	override fun onItemClick(item: MangaCategoryItem, view: View) {
+	override fun onItemClick(item: MediaCategoryItem, view: View) {
 		viewModel.setChecked(item.category.id, item.checkedState != MaterialCheckBox.STATE_CHECKED)
 	}
 

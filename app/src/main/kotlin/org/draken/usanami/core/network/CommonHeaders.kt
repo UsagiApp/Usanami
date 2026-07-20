@@ -18,7 +18,7 @@ object CommonHeaders {
 	const val RETRY_AFTER = "Retry-After"
 	const val LAST_MODIFIED = "Last-Modified"
 	const val IF_MODIFIED_SINCE = "If-Modified-Since"
-	const val MANGA_SOURCE = "X-Manga-Source"
+	const val MANGA_SOURCE = "X-Media-Source"
 
 	val CACHE_CONTROL_NO_STORE: CacheControl
 		get() = CacheControl.Builder().noStore().build()

@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
 import org.draken.usanami.R
 import org.draken.usanami.core.exceptions.resolve.ExceptionResolver
-import org.draken.usanami.core.model.parcelable.ParcelableManga
+import org.draken.usanami.core.model.parcelable.ParcelableMedia
 import org.draken.usanami.core.nav.AppRouter
 import org.draken.usanami.core.ui.BaseViewModel
 import org.draken.usanami.core.util.ext.MutableEventFlow
@@ -30,7 +30,7 @@ import org.draken.usanami.list.ui.model.LoadingState
 import tsuki.util.ifZero
 import tsuki.util.runCatchingCancellable
 import org.draken.usanami.scrobbling.common.domain.Scrobbler
-import org.draken.usanami.scrobbling.common.domain.model.ScrobblerManga
+import org.draken.usanami.scrobbling.common.domain.model.ScrobblerMedia
 import org.draken.usanami.scrobbling.common.domain.model.ScrobblingStatus
 import org.draken.usanami.scrobbling.common.ui.selector.model.ScrobblerHint
 import javax.inject.Inject
@@ -42,13 +42,13 @@ class ScrobblingSelectorViewModel @Inject constructor(
 	private val historyRepository: HistoryRepository,
 ) : BaseViewModel() {
 
-	val manga = savedStateHandle.require<ParcelableManga>(AppRouter.KEY_MANGA).manga
+	val manga = savedStateHandle.require<ParcelableMedia>(AppRouter.KEY_MANGA).manga
 
 	val availableScrobblers = scrobblers.filter { it.isEnabled }
 
 	val selectedScrobblerIndex = MutableStateFlow(0)
 
-	private val scrobblerMangaList = MutableStateFlow<List<ScrobblerManga>>(emptyList())
+	private val scrobblerMediaList = MutableStateFlow<List<ScrobblerMedia>>(emptyList())
 	private val hasNextPage = MutableStateFlow(true)
 	private val listError = MutableStateFlow<Throwable?>(null)
 	private var loadingJob: Job? = null
@@ -59,7 +59,7 @@ class ScrobblingSelectorViewModel @Inject constructor(
 		get() = availableScrobblers[selectedScrobblerIndex.requireValue()]
 
 	val content: StateFlow<List<ListModel>> = combine(
-		scrobblerMangaList,
+		scrobblerMediaList,
 		listError,
 		hasNextPage,
 	) { list, error, isHasNextPage ->
@@ -85,7 +85,7 @@ class ScrobblingSelectorViewModel @Inject constructor(
 	private val searchQuery = MutableStateFlow(manga.title)
 
 	val isEmpty: Boolean
-		get() = scrobblerMangaList.value.isEmpty()
+		get() = scrobblerMediaList.value.isEmpty()
 
 	init {
 		initialize()
@@ -105,7 +105,7 @@ class ScrobblingSelectorViewModel @Inject constructor(
 	}
 
 	fun loadNextPage() {
-		if (scrobblerMangaList.value.isNotEmpty() && hasNextPage.value) {
+		if (scrobblerMediaList.value.isNotEmpty() && hasNextPage.value) {
 			loadList(append = true)
 		}
 	}
@@ -113,7 +113,7 @@ class ScrobblingSelectorViewModel @Inject constructor(
 	fun retry() {
 		loadingJob?.cancel()
 		hasNextPage.value = true
-		scrobblerMangaList.value = emptyList()
+		scrobblerMediaList.value = emptyList()
 		loadList(append = false)
 	}
 
@@ -123,17 +123,17 @@ class ScrobblingSelectorViewModel @Inject constructor(
 		}
 		loadingJob = launchJob(Dispatchers.Default) {
 			listError.value = null
-			val offset = if (append) scrobblerMangaList.value.size else 0
+			val offset = if (append) scrobblerMediaList.value.size else 0
 			runCatchingCancellable {
-				currentScrobbler.findManga(checkNotNull(searchQuery.value), offset)
+				currentScrobbler.findMedia(checkNotNull(searchQuery.value), offset)
 			}.onSuccess { list ->
 				val newList = (if (append) {
-					scrobblerMangaList.value + list
+					scrobblerMediaList.value + list
 				} else {
 					list
 				}).distinctBy { x -> x.id }
-				val changed = newList != scrobblerMangaList.value
-				scrobblerMangaList.value = newList
+				val changed = newList != scrobblerMediaList.value
+				scrobblerMediaList.value = newList
 				hasNextPage.value = changed && newList.isNotEmpty()
 			}.onFailure { error ->
 				error.printStackTraceDebug()
@@ -153,10 +153,10 @@ class ScrobblingSelectorViewModel @Inject constructor(
 		}
 		doneJob = launchLoadingJob(Dispatchers.Default) {
 			val prevInfo = currentScrobbler.getScrobblingInfoOrNull(manga.id)
-			currentScrobbler.linkManga(manga.id, targetId)
+			currentScrobbler.linkMedia(manga.id, targetId)
 			val history = historyRepository.getOne(manga)
 			currentScrobbler.updateScrobblingInfo(
-				mangaId = manga.id,
+				mediaId = manga.id,
 				rating = prevInfo?.rating ?: 0f,
 				status = prevInfo?.status ?: when {
 					history == null -> ScrobblingStatus.PLANNED
@@ -168,7 +168,7 @@ class ScrobblingSelectorViewModel @Inject constructor(
 			if (history != null) {
 				currentScrobbler.scrobble(
 					manga = manga,
-					chapterId = history.chapterId,
+					episodeId = history.episodeId,
 				)
 			}
 			onClose.call(Unit)
@@ -185,7 +185,7 @@ class ScrobblingSelectorViewModel @Inject constructor(
 		initJob?.cancel()
 		loadingJob?.cancel()
 		hasNextPage.value = true
-		scrobblerMangaList.value = emptyList()
+		scrobblerMediaList.value = emptyList()
 		initJob = launchJob(Dispatchers.Default) {
 			try {
 				val info = currentScrobbler.getScrobblingInfoOrNull(manga.id)

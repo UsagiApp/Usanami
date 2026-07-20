@@ -18,8 +18,8 @@ import coil3.toBitmap
 import okio.buffer
 import org.draken.usanami.bookmarks.domain.Bookmark
 import org.draken.usanami.core.image.RegionBitmapDecoder
-import tsuki.model.Manga
-import tsuki.model.MangaSource
+import tsuki.model.Media
+import tsuki.model.MediaSource
 
 fun ImageRequest.Builder.enqueueWith(loader: ImageLoader) = loader.enqueue(build())
 
@@ -48,11 +48,11 @@ fun ImageRequest.Builder.decodeRegion(
 	extras[RegionBitmapDecoder.regionScrollKey] = scroll
 }
 
-fun ImageRequest.Builder.mangaSourceExtra(source: MangaSource?): ImageRequest.Builder = apply {
+fun ImageRequest.Builder.mangaSourceExtra(source: MediaSource?): ImageRequest.Builder = apply {
 	extras[mangaSourceKey] = source
 }
 
-fun ImageRequest.Builder.mangaExtra(manga: Manga?): ImageRequest.Builder = apply {
+fun ImageRequest.Builder.mangaExtra(manga: Media?): ImageRequest.Builder = apply {
 	extras[mangaKey] = manga
 	mangaSourceExtra(manga?.source)
 }
@@ -68,9 +68,9 @@ suspend fun ImageLoader.fetch(data: Any, options: Options): FetchResult? {
 	return fetcher?.fetch()
 }
 
-val mangaKey = Extras.Key<Manga?>(null)
+val mangaKey = Extras.Key<Media?>(null)
 val bookmarkKey = Extras.Key<Bookmark?>(null)
-val mangaSourceKey = Extras.Key<MangaSource?>(null)
+val mangaSourceKey = Extras.Key<MediaSource?>(null)
 
 @CheckResult
 fun SourceFetchResult.copyWithNewSource(): SourceFetchResult = SourceFetchResult(

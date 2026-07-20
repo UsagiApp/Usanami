@@ -11,58 +11,58 @@ import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.launch
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import org.draken.usanami.core.model.chaptersCount
-import org.draken.usanami.core.model.parcelable.ParcelableManga
-import org.draken.usanami.core.parser.MangaDataRepository
-import org.draken.usanami.core.parser.MangaRepository
+import org.draken.usanami.core.model.episodesCount
+import org.draken.usanami.core.model.parcelable.ParcelableMedia
+import org.draken.usanami.core.parser.MediaDataRepository
+import org.draken.usanami.core.parser.MediaRepository
 import org.draken.usanami.core.util.ext.concat
-import tsuki.model.Manga
+import tsuki.model.Media
 import tsuki.util.runCatchingCancellable
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 
 class AutoFixUseCase @Inject constructor(
-	private val mangaRepositoryFactory: MangaRepository.Factory,
+	private val mediaRepositoryFactory: MediaRepository.Factory,
 	private val alternativesUseCase: AlternativesUseCase,
 	private val migrateUseCase: MigrateUseCase,
-	private val mangaDataRepository: MangaDataRepository,
+	private val mediaDataRepository: MediaDataRepository,
 ) {
 
-	suspend operator fun invoke(mangaId: Long): Pair<Manga, Manga?> {
+	suspend operator fun invoke(mediaId: Long): Pair<Media, Media?> {
 		val seed = checkNotNull(
-			mangaDataRepository.findMangaById(mangaId, withChapters = true),
-		) { "Manga $mangaId not found" }.getDetailsSafe()
+			mediaDataRepository.findMediaById(mediaId, withEpisodes = true),
+		) { "Media $mediaId not found" }.getDetailsSafe()
 		if (seed.isHealthy()) {
 			return seed to null // no fix required
 		}
 		val replacement = alternativesUseCase(seed, throughDisabledSources = false)
 			.concat(alternativesUseCase(seed, throughDisabledSources = true))
 			.filter { it.isHealthy() }
-			.runningFold<Manga, Manga?>(null) { best, candidate ->
+			.runningFold<Media, Media?>(null) { best, candidate ->
 				if (best == null || best < candidate) {
 					candidate
 				} else {
 					best
 				}
 			}.selectLastWithTimeout(4, 40, TimeUnit.SECONDS)
-		migrateUseCase(seed, replacement ?: throw NoAlternativesException(ParcelableManga(seed)))
+		migrateUseCase(seed, replacement ?: throw NoAlternativesException(ParcelableMedia(seed)))
 		return seed to replacement
 	}
 
-	private suspend fun Manga.isHealthy(): Boolean = runCatchingCancellable {
-		val repo = mangaRepositoryFactory.create(source)
-		val details = if (this.chapters != null) this else repo.getDetails(this)
-		val firstChapter = details.chapters?.firstOrNull() ?: return@runCatchingCancellable false
-		val pageUrl = repo.getPageUrl(repo.getPages(firstChapter).first())
+	private suspend fun Media.isHealthy(): Boolean = runCatchingCancellable {
+		val repo = mediaRepositoryFactory.create(source)
+		val details = if (this.episodes != null) this else repo.getDetails(this)
+		val firstEpisode = details.episodes?.firstOrNull() ?: return@runCatchingCancellable false
+		val pageUrl = repo.getPageUrl(repo.getPages(firstEpisode).first())
 		pageUrl.toHttpUrlOrNull() != null
 	}.getOrDefault(false)
 
-	private suspend fun Manga.getDetailsSafe() = runCatchingCancellable {
-		mangaRepositoryFactory.create(source).getDetails(this)
+	private suspend fun Media.getDetailsSafe() = runCatchingCancellable {
+		mediaRepositoryFactory.create(source).getDetails(this)
 	}.getOrDefault(this)
 
-	private operator fun Manga.compareTo(other: Manga) = chaptersCount().compareTo(other.chaptersCount())
+	private operator fun Media.compareTo(other: Media) = episodesCount().compareTo(other.episodesCount())
 
 	@Suppress("UNCHECKED_CAST", "OPT_IN_USAGE")
 	private suspend fun <T> Flow<T>.selectLastWithTimeout(
@@ -90,7 +90,7 @@ class AutoFixUseCase @Inject constructor(
 		}
 	}.lastOrNull()
 
-	class NoAlternativesException(val seed: ParcelableManga) : NoSuchElementException()
+	class NoAlternativesException(val seed: ParcelableMedia) : NoSuchElementException()
 
 	private class InternalTimeoutException(val value: Any?) : CancellationException()
 }

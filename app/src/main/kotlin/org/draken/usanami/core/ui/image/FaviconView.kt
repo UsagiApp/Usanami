@@ -15,7 +15,7 @@ import org.draken.usanami.core.image.CoilImageView
 import org.draken.usanami.core.parser.favicon.faviconUri
 import org.draken.usanami.core.util.ext.isAnimationsEnabled
 import org.draken.usanami.core.util.ext.mangaSourceExtra
-import tsuki.model.MangaSource
+import tsuki.model.MediaSource
 
 class FaviconView @JvmOverloads constructor(
 	context: Context,
@@ -41,7 +41,7 @@ class FaviconView @JvmOverloads constructor(
 		}
 	}
 
-	fun setImageAsync(mangaSource: MangaSource): Disposable {
+	fun setImageAsync(mangaSource: MediaSource): Disposable {
 		val fallbackFactory: (ImageRequest) -> Image? = { request ->
 			FaviconDrawable(request.context, iconStyle, mangaSource.name).asImage()
 		}

@@ -19,8 +19,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
-import org.draken.usanami.core.model.MangaSource
-import org.draken.usanami.core.parser.MangaRepository
+import org.draken.usanami.core.model.MediaSource
+import org.draken.usanami.core.parser.MediaRepository
 import org.draken.usanami.core.util.LocaleComparator
 import org.draken.usanami.core.util.ext.asFlow
 import org.draken.usanami.core.util.ext.lifecycleScope
@@ -33,17 +33,17 @@ import org.draken.usanami.filter.ui.tags.TagTitleComparator
 import tsuki.model.ContentRating
 import tsuki.model.ContentType
 import tsuki.model.Demographic
-import tsuki.model.MangaListFilter
-import tsuki.model.MangaSource
-import tsuki.model.MangaState
-import tsuki.model.MangaTag
+import tsuki.model.MediaListFilter
+import tsuki.model.MediaSource
+import tsuki.model.MediaState
+import tsuki.model.MediaTag
 import tsuki.model.SortOrder
 import tsuki.model.YEAR_MIN
 import tsuki.util.ifZero
 import tsuki.util.nullIfEmpty
 import tsuki.util.suspendlazy.suspendLazy
 import org.draken.usanami.remotelist.ui.RemoteListFragment
-import org.draken.usanami.search.domain.MangaSearchRepository
+import org.draken.usanami.search.domain.MediaSearchRepository
 import java.util.Calendar
 import java.util.Locale
 import javax.inject.Inject
@@ -51,17 +51,17 @@ import javax.inject.Inject
 @ViewModelScoped
 class FilterCoordinator @Inject constructor(
     savedStateHandle: SavedStateHandle,
-    mangaRepositoryFactory: MangaRepository.Factory,
-    private val searchRepository: MangaSearchRepository,
+    mediaRepositoryFactory: MediaRepository.Factory,
+    private val searchRepository: MediaSearchRepository,
     private val savedFiltersRepository: SavedFiltersRepository,
     lifecycle: ViewModelLifecycle,
 ) {
 
     private val coroutineScope = lifecycle.lifecycleScope + Dispatchers.Default
-    private val repository = mangaRepositoryFactory.create(MangaSource(savedStateHandle[RemoteListFragment.ARG_SOURCE]))
+    private val repository = mediaRepositoryFactory.create(MediaSource(savedStateHandle[RemoteListFragment.ARG_SOURCE]))
     private val sourceLocale = repository.source.locale
 
-    private val currentListFilter = MutableStateFlow(MangaListFilter.EMPTY)
+    private val currentListFilter = MutableStateFlow(MediaListFilter.EMPTY)
     private val currentSortOrder = MutableStateFlow(repository.defaultSortOrder)
 
     private val availableSortOrders = repository.sortOrders
@@ -69,7 +69,7 @@ class FilterCoordinator @Inject constructor(
 
     val capabilities = repository.filterCapabilities
 
-    val mangaSource: MangaSource
+    val mangaSource: MediaSource
         get() = repository.source
 
     val isFilterApplied: Boolean
@@ -85,7 +85,7 @@ class FilterCoordinator @Inject constructor(
         )
     }.stateIn(coroutineScope, SharingStarted.Lazily, FilterProperty.LOADING)
 
-    val tags: StateFlow<FilterProperty<MangaTag>> = combine(
+    val tags: StateFlow<FilterProperty<MediaTag>> = combine(
         getTopTags(TAGS_LIMIT),
         currentListFilter.distinctUntilChangedBy { it.tags },
     ) { available, selected ->
@@ -102,7 +102,7 @@ class FilterCoordinator @Inject constructor(
         )
     }.stateIn(coroutineScope, SharingStarted.Lazily, FilterProperty.LOADING)
 
-    val tagsExcluded: StateFlow<FilterProperty<MangaTag>> = if (capabilities.isTagsExclusionSupported) {
+    val tagsExcluded: StateFlow<FilterProperty<MediaTag>> = if (capabilities.isTagsExclusionSupported) {
         combine(
             getBottomTags(TAGS_LIMIT),
             currentListFilter.distinctUntilChangedBy { it.tagsExclude },
@@ -137,7 +137,7 @@ class FilterCoordinator @Inject constructor(
         MutableStateFlow(FilterProperty.EMPTY)
     }
 
-    val states: StateFlow<FilterProperty<MangaState>> = combine(
+    val states: StateFlow<FilterProperty<MediaState>> = combine(
         filterOptions.asFlow(),
         currentListFilter.distinctUntilChangedBy { it.states },
     ) { available, selected ->
@@ -278,7 +278,7 @@ class FilterCoordinator @Inject constructor(
     }.stateIn(coroutineScope, SharingStarted.Lazily, FilterProperty.EMPTY)
 
     fun reset() {
-        currentListFilter.value = MangaListFilter.EMPTY
+        currentListFilter.value = MediaListFilter.EMPTY
     }
 
     fun snapshot() = Snapshot(
@@ -293,11 +293,11 @@ class FilterCoordinator @Inject constructor(
         repository.defaultSortOrder = newSortOrder
     }
 
-    fun set(value: MangaListFilter) {
+    fun set(value: MediaListFilter) {
         currentListFilter.value = value
     }
 
-    fun setAdjusted(value: MangaListFilter) {
+    fun setAdjusted(value: MediaListFilter) {
         var newFilter = value
         if (!newFilter.author.isNullOrEmpty() && !capabilities.isAuthorSearchSupported) {
             newFilter = newFilter.copy(
@@ -306,7 +306,7 @@ class FilterCoordinator @Inject constructor(
             )
         }
         if (!newFilter.query.isNullOrEmpty() && !newFilter.hasNonSearchOptions() && !capabilities.isSearchWithFiltersSupported) {
-            newFilter = MangaListFilter(query = newFilter.query)
+            newFilter = MediaListFilter(query = newFilter.query)
         }
         set(newFilter)
     }
@@ -329,7 +329,7 @@ class FilterCoordinator @Inject constructor(
             if (capabilities.isSearchWithFiltersSupported || newQuery == null) {
                 oldValue.copy(query = newQuery)
             } else {
-                MangaListFilter(query = newQuery)
+                MediaListFilter(query = newQuery)
             }
         }
     }
@@ -380,7 +380,7 @@ class FilterCoordinator @Inject constructor(
         }
     }
 
-    fun toggleState(value: MangaState, isSelected: Boolean) {
+    fun toggleState(value: MediaState, isSelected: Boolean) {
         currentListFilter.update { oldValue ->
             oldValue.copy(
                 states = if (isSelected) oldValue.states + value else oldValue.states - value,
@@ -416,7 +416,7 @@ class FilterCoordinator @Inject constructor(
         }
     }
 
-    fun toggleTag(value: MangaTag, isSelected: Boolean) {
+    fun toggleTag(value: MediaTag, isSelected: Boolean) {
         currentListFilter.update { oldValue ->
             val newTags = if (capabilities.isMultipleTagsSupported) {
                 if (isSelected) oldValue.tags + value else oldValue.tags - value
@@ -431,7 +431,7 @@ class FilterCoordinator @Inject constructor(
         }
     }
 
-    fun toggleTagExclude(value: MangaTag, isSelected: Boolean) {
+    fun toggleTagExclude(value: MediaTag, isSelected: Boolean) {
         currentListFilter.update { oldValue ->
             val newTagsExclude = if (capabilities.isMultipleTagsSupported) {
                 if (isSelected) oldValue.tagsExclude + value else oldValue.tagsExclude - value
@@ -446,23 +446,23 @@ class FilterCoordinator @Inject constructor(
         }
     }
 
-    fun getAllTags(): Flow<Result<List<MangaTag>>> = filterOptions.asFlow().map {
+    fun getAllTags(): Flow<Result<List<MediaTag>>> = filterOptions.asFlow().map {
         it.map { x -> x.availableTags.sortedWithSafe(TagTitleComparator(sourceLocale)) }
     }
 
-    private fun MangaListFilter.takeQueryIfSupported() = when {
+    private fun MediaListFilter.takeQueryIfSupported() = when {
         capabilities.isSearchWithFiltersSupported -> query
         query.isNullOrEmpty() -> query
         hasNonSearchOptions() -> null
         else -> query
     }
 
-    private fun getTopTags(limit: Int): Flow<Result<List<MangaTag>>> = combine(
+    private fun getTopTags(limit: Int): Flow<Result<List<MediaTag>>> = combine(
         flow { emit(searchRepository.getTopTags(repository.source, limit)) },
         filterOptions.asFlow(),
     ) { suggested, options ->
         val all = options.getOrNull()?.availableTags.orEmpty()
-        val result = ArrayList<MangaTag>(limit)
+        val result = ArrayList<MediaTag>(limit)
         result.addAll(suggested.take(limit))
         if (result.size < limit) {
             result.addAll(all.shuffled().take(limit - result.size))
@@ -476,12 +476,12 @@ class FilterCoordinator @Inject constructor(
         emit(Result.failure(it))
     }
 
-    private fun getBottomTags(limit: Int): Flow<Result<List<MangaTag>>> = combine(
+    private fun getBottomTags(limit: Int): Flow<Result<List<MediaTag>>> = combine(
         flow { emit(searchRepository.getRareTags(repository.source, limit)) },
         filterOptions.asFlow(),
     ) { suggested, options ->
         val all = options.getOrNull()?.availableTags.orEmpty()
-        val result = ArrayList<MangaTag>(limit)
+        val result = ArrayList<MediaTag>(limit)
         result.addAll(suggested.take(limit))
         if (result.size < limit) {
             result.addAll(all.shuffled().take(limit - result.size))
@@ -517,7 +517,7 @@ class FilterCoordinator @Inject constructor(
 
     data class Snapshot(
         val sortOrder: SortOrder,
-        val listFilter: MangaListFilter,
+        val listFilter: MediaListFilter,
     )
 
     interface Owner {

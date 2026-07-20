@@ -14,15 +14,15 @@ import org.draken.usanami.R
 import org.draken.usanami.core.exceptions.InteractiveActionRequiredException
 import org.draken.usanami.core.nav.AppRouter
 import org.draken.usanami.core.nav.router
-import org.draken.usanami.core.parser.MangaParserRepository
+import org.draken.usanami.core.parser.MediaParserRepository
 import org.draken.usanami.core.util.ext.getDisplayMessage
 import org.draken.usanami.core.util.ext.printStackTraceDebug
-import tsuki.model.MangaSource
+import tsuki.model.MediaSource
 
 @AndroidEntryPoint
 class BrowserActivity : BaseBrowserActivity() {
 
-	override fun onCreate2(savedInstanceState: Bundle?, source: MangaSource, repository: MangaParserRepository?) {
+	override fun onCreate2(savedInstanceState: Bundle?, source: MediaSource, repository: MediaParserRepository?) {
 		setDisplayHomeAsUp(isEnabled = true, showUpAsClose = true)
 		viewBinding.webView.webViewClient = BrowserClient(this, adBlock)
 		lifecycleScope.launch {
@@ -77,7 +77,7 @@ class BrowserActivity : BaseBrowserActivity() {
 		): Intent = AppRouter.browserIntent(
 			context = context,
 			url = input.url,
-			source = org.draken.usanami.core.model.MangaSource(input.sourceName),
+			source = org.draken.usanami.core.model.MediaSource(input.sourceName),
 			title = null,
 		)
 

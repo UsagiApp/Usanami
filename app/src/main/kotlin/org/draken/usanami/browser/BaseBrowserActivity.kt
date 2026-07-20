@@ -6,18 +6,18 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import dagger.hilt.android.AndroidEntryPoint
-import org.draken.usanami.core.model.MangaSource
+import org.draken.usanami.core.model.MediaSource
 import org.draken.usanami.core.nav.AppRouter
 import org.draken.usanami.core.network.CommonHeaders
 import org.draken.usanami.core.network.proxy.ProxyProvider
 import org.draken.usanami.core.network.webview.adblock.AdBlock
-import org.draken.usanami.core.parser.MangaRepository
-import org.draken.usanami.core.parser.MangaParserRepository
+import org.draken.usanami.core.parser.MediaRepository
+import org.draken.usanami.core.parser.MediaParserRepository
 import org.draken.usanami.core.ui.BaseActivity
 import org.draken.usanami.core.util.ext.configureForParser
 import org.draken.usanami.core.util.ext.consumeAll
 import org.draken.usanami.databinding.ActivityBrowserBinding
-import tsuki.model.MangaSource
+import tsuki.model.MediaSource
 import tsuki.util.nullIfEmpty
 import javax.inject.Inject
 
@@ -28,7 +28,7 @@ abstract class BaseBrowserActivity : BaseActivity<ActivityBrowserBinding>(), Bro
 	lateinit var proxyProvider: ProxyProvider
 
 	@Inject
-	lateinit var mangaRepositoryFactory: MangaRepository.Factory
+	lateinit var mediaRepositoryFactory: MediaRepository.Factory
 
 	@Inject
 	lateinit var adBlock: AdBlock
@@ -44,8 +44,8 @@ abstract class BaseBrowserActivity : BaseActivity<ActivityBrowserBinding>(), Bro
 		onBackPressedCallback = WebViewBackPressedCallback(viewBinding.webView)
 		onBackPressedDispatcher.addCallback(onBackPressedCallback)
 
-		val mangaSource = MangaSource(intent?.getStringExtra(AppRouter.KEY_SOURCE))
-		val repository = mangaRepositoryFactory.create(mangaSource) as? MangaParserRepository
+		val mangaSource = MediaSource(intent?.getStringExtra(AppRouter.KEY_SOURCE))
+		val repository = mediaRepositoryFactory.create(mangaSource) as? MediaParserRepository
 		val userAgent = intent?.getStringExtra(AppRouter.KEY_USER_AGENT)?.nullIfEmpty()
 			?: repository?.getRequestHeaders()?.get(CommonHeaders.USER_AGENT)
 		viewBinding.webView.configureForParser(userAgent)
@@ -55,8 +55,8 @@ abstract class BaseBrowserActivity : BaseActivity<ActivityBrowserBinding>(), Bro
 
 	protected abstract fun onCreate2(
 		savedInstanceState: Bundle?,
-		source: MangaSource,
-		repository: MangaParserRepository?
+		source: MediaSource,
+		repository: MediaParserRepository?
 	)
 
 	override fun onApplyWindowInsets(

@@ -119,6 +119,6 @@ abstract class SyncProvider : ContentProvider() {
 	@InstallIn(SingletonComponent::class)
 	interface SyncProviderEntryPoint {
 
-		val database: MangaDatabase
+		val database: MediaDatabase
 	}
 }

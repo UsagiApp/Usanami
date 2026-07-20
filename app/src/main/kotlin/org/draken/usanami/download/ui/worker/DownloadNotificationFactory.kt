@@ -24,7 +24,7 @@ import kotlinx.coroutines.sync.withLock
 import org.draken.usanami.R
 import org.draken.usanami.core.ErrorReporterReceiver
 import org.draken.usanami.core.LocalizedAppContext
-import org.draken.usanami.core.model.LocalMangaSource
+import org.draken.usanami.core.model.LocalMediaSource
 import org.draken.usanami.core.model.isNsfw
 import org.draken.usanami.core.nav.AppRouter
 import org.draken.usanami.core.util.ext.getDrawableOrThrow
@@ -33,7 +33,7 @@ import org.draken.usanami.core.util.ext.mangaSourceExtra
 import org.draken.usanami.core.util.ext.printStackTraceDebug
 import org.draken.usanami.download.domain.DownloadState
 import org.draken.usanami.download.ui.list.DownloadsActivity
-import tsuki.model.Manga
+import tsuki.model.Media
 import tsuki.util.format
 import tsuki.util.runCatchingCancellable
 import java.util.UUID
@@ -51,7 +51,7 @@ class DownloadNotificationFactory @AssistedInject constructor(
 	@Assisted val isSilent: Boolean,
 ) {
 
-	private val covers = HashMap<Manga, Drawable>() // TODO cache
+	private val covers = HashMap<Media, Drawable>() // TODO cache
 	private val builder = NotificationCompat.Builder(context, if (isSilent) CHANNEL_ID_SILENT else CHANNEL_ID_DEFAULT)
 	private val mutex = Mutex()
 
@@ -143,10 +143,10 @@ class DownloadNotificationFactory @AssistedInject constructor(
 		)
 		when {
 			state == null -> Unit
-			state.localManga != null -> { // downloaded, final state
+			state.localMedia != null -> { // downloaded, final state
 				builder.setProgress(0, 0, false)
 				builder.setContentText(context.getString(R.string.download_complete))
-				builder.setContentIntent(createMangaIntent(context, state.localManga.manga))
+				builder.setContentIntent(createMediaIntent(context, state.localMedia.manga))
 				builder.setAutoCancel(true)
 				builder.setSmallIcon(android.R.drawable.stat_sys_download_done)
 				builder.setCategory(null)
@@ -249,19 +249,19 @@ class DownloadNotificationFactory @AssistedInject constructor(
 		}
 	}
 
-	private fun createMangaIntent(context: Context, manga: Manga?) = PendingIntentCompat.getActivity(
+	private fun createMediaIntent(context: Context, manga: Media?) = PendingIntentCompat.getActivity(
 		context,
 		manga.hashCode(),
 		if (manga != null) {
 			AppRouter.detailsIntent(context, manga)
 		} else {
-			AppRouter.listIntent(context, LocalMangaSource, null, null)
+			AppRouter.listIntent(context, LocalMediaSource, null, null)
 		},
 		PendingIntent.FLAG_CANCEL_CURRENT,
 		false,
 	)
 
-	private suspend fun getCover(manga: Manga) = covers[manga] ?: run {
+	private suspend fun getCover(manga: Media) = covers[manga] ?: run {
 		runCatchingCancellable {
 			coil.execute(
 				ImageRequest.Builder(context)

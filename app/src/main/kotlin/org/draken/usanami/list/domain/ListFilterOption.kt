@@ -5,12 +5,12 @@ import androidx.annotation.StringRes
 import org.draken.usanami.R
 import org.draken.usanami.core.db.entity.toEntity
 import org.draken.usanami.core.model.FavouriteCategory
-import org.draken.usanami.core.model.LocalMangaSource
+import org.draken.usanami.core.model.LocalMediaSource
 import org.draken.usanami.core.model.unwrap
-import org.draken.usanami.core.parser.external.ExternalMangaSource
+import org.draken.usanami.core.parser.external.ExternalMediaSource
 import org.draken.usanami.core.parser.favicon.faviconUri
-import tsuki.model.MangaSource
-import tsuki.model.MangaTag
+import tsuki.model.MediaSource
+import tsuki.model.MediaTag
 
 sealed interface ListFilterOption {
 
@@ -61,7 +61,7 @@ sealed interface ListFilterOption {
 
 	data class Branch(
 		override val titleText: String?,
-		val chaptersCount: Int,
+		val episodesCount: Int,
 	) : ListFilterOption {
 
 		override val titleResId: Int
@@ -75,7 +75,7 @@ sealed interface ListFilterOption {
 	}
 
 	data class Tag(
-		val tag: MangaTag
+		val tag: MediaTag
 	) : ListFilterOption {
 
 		val tagId: Long = tag.toEntity().id
@@ -111,12 +111,12 @@ sealed interface ListFilterOption {
 	}
 
 	data class Source(
-		val mangaSource: MangaSource
+		val mangaSource: MediaSource
 	) : ListFilterOption {
 		override val titleResId: Int
 			get() = when (mangaSource.unwrap()) {
-				is ExternalMangaSource -> R.string.external_source
-				LocalMangaSource -> R.string.local_storage
+				is ExternalMediaSource -> R.string.external_source
+				LocalMediaSource -> R.string.local_storage
 				else -> 0
 			}
 
@@ -125,9 +125,9 @@ sealed interface ListFilterOption {
 
 		override val titleText: CharSequence?
 			get() = when (val source = mangaSource.unwrap()) {
-				is ExternalMangaSource, LocalMangaSource,
-					org.draken.usanami.core.model.TestMangaSource,
-					org.draken.usanami.core.model.UnknownMangaSource -> null
+				is ExternalMediaSource, LocalMediaSource,
+					org.draken.usanami.core.model.TestMediaSource,
+					org.draken.usanami.core.model.UnknownMediaSource -> null
 				else -> source.title
 			}
 

@@ -5,17 +5,17 @@ import org.draken.usanami.core.model.isNsfw
 import org.draken.usanami.core.ui.widgets.ChipsView
 import org.draken.usanami.list.ui.ListModelDiffCallback
 import org.draken.usanami.list.ui.model.ListModel
-import tsuki.model.Manga
-import tsuki.model.MangaSource
+import tsuki.model.Media
+import tsuki.model.MediaSource
 
 sealed interface SearchSuggestionItem : ListModel {
 
-	data class MangaList(
-		val items: List<Manga>,
+	data class MediaList(
+		val items: List<Media>,
 	) : SearchSuggestionItem {
 
 		override fun areItemsTheSame(other: ListModel): Boolean {
-			return other is MangaList
+			return other is MediaList
 		}
 	}
 
@@ -47,7 +47,7 @@ sealed interface SearchSuggestionItem : ListModel {
 	}
 
 	data class Source(
-		val source: MangaSource,
+		val source: MediaSource,
 		val isEnabled: Boolean,
 	) : SearchSuggestionItem {
 
@@ -71,7 +71,7 @@ sealed interface SearchSuggestionItem : ListModel {
 	}
 
 	data class SourceTip(
-		val source: MangaSource,
+		val source: MediaSource,
 	) : SearchSuggestionItem {
 
 		val isNsfw: Boolean

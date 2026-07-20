@@ -21,7 +21,7 @@ import org.draken.usanami.core.model.isNsfw
 import org.draken.usanami.core.model.unwrap
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.util.ext.lifecycleScope
-import org.draken.usanami.explore.data.MangaSourcesRepository
+import org.draken.usanami.explore.data.MediaSourcesRepository
 import org.draken.usanami.explore.data.SourcesSortOrder
 import tsuki.util.mapToSet
 import org.draken.usanami.settings.sources.model.SourceConfigItem
@@ -31,7 +31,7 @@ import javax.inject.Inject
 class SourcesListProducer @Inject constructor(
 	lifecycle: ViewModelLifecycle,
 	@LocalizedAppContext private val context: Context,
-	private val repository: MangaSourcesRepository,
+	private val repository: MediaSourcesRepository,
 	private val settings: AppSettings,
 ) : InvalidationTracker.Observer(TABLE_SOURCES) {
 
@@ -71,10 +71,10 @@ class SourcesListProducer @Inject constructor(
 	private suspend fun buildList(): List<SourceConfigItem> {
 		val enabledSources = repository.getEnabledSources().filter {
             val unwrapped = it.unwrap()
-            unwrapped !is org.draken.usanami.core.parser.external.ExternalMangaSource &&
-            unwrapped !is org.draken.usanami.core.model.LocalMangaSource &&
-            unwrapped !is org.draken.usanami.core.model.TestMangaSource &&
-            unwrapped !is org.draken.usanami.core.model.UnknownMangaSource
+            unwrapped !is org.draken.usanami.core.parser.external.ExternalMediaSource &&
+            unwrapped !is org.draken.usanami.core.model.LocalMediaSource &&
+            unwrapped !is org.draken.usanami.core.model.TestMediaSource &&
+            unwrapped !is org.draken.usanami.core.model.UnknownMediaSource
         }
 		val pinned = repository.getPinnedSources().mapToSet { it.name }
 		val isNsfwDisabled = settings.isNsfwContentDisabled

@@ -249,7 +249,7 @@
 						app:titleTextAppearance="?attr/textAppearanceBodyMedium"
 						tools:max="100"
 						tools:progress="40"
-						tools:subtitle="12 chapters"
+						tools:subtitle="12 episodes"
 						tools:title="@string/read" />
 
 					<ImageView
@@ -387,7 +387,7 @@
 						android:gravity="center_vertical|start"
 						android:padding="@dimen/grid_spacing"
 						android:singleLine="true"
-						android:text="@string/related_manga"
+						android:text="@string/related_media"
 						android:textAppearance="?textAppearanceTitleSmall"
 						app:layout_constraintEnd_toStartOf="@id/button_related_more"
 						app:layout_constraintStart_toStartOf="parent"
@@ -418,7 +418,7 @@
 						app:layout_constraintEnd_toEndOf="parent"
 						app:layout_constraintStart_toStartOf="parent"
 						app:layout_constraintTop_toBottomOf="@id/textView_related_title"
-						tools:listitem="@layout/item_manga_grid" />
+						tools:listitem="@layout/item_media_grid" />
 
 					<androidx.constraintlayout.widget.Group
 						android:id="@+id/group_related"
@@ -483,7 +483,7 @@
 		app:behavior_peekHeight="@dimen/details_bs_peek_height"
 		app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior"
 		app:paddingBottomSystemWindowInsets="false"
-		tools:layout="@layout/sheet_chapters_pages" />
+		tools:layout="@layout/sheet_episodes_pages" />
 
 	<View
 		android:id="@+id/navbarDim"

@@ -20,13 +20,13 @@ import org.draken.usanami.R
 import org.draken.usanami.browser.BaseBrowserActivity
 import org.draken.usanami.core.exceptions.CloudFlareProtectedException
 import org.draken.usanami.core.exceptions.resolve.CaptchaHandler
-import org.draken.usanami.core.model.MangaSource
+import org.draken.usanami.core.model.MediaSource
 import org.draken.usanami.core.nav.AppRouter
 import org.draken.usanami.core.network.cookies.MutableCookieJar
-import org.draken.usanami.core.parser.MangaParserRepository
+import org.draken.usanami.core.parser.MediaParserRepository
 import org.draken.usanami.core.util.ext.getDisplayMessage
 import org.draken.usanami.core.util.ext.printStackTraceDebug
-import tsuki.model.MangaSource
+import tsuki.model.MediaSource
 import tsuki.network.CloudFlareHelper
 import tsuki.util.ifNullOrEmpty
 import tsuki.util.runCatchingCancellable
@@ -45,7 +45,7 @@ class CloudFlareActivity : BaseBrowserActivity(), CloudFlareCallback {
 
 	private lateinit var cfClient: CloudFlareClient
 
-	override fun onCreate2(savedInstanceState: Bundle?, source: MangaSource, repository: MangaParserRepository?) {
+	override fun onCreate2(savedInstanceState: Bundle?, source: MediaSource, repository: MediaParserRepository?) {
 		setDisplayHomeAsUp(isEnabled = true, showUpAsClose = true)
 		val url = intent?.dataString
 		if (url.isNullOrEmpty()) {
@@ -108,7 +108,7 @@ class CloudFlareActivity : BaseBrowserActivity(), CloudFlareCallback {
 			val source = intent?.getStringExtra(AppRouter.KEY_SOURCE)
 			if (source != null) {
 				runCatchingCancellable {
-					captchaHandler.discard(MangaSource(source))
+					captchaHandler.discard(MediaSource(source))
 				}.onFailure {
 					it.printStackTraceDebug()
 				}

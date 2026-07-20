@@ -12,9 +12,9 @@ import org.draken.usanami.core.nav.router
 import org.draken.usanami.core.ui.list.ListSelectionController
 import org.draken.usanami.core.util.ext.addMenuProvider
 import org.draken.usanami.databinding.FragmentListBinding
-import org.draken.usanami.list.ui.MangaListFragment
+import org.draken.usanami.list.ui.MediaListFragment
 
-class SuggestionsFragment : MangaListFragment() {
+class SuggestionsFragment : MediaListFragment() {
 
 	override val viewModel by viewModels<SuggestionsViewModel>()
 	override val isSwipeRefreshEnabled = false

@@ -5,13 +5,13 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.PrimaryKey
-import org.draken.usanami.core.db.entity.MangaEntity
+import org.draken.usanami.core.db.entity.MediaEntity
 
 @Entity(
 	tableName = "suggestions",
 	foreignKeys = [
 		ForeignKey(
-			entity = MangaEntity::class,
+			entity = MediaEntity::class,
 			parentColumns = ["manga_id"],
 			childColumns = ["manga_id"],
 			onDelete = ForeignKey.CASCADE
@@ -20,7 +20,7 @@ import org.draken.usanami.core.db.entity.MangaEntity
 )
 class SuggestionEntity(
 	@PrimaryKey(autoGenerate = false)
-	@ColumnInfo(name = "manga_id", index = true) val mangaId: Long,
+	@ColumnInfo(name = "manga_id", index = true) val mediaId: Long,
 	@FloatRange(from = 0.0, to = 1.0)
 	@ColumnInfo(name = "relevance") val relevance: Float,
 	@ColumnInfo(name = "created_at") val createdAt: Long = System.currentTimeMillis(),

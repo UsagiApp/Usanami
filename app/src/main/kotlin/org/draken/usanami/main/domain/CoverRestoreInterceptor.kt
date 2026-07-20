@@ -7,12 +7,12 @@ import coil3.request.ImageResult
 import org.draken.usanami.bookmarks.domain.Bookmark
 import org.draken.usanami.bookmarks.domain.BookmarksRepository
 import org.draken.usanami.core.model.isLocal
-import org.draken.usanami.core.parser.MangaDataRepository
-import org.draken.usanami.core.parser.MangaRepository
+import org.draken.usanami.core.parser.MediaDataRepository
+import org.draken.usanami.core.parser.MediaRepository
 import org.draken.usanami.core.util.ext.bookmarkKey
 import org.draken.usanami.core.util.ext.mangaKey
 import org.draken.usanami.core.util.ext.printStackTraceDebug
-import tsuki.model.Manga
+import tsuki.model.Media
 import tsuki.util.findById
 import tsuki.util.ifNullOrEmpty
 import tsuki.util.runCatchingCancellable
@@ -20,9 +20,9 @@ import java.util.Collections
 import javax.inject.Inject
 
 class CoverRestoreInterceptor @Inject constructor(
-	private val dataRepository: MangaDataRepository,
+	private val dataRepository: MediaDataRepository,
 	private val bookmarksRepository: BookmarksRepository,
-	private val repositoryFactory: MangaRepository.Factory,
+	private val repositoryFactory: MediaRepository.Factory,
 ) : Interceptor {
 
 	private val blacklist = Collections.synchronizedSet(ArraySet<String>())
@@ -39,7 +39,7 @@ class CoverRestoreInterceptor @Inject constructor(
 				}
 			}
 			request.extras[mangaKey]?.let {
-				return if (restoreManga(it)) {
+				return if (restoreMedia(it)) {
 					chain.withRequest(request.newBuilder().build()).proceed()
 				} else {
 					result
@@ -49,13 +49,13 @@ class CoverRestoreInterceptor @Inject constructor(
 		return result
 	}
 
-	private suspend fun restoreManga(manga: Manga): Boolean {
+	private suspend fun restoreMedia(manga: Media): Boolean {
 		val key = manga.publicUrl
 		if (!blacklist.add(key)) {
 			return false
 		}
 		val restored = runCatchingCancellable {
-			restoreMangaImpl(manga)
+			restoreMediaImpl(manga)
 		}.onFailure { e ->
 			e.printStackTraceDebug()
 		}.getOrDefault(false)
@@ -65,14 +65,14 @@ class CoverRestoreInterceptor @Inject constructor(
 		return restored
 	}
 
-	private suspend fun restoreMangaImpl(manga: Manga): Boolean {
-		if (dataRepository.findMangaById(manga.id, withChapters = false) == null || manga.isLocal) {
+	private suspend fun restoreMediaImpl(manga: Media): Boolean {
+		if (dataRepository.findMediaById(manga.id, withEpisodes = false) == null || manga.isLocal) {
 			return false
 		}
 		val repo = repositoryFactory.create(manga.source)
 		val fixed = repo.find(manga) ?: return false
 		return if (fixed != manga) {
-			dataRepository.storeManga(fixed, replaceExisting = true)
+			dataRepository.storeMedia(fixed, replaceExisting = true)
 			fixed.coverUrl != manga.coverUrl
 		} else {
 			false
@@ -100,7 +100,7 @@ class CoverRestoreInterceptor @Inject constructor(
 			return false
 		}
 		val repo = repositoryFactory.create(bookmark.manga.source)
-		val chapter = repo.getDetails(bookmark.manga).chapters?.findById(bookmark.chapterId) ?: return false
+		val chapter = repo.getDetails(bookmark.manga).episodes?.findById(bookmark.episodeId) ?: return false
 		val page = repo.getPages(chapter)[bookmark.page]
 		val imageUrl = page.preview.ifNullOrEmpty { page.url }
 		return if (imageUrl != bookmark.imageUrl) {

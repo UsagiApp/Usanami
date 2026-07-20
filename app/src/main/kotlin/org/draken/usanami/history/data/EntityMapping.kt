@@ -1,14 +1,14 @@
 package org.draken.usanami.history.data
 
-import org.draken.usanami.core.model.MangaHistory
+import org.draken.usanami.core.model.MediaHistory
 import java.time.Instant
 
-fun HistoryEntity.toMangaHistory() = MangaHistory(
+fun HistoryEntity.toMediaHistory() = MediaHistory(
 	createdAt = Instant.ofEpochMilli(createdAt),
 	updatedAt = Instant.ofEpochMilli(updatedAt),
-	chapterId = chapterId,
+	episodeId = episodeId,
 	page = page,
 	scroll = scroll.toInt(),
 	percent = percent,
-	chaptersCount = chaptersCount,
+	episodesCount = episodesCount,
 )

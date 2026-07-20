@@ -47,10 +47,10 @@ import org.draken.usanami.R
 import org.draken.usanami.core.image.BitmapDecoderCompat
 import org.draken.usanami.core.model.ids
 import org.draken.usanami.core.model.isLocal
-import org.draken.usanami.core.network.MangaHttpClient
+import org.draken.usanami.core.network.MediaHttpClient
 import org.draken.usanami.core.network.imageproxy.ImageProxyInterceptor
-import org.draken.usanami.core.parser.MangaDataRepository
-import org.draken.usanami.core.parser.MangaRepository
+import org.draken.usanami.core.parser.MediaDataRepository
+import org.draken.usanami.core.parser.MediaRepository
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.util.MimeTypes
 import org.draken.usanami.core.util.Throttler
@@ -75,19 +75,19 @@ import org.draken.usanami.core.util.ext.writeAllCancellable
 import org.draken.usanami.core.util.progress.RealtimeEtaEstimator
 import org.draken.usanami.download.domain.DownloadProgress
 import org.draken.usanami.download.domain.DownloadState
-import org.draken.usanami.local.data.LocalMangaRepository
+import org.draken.usanami.local.data.LocalMediaRepository
 import org.draken.usanami.local.data.LocalStorageCache
 import org.draken.usanami.local.data.LocalStorageChanges
 import org.draken.usanami.local.data.PageCache
 import org.draken.usanami.local.data.TempFileFilter
-import org.draken.usanami.local.data.input.LocalMangaParser
-import org.draken.usanami.local.data.output.LocalMangaOutput
-import org.draken.usanami.local.domain.MangaLock
-import org.draken.usanami.local.domain.model.LocalManga
+import org.draken.usanami.local.data.input.LocalMediaParser
+import org.draken.usanami.local.data.output.LocalMediaOutput
+import org.draken.usanami.local.domain.MediaLock
+import org.draken.usanami.local.domain.model.LocalMedia
 import tsuki.exception.TooManyRequestExceptions
-import tsuki.model.Manga
-import tsuki.model.MangaChapter
-import tsuki.model.MangaSource
+import tsuki.model.Media
+import tsuki.model.Episode
+import tsuki.model.MediaSource
 import tsuki.util.ifNullOrEmpty
 import tsuki.util.mapToSet
 import tsuki.util.requireBody
@@ -103,14 +103,14 @@ import javax.inject.Inject
 class DownloadWorker @AssistedInject constructor(
 	@Assisted appContext: Context,
 	@Assisted params: WorkerParameters,
-	@MangaHttpClient private val okHttp: OkHttpClient,
+	@MediaHttpClient private val okHttp: OkHttpClient,
 	@PageCache private val cache: LocalStorageCache,
-	private val localMangaRepository: LocalMangaRepository,
-	private val mangaLock: MangaLock,
-	private val mangaDataRepository: MangaDataRepository,
-	private val mangaRepositoryFactory: MangaRepository.Factory,
+	private val localMediaRepository: LocalMediaRepository,
+	private val mangaLock: MediaLock,
+	private val mediaDataRepository: MediaDataRepository,
+	private val mediaRepositoryFactory: MediaRepository.Factory,
 	private val settings: AppSettings,
-	@LocalStorageChanges private val localStorageChanges: MutableSharedFlow<LocalManga?>,
+	@LocalStorageChanges private val localStorageChanges: MutableSharedFlow<LocalMedia?>,
 	private val slowdownDispatcher: DownloadSlowdownDispatcher,
 	private val imageProxyInterceptor: ImageProxyInterceptor,
 	notificationFactoryFactory: DownloadNotificationFactory.Factory,
@@ -130,16 +130,16 @@ class DownloadWorker @AssistedInject constructor(
 
 	override suspend fun doWork(): Result {
 		setForeground(getForegroundInfo())
-		val manga = mangaDataRepository.findMangaById(task.mangaId, withChapters = true) ?: return Result.failure()
+		val manga = mediaDataRepository.findMediaById(task.mediaId, withEpisodes = true) ?: return Result.failure()
 		publishState(DownloadState(manga = manga, isIndeterminate = true).also { lastPublishedState = it })
-		val downloadedIds = getDoneChapters(manga)
+		val downloadedIds = getDoneEpisodes(manga)
 		return try {
 			val pausingHandle = PausingHandle()
 			if (task.isPaused) {
 				pausingHandle.pause()
 			}
 			withContext(pausingHandle) {
-				downloadMangaImpl(manga, task, downloadedIds)
+				downloadMediaImpl(manga, task, downloadedIds)
 			}
 			Result.success(currentState.toWorkData())
 		} catch (_: CancellationException) {
@@ -178,8 +178,8 @@ class DownloadWorker @AssistedInject constructor(
 		)
 	}
 
-	private suspend fun downloadMangaImpl(
-		subject: Manga,
+	private suspend fun downloadMediaImpl(
+		subject: Media,
 		task: DownloadTask,
 		excludedIds: Set<Long>,
 	) {
@@ -193,17 +193,17 @@ class DownloadWorker @AssistedInject constructor(
 				PausingReceiver.createIntentFilter(id),
 				ContextCompat.RECEIVER_NOT_EXPORTED,
 			)
-			val destination = localMangaRepository.getOutputDir(manga, task.destination)
+			val destination = localMediaRepository.getOutputDir(manga, task.destination)
 			checkNotNull(destination) { applicationContext.getString(R.string.cannot_find_available_storage) }
-			var output: LocalMangaOutput? = null
+			var output: LocalMediaOutput? = null
 			try {
 				if (manga.isLocal) {
-					manga = localMangaRepository.getRemoteManga(manga)
+					manga = localMediaRepository.getRemoteMedia(manga)
 						?: error("Cannot obtain remote manga instance")
 				}
-				val repo = mangaRepositoryFactory.create(manga.source)
-				val mangaDetails = if (manga.chapters.isNullOrEmpty() || manga.description.isNullOrEmpty()) repo.getDetails(manga) else manga
-				output = LocalMangaOutput.getOrCreate(
+				val repo = mediaRepositoryFactory.create(manga.source)
+				val mangaDetails = if (manga.episodes.isNullOrEmpty() || manga.description.isNullOrEmpty()) repo.getDetails(manga) else manga
+				output = LocalMediaOutput.getOrCreate(
 					root = destination,
 					manga = mangaDetails,
 					format = task.format ?: settings.preferredDownloadFormat,
@@ -215,11 +215,11 @@ class DownloadWorker @AssistedInject constructor(
 						file.deleteAwait()
 					}
 				}
-				val chapters = getChapters(mangaDetails, task)
-				for ((chapterIndex, chapter) in chapters.withIndex()) {
+				val episodes = getEpisodes(mangaDetails, task)
+				for ((chapterIndex, chapter) in episodes.withIndex()) {
 					checkIsPaused()
 					if (chaptersToSkip.remove(chapter.value.id)) {
-						publishState(currentState.copy(downloadedChapters = currentState.downloadedChapters + 1))
+						publishState(currentState.copy(downloadedEpisodes = currentState.downloadedEpisodes + 1))
 						continue
 					}
 					val pages = runFailsafe {
@@ -252,16 +252,16 @@ class DownloadWorker @AssistedInject constructor(
 						}
 					}.map {
 						DownloadProgress(
-							totalChapters = chapters.size,
-							currentChapter = chapterIndex,
+							totalEpisodes = episodes.size,
+							currentEpisode = chapterIndex,
 							totalPages = pages.size,
 							currentPage = pageCounter.getAndIncrement(),
 						)
 					}.withTicker(2L, TimeUnit.SECONDS).collect { progress ->
 						publishState(
 							currentState.copy(
-								totalChapters = progress.totalChapters,
-								currentChapter = progress.currentChapter,
+								totalEpisodes = progress.totalEpisodes,
+								currentEpisode = progress.currentEpisode,
 								totalPages = progress.totalPages,
 								currentPage = progress.currentPage,
 								isIndeterminate = false,
@@ -270,19 +270,19 @@ class DownloadWorker @AssistedInject constructor(
 							),
 						)
 					}
-					if (output.flushChapter(chapter.value)) {
+					if (output.flushEpisode(chapter.value)) {
 						runCatchingCancellable {
-							localStorageChanges.emit(LocalMangaParser(output.rootFile).getManga(withDetails = false))
+							localStorageChanges.emit(LocalMediaParser(output.rootFile).getMedia(withDetails = false))
 						}.onFailure(Throwable::printStackTraceDebug)
 					}
-					publishState(currentState.copy(downloadedChapters = currentState.downloadedChapters + 1))
+					publishState(currentState.copy(downloadedEpisodes = currentState.downloadedEpisodes + 1))
 				}
 				publishState(currentState.copy(isIndeterminate = true, eta = -1L, isStuck = false))
 				output.mergeWithExisting()
 				output.finish()
-				val localManga = LocalMangaParser(output.rootFile).getManga(withDetails = false)
-				localStorageChanges.emit(localManga)
-				publishState(currentState.copy(localManga = localManga, eta = -1L, isStuck = false))
+				val localMedia = LocalMediaParser(output.rootFile).getMedia(withDetails = false)
+				localStorageChanges.emit(localMedia)
+				publishState(currentState.copy(localMedia = localMedia, eta = -1L, isStuck = false))
 			} catch (e: Exception) {
 				if (e !is CancellationException) {
 					publishState(
@@ -374,7 +374,7 @@ class DownloadWorker @AssistedInject constructor(
 	private suspend fun downloadFile(
 		url: String,
 		destination: File,
-		source: MangaSource,
+		source: MediaSource,
 	): File {
 		if (url.startsWith("content:", ignoreCase = true) || url.startsWith("file:", ignoreCase = true)) {
 			val uri = url.toUri()
@@ -452,19 +452,19 @@ class DownloadWorker @AssistedInject constructor(
 		setProgress(state.toWorkData())
 	}
 
-	private suspend fun getDoneChapters(manga: Manga) = runCatchingCancellable {
-		localMangaRepository.getDetails(manga).chapters?.ids()
+	private suspend fun getDoneEpisodes(manga: Media) = runCatchingCancellable {
+		localMediaRepository.getDetails(manga).episodes?.ids()
 	}.getOrNull().orEmpty()
 
-	private fun getChapters(
-		manga: Manga,
+	private fun getEpisodes(
+		manga: Media,
 		task: DownloadTask,
-	): List<IndexedValue<MangaChapter>> {
-		val chapters = checkNotNull(manga.chapters) { "Chapters list must not be null" }
+	): List<IndexedValue<Episode>> {
+		val episodes = checkNotNull(manga.episodes) { "Episodes list must not be null" }
 		val chaptersIdsSet = task.chaptersIds?.toMutableSet()
-		val result = ArrayList<IndexedValue<MangaChapter>>((chaptersIdsSet ?: chapters).size)
+		val result = ArrayList<IndexedValue<Episode>>((chaptersIdsSet ?: episodes).size)
 		val counters = HashMap<String?, Int>()
-		for (chapter in chapters) {
+		for (chapter in episodes) {
 			val index = counters[chapter.branch] ?: 0
 			counters[chapter.branch] = index + 1
 			if (chaptersIdsSet != null && !chaptersIdsSet.remove(chapter.id)) {
@@ -474,17 +474,17 @@ class DownloadWorker @AssistedInject constructor(
 		}
 		if (chaptersIdsSet != null) {
 			check(chaptersIdsSet.isEmpty()) {
-				"${chaptersIdsSet.size} of ${task.chaptersIds.size} requested chapters not found in manga"
+				"${chaptersIdsSet.size} of ${task.chaptersIds.size} requested episodes not found in manga"
 			}
 		}
-		check(result.isNotEmpty()) { "Chapters list must not be empty" }
+		check(result.isNotEmpty()) { "Episodes list must not be empty" }
 		return result
 	}
 
 	@Reusable
 	class Scheduler @Inject constructor(
 		@ApplicationContext private val context: Context,
-		private val mangaDataRepository: MangaDataRepository,
+		private val mediaDataRepository: MediaDataRepository,
 		private val workManager: WorkManager,
 	) {
 
@@ -560,12 +560,12 @@ class DownloadWorker @AssistedInject constructor(
 			}
 		}
 
-		suspend fun schedule(tasks: Collection<Pair<Manga, DownloadTask>>) {
+		suspend fun schedule(tasks: Collection<Pair<Media, DownloadTask>>) {
 			if (tasks.isEmpty()) {
 				return
 			}
 			val requests = tasks.map { (manga, task) ->
-				mangaDataRepository.storeManga(manga, replaceExisting = true)
+				mediaDataRepository.storeMedia(manga, replaceExisting = true)
 				OneTimeWorkRequestBuilder<DownloadWorker>()
 					.setConstraints(createConstraints(task.allowMeteredNetwork))
 					.addTag(TAG)

@@ -8,46 +8,46 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
-import org.draken.usanami.core.db.MangaDatabase
+import org.draken.usanami.core.db.MediaDatabase
 import org.draken.usanami.core.db.TABLE_FAVOURITES
 import org.draken.usanami.core.db.TABLE_FAVOURITE_CATEGORIES
 import org.draken.usanami.core.db.entity.toEntities
 import org.draken.usanami.core.db.entity.toEntity
-import org.draken.usanami.core.db.entity.toMangaList
+import org.draken.usanami.core.db.entity.toMediaList
 import org.draken.usanami.core.model.FavouriteCategory
-import org.draken.usanami.core.model.toMangaSources
+import org.draken.usanami.core.model.toMediaSources
 import org.draken.usanami.core.ui.util.ReversibleHandle
 import org.draken.usanami.core.util.ext.mapItems
 import org.draken.usanami.favourites.data.FavouriteCategoryEntity
 import org.draken.usanami.favourites.data.FavouriteEntity
 import org.draken.usanami.favourites.data.toFavouriteCategory
-import org.draken.usanami.favourites.data.toMangaList
+import org.draken.usanami.favourites.data.toMediaList
 import org.draken.usanami.favourites.domain.model.Cover
 import org.draken.usanami.list.domain.ListFilterOption
 import org.draken.usanami.list.domain.ListSortOrder
-import tsuki.model.Manga
-import tsuki.model.MangaSource
+import tsuki.model.Media
+import tsuki.model.MediaSource
 import tsuki.util.levenshteinDistance
 import org.draken.usanami.search.domain.SearchKind
 import javax.inject.Inject
 
 @Reusable
 class FavouritesRepository @Inject constructor(
-	private val db: MangaDatabase,
+	private val db: MediaDatabase,
 	private val localObserver: LocalFavoritesObserver,
 ) {
 
-	suspend fun getAllManga(): List<Manga> {
+	suspend fun getAllMedia(): List<Media> {
 		val entities = db.getFavouritesDao().findAll()
-		return entities.toMangaList()
+		return entities.toMediaList()
 	}
 
-	suspend fun getLastManga(limit: Int): List<Manga> {
+	suspend fun getLastMedia(limit: Int): List<Media> {
 		val entities = db.getFavouritesDao().findLast(limit)
-		return entities.toMangaList()
+		return entities.toMediaList()
 	}
 
-	suspend fun search(query: String, kind: SearchKind, limit: Int): List<Manga> {
+	suspend fun search(query: String, kind: SearchKind, limit: Int): List<Media> {
 		val dao = db.getFavouritesDao()
 		val q = "%$query%"
 		val entities = when (kind) {
@@ -57,20 +57,20 @@ class FavouritesRepository @Inject constructor(
 			SearchKind.AUTHOR -> dao.searchByAuthor(q, limit)
 			SearchKind.TAG -> dao.searchByTag(q, limit)
 		}
-		return entities.toMangaList()
+		return entities.toMediaList()
 	}
 
-	fun observeAll(order: ListSortOrder, filterOptions: Set<ListFilterOption>, limit: Int): Flow<List<Manga>> {
+	fun observeAll(order: ListSortOrder, filterOptions: Set<ListFilterOption>, limit: Int): Flow<List<Media>> {
 		if (ListFilterOption.Downloaded in filterOptions) {
 			return localObserver.observeAll(order, filterOptions, limit)
 		}
 		return db.getFavouritesDao().observeAll(order, filterOptions, limit)
-			.map { it.toMangaList() }
+			.map { it.toMediaList() }
 	}
 
-	suspend fun getManga(categoryId: Long): List<Manga> {
+	suspend fun getMedia(categoryId: Long): List<Media> {
 		val entities = db.getFavouritesDao().findAll(categoryId)
-		return entities.toMangaList()
+		return entities.toMediaList()
 	}
 
 	fun observeAll(
@@ -78,21 +78,21 @@ class FavouritesRepository @Inject constructor(
 		order: ListSortOrder,
 		filterOptions: Set<ListFilterOption>,
 		limit: Int
-	): Flow<List<Manga>> {
+	): Flow<List<Media>> {
 		if (ListFilterOption.Downloaded in filterOptions) {
 			return localObserver.observeAll(categoryId, order, filterOptions, limit)
 		}
 		return db.getFavouritesDao().observeAll(categoryId, order, filterOptions, limit)
-			.map { it.toMangaList() }
+			.map { it.toMediaList() }
 	}
 
-	fun observeAll(categoryId: Long, filterOptions: Set<ListFilterOption>, limit: Int): Flow<List<Manga>> {
+	fun observeAll(categoryId: Long, filterOptions: Set<ListFilterOption>, limit: Int): Flow<List<Media>> {
 		return observeOrder(categoryId)
 			.flatMapLatest { order -> observeAll(categoryId, order, filterOptions, limit) }
 	}
 
-	fun observeMangaCount(): Flow<Int> {
-		return db.getFavouritesDao().observeMangaCount()
+	fun observeMediaCount(): Flow<Int> {
+		return db.getFavouritesDao().observeMediaCount()
 			.distinctUntilChanged()
 	}
 
@@ -138,8 +138,8 @@ class FavouritesRepository @Inject constructor(
 			.map { it?.toFavouriteCategory() }
 	}
 
-	fun observeCategories(mangaId: Long): Flow<Set<FavouriteCategory>> {
-		return db.getFavouritesDao().observeCategories(mangaId).map {
+	fun observeCategories(mediaId: Long): Flow<Set<FavouriteCategory>> {
+		return db.getFavouritesDao().observeCategories(mediaId).map {
 			it.mapTo(LinkedHashSet(it.size)) { x -> x.toFavouriteCategory() }
 		}
 	}
@@ -148,22 +148,22 @@ class FavouritesRepository @Inject constructor(
 		return db.getFavouriteCategoriesDao().find(id.toInt()).toFavouriteCategory()
 	}
 
-	suspend fun isFavorite(mangaId: Long): Boolean {
-		return db.getFavouritesDao().findCategoriesCount(mangaId) != 0
+	suspend fun isFavorite(mediaId: Long): Boolean {
+		return db.getFavouritesDao().findCategoriesCount(mediaId) != 0
 	}
 
-	suspend fun getCategoriesIds(mangaId: Long): Set<Long> {
-		return db.getFavouritesDao().findCategoriesIds(mangaId).toSet()
+	suspend fun getCategoriesIds(mediaId: Long): Set<Long> {
+		return db.getFavouritesDao().findCategoriesIds(mediaId).toSet()
 	}
 
-	suspend fun findPopularSources(categoryId: Long, limit: Int): List<MangaSource> {
+	suspend fun findPopularSources(categoryId: Long, limit: Int): List<MediaSource> {
 		return db.getFavouritesDao().run {
 			if (categoryId == 0L) {
 				findPopularSources(limit)
 			} else {
 				findPopularSources(categoryId, limit)
 			}
-		}.toMangaSources()
+		}.toMediaSources()
 	}
 
 	suspend fun createCategory(
@@ -211,7 +211,7 @@ class FavouritesRepository @Inject constructor(
 				db.getFavouritesDao().deleteAll(id)
 				db.getFavouriteCategoriesDao().delete(id)
 			}
-			db.getChaptersDao().gc()
+			db.getEpisodesDao().gc()
 		}
 	}
 
@@ -228,22 +228,22 @@ class FavouritesRepository @Inject constructor(
 		}
 	}
 
-	suspend fun reorderManga(categoryId: Long, orderedMangaIds: List<Long>) {
+	suspend fun reorderMedia(categoryId: Long, orderedMediaIds: List<Long>) {
 		val dao = db.getFavouritesDao()
 		db.withTransaction {
-			(orderedMangaIds + dao.findAllIds(categoryId).filterNot(orderedMangaIds::contains))
+			(orderedMediaIds + dao.findAllIds(categoryId).filterNot(orderedMediaIds::contains))
 				.forEachIndexed { i, id -> dao.setSortKey(categoryId, id, i) }
 		}
 	}
 
-	suspend fun addToCategory(categoryId: Long, mangas: Collection<Manga>) {
+	suspend fun addToCategory(categoryId: Long, mangas: Collection<Media>) {
 		db.withTransaction {
 			for (manga in mangas) {
 				val tags = manga.tags.toEntities()
 				db.getTagsDao().upsert(tags)
-				db.getMangaDao().upsert(manga.toEntity(), tags)
+				db.getMediaDao().upsert(manga.toEntity(), tags)
 				val entity = FavouriteEntity(
-					mangaId = manga.id,
+					mediaId = manga.id,
 					categoryId = categoryId,
 					createdAt = System.currentTimeMillis(),
 					sortKey = 0,
@@ -258,9 +258,9 @@ class FavouritesRepository @Inject constructor(
 	suspend fun removeFromFavourites(ids: Collection<Long>): ReversibleHandle {
 		db.withTransaction {
 			for (id in ids) {
-				db.getFavouritesDao().delete(mangaId = id)
+				db.getFavouritesDao().delete(mediaId = id)
 			}
-			db.getChaptersDao().gc()
+			db.getEpisodesDao().gc()
 		}
 		return ReversibleHandle { recoverToFavourites(ids) }
 	}
@@ -268,9 +268,9 @@ class FavouritesRepository @Inject constructor(
 	suspend fun removeFromCategory(categoryId: Long, ids: Collection<Long>): ReversibleHandle {
 		db.withTransaction {
 			for (id in ids) {
-				db.getFavouritesDao().delete(categoryId = categoryId, mangaId = id)
+				db.getFavouritesDao().delete(categoryId = categoryId, mediaId = id)
 			}
-			db.getChaptersDao().gc()
+			db.getEpisodesDao().gc()
 		}
 		return ReversibleHandle { recoverToCategory(categoryId, ids) }
 	}
@@ -291,7 +291,7 @@ class FavouritesRepository @Inject constructor(
 	private suspend fun recoverToFavourites(ids: Collection<Long>) {
 		db.withTransaction {
 			for (id in ids) {
-				db.getFavouritesDao().recover(mangaId = id)
+				db.getFavouritesDao().recover(mediaId = id)
 			}
 		}
 	}
@@ -299,7 +299,7 @@ class FavouritesRepository @Inject constructor(
 	private suspend fun recoverToCategory(categoryId: Long, ids: Collection<Long>) {
 		db.withTransaction {
 			for (id in ids) {
-				db.getFavouritesDao().recover(mangaId = id, categoryId = categoryId)
+				db.getFavouritesDao().recover(mediaId = id, categoryId = categoryId)
 			}
 		}
 	}

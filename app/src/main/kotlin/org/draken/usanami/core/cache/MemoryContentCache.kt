@@ -4,10 +4,10 @@ import android.app.Application
 import android.content.ComponentCallbacks2
 import android.content.res.Configuration
 import org.draken.usanami.core.util.ext.isLowRamDevice
-import tsuki.model.Manga
-import tsuki.model.MangaPage
-import tsuki.model.MangaSource
-import org.draken.usanami.core.model.MangaSourceRegistry
+import tsuki.model.Media
+import tsuki.model.MediaPage
+import tsuki.model.MediaSource
+import org.draken.usanami.core.model.MediaSourceRegistry
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -18,57 +18,57 @@ class MemoryContentCache @Inject constructor(application: Application) : Compone
 	private val isLowRam = application.isLowRamDevice()
 	private var cacheVersion = -1
 
-	private val detailsCache = ExpiringLruCache<SafeDeferred<Manga>>(if (isLowRam) 1 else 4, 5, TimeUnit.MINUTES)
+	private val detailsCache = ExpiringLruCache<SafeDeferred<Media>>(if (isLowRam) 1 else 4, 5, TimeUnit.MINUTES)
 	private val pagesCache =
-		ExpiringLruCache<SafeDeferred<List<MangaPage>>>(if (isLowRam) 1 else 4, 10, TimeUnit.MINUTES)
-	private val relatedMangaCache =
-		ExpiringLruCache<SafeDeferred<List<Manga>>>(if (isLowRam) 1 else 3, 10, TimeUnit.MINUTES)
+		ExpiringLruCache<SafeDeferred<List<MediaPage>>>(if (isLowRam) 1 else 4, 10, TimeUnit.MINUTES)
+	private val relatedMediaCache =
+		ExpiringLruCache<SafeDeferred<List<Media>>>(if (isLowRam) 1 else 3, 10, TimeUnit.MINUTES)
 
 	init {
 		application.registerComponentCallbacks(this)
 	}
 
 	private fun checkCacheVersion() {
-		val currentVersion = MangaSourceRegistry.version
+		val currentVersion = MediaSourceRegistry.version
 		if (cacheVersion != currentVersion) {
 			detailsCache.clear()
 			pagesCache.clear()
-			relatedMangaCache.clear()
+			relatedMediaCache.clear()
 			cacheVersion = currentVersion
 		}
 	}
 
-	suspend fun getDetails(source: MangaSource, url: String): Manga? {
+	suspend fun getDetails(source: MediaSource, url: String): Media? {
 		checkCacheVersion()
 		return detailsCache[Key(source, url)]?.awaitOrNull()
 	}
 
-	fun putDetails(source: MangaSource, url: String, details: SafeDeferred<Manga>) {
+	fun putDetails(source: MediaSource, url: String, details: SafeDeferred<Media>) {
 		detailsCache[Key(source, url)] = details
 	}
 
-	suspend fun getPages(source: MangaSource, url: String): List<MangaPage>? {
+	suspend fun getPages(source: MediaSource, url: String): List<MediaPage>? {
 		checkCacheVersion()
 		return pagesCache[Key(source, url)]?.awaitOrNull()
 	}
 
-	fun putPages(source: MangaSource, url: String, pages: SafeDeferred<List<MangaPage>>) {
+	fun putPages(source: MediaSource, url: String, pages: SafeDeferred<List<MediaPage>>) {
 		pagesCache[Key(source, url)] = pages
 	}
 
-	suspend fun getRelatedManga(source: MangaSource, url: String): List<Manga>? {
+	suspend fun getRelatedMedia(source: MediaSource, url: String): List<Media>? {
 		checkCacheVersion()
-		return relatedMangaCache[Key(source, url)]?.awaitOrNull()
+		return relatedMediaCache[Key(source, url)]?.awaitOrNull()
 	}
 
-	fun putRelatedManga(source: MangaSource, url: String, related: SafeDeferred<List<Manga>>) {
-		relatedMangaCache[Key(source, url)] = related
+	fun putRelatedMedia(source: MediaSource, url: String, related: SafeDeferred<List<Media>>) {
+		relatedMediaCache[Key(source, url)] = related
 	}
 
-	fun clear(source: MangaSource) {
+	fun clear(source: MediaSource) {
 		clearCache(detailsCache, source)
 		clearCache(pagesCache, source)
-		clearCache(relatedMangaCache, source)
+		clearCache(relatedMediaCache, source)
 	}
 
 	override fun onConfigurationChanged(newConfig: Configuration) = Unit
@@ -78,7 +78,7 @@ class MemoryContentCache @Inject constructor(application: Application) : Compone
 	override fun onTrimMemory(level: Int) {
 		trimCache(detailsCache, level)
 		trimCache(pagesCache, level)
-		trimCache(relatedMangaCache, level)
+		trimCache(relatedMediaCache, level)
 	}
 
 	private fun trimCache(cache: ExpiringLruCache<*>, level: Int) {
@@ -95,12 +95,12 @@ class MemoryContentCache @Inject constructor(application: Application) : Compone
 		}
 	}
 
-	private fun clearCache(cache: ExpiringLruCache<*>, source: MangaSource) {
+	private fun clearCache(cache: ExpiringLruCache<*>, source: MediaSource) {
 		cache.removeAll(source)
 	}
 
 	data class Key(
-		val source: MangaSource,
+		val source: MediaSource,
 		val url: String,
 	)
 }

@@ -13,37 +13,37 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
 import org.draken.usanami.R
-import org.draken.usanami.core.model.parcelable.ParcelableManga
+import org.draken.usanami.core.model.parcelable.ParcelableMedia
 import org.draken.usanami.core.nav.AppRouter
-import org.draken.usanami.core.parser.MangaDataRepository
-import org.draken.usanami.core.parser.MangaRepository
+import org.draken.usanami.core.parser.MediaDataRepository
+import org.draken.usanami.core.parser.MediaRepository
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.util.ext.call
 import org.draken.usanami.core.util.ext.printStackTraceDebug
 import org.draken.usanami.core.util.ext.require
-import org.draken.usanami.list.domain.MangaListMapper
-import org.draken.usanami.list.ui.MangaListViewModel
+import org.draken.usanami.list.domain.MediaListMapper
+import org.draken.usanami.list.ui.MediaListViewModel
 import org.draken.usanami.list.ui.model.EmptyState
 import org.draken.usanami.list.ui.model.LoadingState
 import org.draken.usanami.list.ui.model.toErrorState
 import org.draken.usanami.local.data.LocalStorageChanges
-import org.draken.usanami.local.domain.model.LocalManga
-import tsuki.model.Manga
+import org.draken.usanami.local.domain.model.LocalMedia
+import tsuki.model.Media
 import javax.inject.Inject
 
 @HiltViewModel
 class RelatedListViewModel @Inject constructor(
 	savedStateHandle: SavedStateHandle,
-	mangaRepositoryFactory: MangaRepository.Factory,
+	mediaRepositoryFactory: MediaRepository.Factory,
 	settings: AppSettings,
-	private val mangaListMapper: MangaListMapper,
-	mangaDataRepository: MangaDataRepository,
-	@LocalStorageChanges localStorageChanges: SharedFlow<LocalManga?>,
-) : MangaListViewModel(settings, mangaDataRepository, localStorageChanges) {
+	private val mangaListMapper: MediaListMapper,
+	mediaDataRepository: MediaDataRepository,
+	@LocalStorageChanges localStorageChanges: SharedFlow<LocalMedia?>,
+) : MediaListViewModel(settings, mediaDataRepository, localStorageChanges) {
 
-	private val seed = savedStateHandle.require<ParcelableManga>(AppRouter.KEY_MANGA).manga
-	private val repository = mangaRepositoryFactory.create(seed.source)
-	private val mangaList = MutableStateFlow<List<Manga>?>(null)
+	private val seed = savedStateHandle.require<ParcelableMedia>(AppRouter.KEY_MANGA).manga
+	private val repository = mediaRepositoryFactory.create(seed.source)
+	private val mangaList = MutableStateFlow<List<Media>?>(null)
 	private val listError = MutableStateFlow<Throwable?>(null)
 	private var loadingJob: Job? = null
 

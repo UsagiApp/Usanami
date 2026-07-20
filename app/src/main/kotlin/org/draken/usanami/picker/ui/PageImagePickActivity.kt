@@ -24,8 +24,8 @@ import org.draken.usanami.core.util.ext.observeEvent
 import org.draken.usanami.databinding.ActivityPickerBinding
 import org.draken.usanami.main.ui.owners.AppBarOwner
 import org.draken.usanami.main.ui.owners.SnackbarOwner
-import tsuki.model.Manga
-import org.draken.usanami.picker.ui.manga.MangaPickerFragment
+import tsuki.model.Media
+import org.draken.usanami.picker.ui.manga.MediaPickerFragment
 import org.draken.usanami.picker.ui.page.PagePickerFragment
 import org.draken.usanami.reader.ui.PageSaveHelper
 import org.draken.usanami.reader.ui.pager.ReaderPage
@@ -64,7 +64,7 @@ class PageImagePickActivity : BaseActivity<ActivityPickerBinding>(),
 				if (intent?.hasExtra(AppRouter.KEY_MANGA) == true) {
 					replace(R.id.container, PagePickerFragment::class.java, intent.extras)
 				} else {
-					replace(R.id.container, MangaPickerFragment::class.java, null)
+					replace(R.id.container, MediaPickerFragment::class.java, null)
 				}
 			}
 		}
@@ -81,7 +81,7 @@ class PageImagePickActivity : BaseActivity<ActivityPickerBinding>(),
 		return insets.consume(v, typeMask, top = true)
 	}
 
-	fun onMangaPicked(manga: Manga) {
+	fun onMediaPicked(manga: Media) {
 		val args = Bundle(1)
 		args.putLong(AppRouter.KEY_ID, manga.id)
 		supportFragmentManager.commit {
@@ -91,12 +91,12 @@ class PageImagePickActivity : BaseActivity<ActivityPickerBinding>(),
 		}
 	}
 
-	fun onPagePicked(manga: Manga, page: ReaderPage) {
+	fun onPagePicked(manga: Media, page: ReaderPage) {
 		val task = PageSaveHelper.Task(
 			manga = manga,
-			chapterId = page.chapterId,
+			episodeId = page.episodeId,
 			pageNumber = page.index + 1,
-			page = page.toMangaPage(),
+			page = page.toMediaPage(),
 		)
 		viewModel.savePageToTempFile(pageSaveHelper, task)
 	}

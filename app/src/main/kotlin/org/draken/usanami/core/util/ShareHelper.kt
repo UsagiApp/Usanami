@@ -8,7 +8,7 @@ import androidx.core.content.FileProvider
 import org.draken.usanami.BuildConfig
 import org.draken.usanami.R
 import org.draken.usanami.core.model.appUrl
-import tsuki.model.Manga
+import tsuki.model.Media
 import java.io.File
 
 private const val TYPE_TEXT = "text/plain"
@@ -18,7 +18,7 @@ private const val TYPE_CBZ = "application/x-cbz"
 @Deprecated("")
 class ShareHelper(private val context: Context) {
 
-	fun shareMangaLink(manga: Manga) {
+	fun shareMediaLink(manga: Media) {
 		val text = buildString {
 			append(manga.title)
 			append("\n \n")
@@ -33,12 +33,12 @@ class ShareHelper(private val context: Context) {
 			.startChooser()
 	}
 
-	fun shareMangaLinks(manga: Collection<Manga>) {
+	fun shareMediaLinks(manga: Collection<Media>) {
 		if (manga.isEmpty()) {
 			return
 		}
 		if (manga.size == 1) {
-			shareMangaLink(manga.first())
+			shareMediaLink(manga.first())
 			return
 		}
 		val text = manga.joinToString("\n \n") {

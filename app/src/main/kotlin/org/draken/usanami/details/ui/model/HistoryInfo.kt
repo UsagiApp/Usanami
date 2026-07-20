@@ -1,26 +1,26 @@
 package org.draken.usanami.details.ui.model
 
-import org.draken.usanami.core.model.MangaHistory
-import org.draken.usanami.details.data.MangaDetails
+import org.draken.usanami.core.model.MediaHistory
+import org.draken.usanami.details.data.MediaDetails
 import org.draken.usanami.details.data.ReadingTime
 
 data class HistoryInfo(
-	val totalChapters: Int,
-	val currentChapter: Int,
-	val history: MangaHistory?,
+	val totalEpisodes: Int,
+	val currentEpisode: Int,
+	val history: MediaHistory?,
 	val isIncognitoMode: Boolean,
-	val isChapterMissing: Boolean,
+	val isEpisodeMissing: Boolean,
 	val canDownload: Boolean,
 	val estimatedTime: ReadingTime?,
 ) {
 	val isValid: Boolean
-		get() = totalChapters >= 0
+		get() = totalEpisodes >= 0
 
 	val canContinue
-		get() = currentChapter >= 0
+		get() = currentEpisode >= 0
 
 	val percent: Float
-		get() = if (history != null && (canContinue || isChapterMissing)) {
+		get() = if (history != null && (canContinue || isEpisodeMissing)) {
 			history.percent
 		} else {
 			0f
@@ -28,28 +28,28 @@ data class HistoryInfo(
 }
 
 fun HistoryInfo(
-	manga: MangaDetails?,
+	manga: MediaDetails?,
 	branch: String?,
-	history: MangaHistory?,
+	history: MediaHistory?,
 	isIncognitoMode: Boolean,
 	estimatedTime: ReadingTime?,
 ): HistoryInfo {
-	val chapters = if (manga?.chapters?.isEmpty() == true) {
+	val episodes = if (manga?.episodes?.isEmpty() == true) {
 		emptyList()
 	} else {
-		manga?.chapters?.get(branch)
+		manga?.episodes?.get(branch)
 	}
-	val currentChapter = if (history != null && !chapters.isNullOrEmpty()) {
-		chapters.indexOfFirst { it.id == history.chapterId }
+	val currentEpisode = if (history != null && !episodes.isNullOrEmpty()) {
+		episodes.indexOfFirst { it.id == history.episodeId }
 	} else {
 		-2
 	}
 	return HistoryInfo(
-		totalChapters = chapters?.size ?: -1,
-		currentChapter = currentChapter,
+		totalEpisodes = episodes?.size ?: -1,
+		currentEpisode = currentEpisode,
 		history = history,
 		isIncognitoMode = isIncognitoMode,
-		isChapterMissing = history != null && manga?.isLoaded == true && manga.allChapters.none { it.id == history.chapterId },
+		isEpisodeMissing = history != null && manga?.isLoaded == true && manga.allEpisodes.none { it.id == history.episodeId },
 		canDownload = manga?.isLocal == false,
 		estimatedTime = estimatedTime,
 	)

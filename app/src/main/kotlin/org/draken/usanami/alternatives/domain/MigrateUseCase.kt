@@ -4,63 +4,63 @@ import androidx.room.withTransaction
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import org.draken.usanami.core.db.MangaDatabase
+import org.draken.usanami.core.db.MediaDatabase
 import org.draken.usanami.core.model.getPreferredBranch
-import org.draken.usanami.core.parser.MangaDataRepository
-import org.draken.usanami.core.parser.MangaRepository
+import org.draken.usanami.core.parser.MediaDataRepository
+import org.draken.usanami.core.parser.MediaRepository
 import org.draken.usanami.details.domain.ProgressUpdateUseCase
 import org.draken.usanami.history.data.HistoryEntity
-import org.draken.usanami.history.data.toMangaHistory
+import org.draken.usanami.history.data.toMediaHistory
 import org.draken.usanami.list.domain.ReadingProgress.Companion.PROGRESS_NONE
 import org.draken.usanami.scrobbling.common.domain.Scrobbler
 import org.draken.usanami.scrobbling.common.domain.model.ScrobblingStatus
 import org.draken.usanami.scrobbling.common.domain.tryScrobble
 import org.draken.usanami.tracker.data.TrackEntity
-import tsuki.model.Manga
-import tsuki.model.MangaChapter
+import tsuki.model.Media
+import tsuki.model.Episode
 import tsuki.util.runCatchingCancellable
 import javax.inject.Inject
 
 class MigrateUseCase
 @Inject
 constructor(
-	private val mangaRepositoryFactory: MangaRepository.Factory,
-	private val mangaDataRepository: MangaDataRepository,
-	private val database: MangaDatabase,
+	private val mediaRepositoryFactory: MediaRepository.Factory,
+	private val mediaDataRepository: MediaDataRepository,
+	private val database: MediaDatabase,
 	private val progressUpdateUseCase: ProgressUpdateUseCase,
 	private val scrobblers: Set<@JvmSuppressWildcards Scrobbler>,
 ) {
 	suspend operator fun invoke(
-		oldManga: Manga,
-		newManga: Manga,
+		oldMedia: Media,
+		newMedia: Media,
 	) {
 		val (oldDetails, newDetails) = coroutineScope {
 			val oldDeferred = async {
-				if (oldManga.chapters.isNullOrEmpty()) {
+				if (oldMedia.episodes.isNullOrEmpty()) {
 					runCatchingCancellable {
-						mangaRepositoryFactory.create(oldManga.source).getDetails(oldManga)
-					}.getOrDefault(oldManga)
-				} else { oldManga }
+						mediaRepositoryFactory.create(oldMedia.source).getDetails(oldMedia)
+					}.getOrDefault(oldMedia)
+				} else { oldMedia }
 			}
 			val newDeferred = async {
-				if (newManga.chapters.isNullOrEmpty()) {
-					mangaRepositoryFactory.create(newManga.source).getDetails(newManga)
-				} else { newManga }
+				if (newMedia.episodes.isNullOrEmpty()) {
+					mediaRepositoryFactory.create(newMedia.source).getDetails(newMedia)
+				} else { newMedia }
 			}
 			oldDeferred.await() to newDeferred.await()
 		}
-		mangaDataRepository.storeManga(newDetails, replaceExisting = true)
+		mediaDataRepository.storeMedia(newDetails, replaceExisting = true)
 		var newHistory: HistoryEntity? = null
 		database.withTransaction {
 			// replace favorites
 			val favoritesDao = database.getFavouritesDao()
 			val oldFavourites = favoritesDao.findAllRaw(oldDetails.id)
 			if (oldFavourites.isNotEmpty()) {
-				favoritesDao.delete(oldManga.id)
+				favoritesDao.delete(oldMedia.id)
 				for (f in oldFavourites) {
 					val e =
 						f.copy(
-							mangaId = newManga.id,
+							mediaId = newMedia.id,
 						)
 					favoritesDao.upsert(e)
 				}
@@ -78,14 +78,14 @@ constructor(
 			val tracksDao = database.getTracksDao()
 			val oldTrack = tracksDao.find(oldDetails.id)
 			if (oldTrack != null) {
-				val lastChapter = newDetails.chapters?.lastOrNull()
+				val lastEpisode = newDetails.episodes?.lastOrNull()
 				val newTrack =
 					TrackEntity(
-						mangaId = newDetails.id,
-						lastChapterId = lastChapter?.id ?: 0L,
-						newChapters = 0,
+						mediaId = newDetails.id,
+						lastEpisodeId = lastEpisode?.id ?: 0L,
+						newEpisodes = 0,
 						lastCheckTime = System.currentTimeMillis(),
-						lastChapterDate = lastChapter?.uploadDate ?: 0L,
+						lastEpisodeDate = lastEpisode?.uploadDate ?: 0L,
 						lastResult = TrackEntity.RESULT_EXTERNAL_MODIFICATION,
 						lastError = null,
 					)
@@ -105,7 +105,7 @@ constructor(
 					async {
 						runCatchingCancellable {
 							scrobbler.unregisterScrobbling(oldDetails.id)
-							scrobbler.linkManga(newDetails.id, prevInfo.targetId)
+							scrobbler.linkMedia(newDetails.id, prevInfo.targetId)
 							scrobbler.updateScrobblingInfo(newDetails.id, prevInfo.rating,
 								status = prevInfo.status ?: when {
 									newHistory == null -> ScrobblingStatus.PLANNED
@@ -114,84 +114,84 @@ constructor(
 								}, prevInfo.comment,
 							)
 							if (newHistory != null) {
-								scrobbler.tryScrobble(newDetails, newHistory.chapterId)
+								scrobbler.tryScrobble(newDetails, newHistory.episodeId)
 							}
 						}
 					}
 				}.awaitAll()
 			}
 		}
-		progressUpdateUseCase(newManga)
+		progressUpdateUseCase(newMedia)
 	}
 
 	private fun makeNewHistory(
-		oldManga: Manga,
-		newManga: Manga,
+		oldMedia: Media,
+		newMedia: Media,
 		history: HistoryEntity,
 	): HistoryEntity {
-		if (oldManga.chapters.isNullOrEmpty()) { // probably broken manga/source
-			val branch = newManga.getPreferredBranch(null)
-			val chapters = checkNotNull(newManga.getChapters(branch))
-			val currentChapter =
+		if (oldMedia.episodes.isNullOrEmpty()) { // probably broken manga/source
+			val branch = newMedia.getPreferredBranch(null)
+			val episodes = checkNotNull(newMedia.getEpisodes(branch))
+			val currentEpisode =
 				if (history.percent in 0f..1f) {
-					chapters[(chapters.lastIndex * history.percent).toInt()]
+					episodes[(episodes.lastIndex * history.percent).toInt()]
 				} else {
-					chapters.first()
+					episodes.first()
 				}
 			return HistoryEntity(
-				mangaId = newManga.id,
+				mediaId = newMedia.id,
 				createdAt = history.createdAt,
 				updatedAt = history.updatedAt,
-				chapterId = currentChapter.id,
+				episodeId = currentEpisode.id,
 				page = history.page,
 				scroll = history.scroll,
 				percent = history.percent,
 				deletedAt = 0,
-				chaptersCount = chapters.count { it.branch == currentChapter.branch },
+				episodesCount = episodes.count { it.branch == currentEpisode.branch },
 			)
 		}
-		val branch = oldManga.getPreferredBranch(history.toMangaHistory())
-		val oldChapters = checkNotNull(oldManga.getChapters(branch))
-		var index = oldChapters.indexOfFirst { it.id == history.chapterId }
+		val branch = oldMedia.getPreferredBranch(history.toMediaHistory())
+		val oldEpisodes = checkNotNull(oldMedia.getEpisodes(branch))
+		var index = oldEpisodes.indexOfFirst { it.id == history.episodeId }
 		if (index < 0) {
 			index =
 				if (history.percent in 0f..1f) {
-					(oldChapters.lastIndex * history.percent).toInt()
+					(oldEpisodes.lastIndex * history.percent).toInt()
 				} else {
 					0
 				}
 		}
-		val newChapters = checkNotNull(newManga.chapters).groupBy { it.branch }
+		val newEpisodes = checkNotNull(newMedia.episodes).groupBy { it.branch }
 		val newBranch =
-			if (newChapters.containsKey(branch)) {
+			if (newEpisodes.containsKey(branch)) {
 				branch
 			} else {
-				newManga.getPreferredBranch(null)
+				newMedia.getPreferredBranch(null)
 			}
-		val newChapterId =
-			checkNotNull(newChapters[newBranch])
+		val newEpisodeId =
+			checkNotNull(newEpisodes[newBranch])
 				.let {
-					val oldChapter = oldChapters[index]
-					it.findByNumber(oldChapter.volume, oldChapter.number) ?: it.getOrNull(index) ?: it.last()
+					val oldEpisode = oldEpisodes[index]
+					it.findByNumber(oldEpisode.volume, oldEpisode.number) ?: it.getOrNull(index) ?: it.last()
 				}.id
 
 		return HistoryEntity(
-			mangaId = newManga.id,
+			mediaId = newMedia.id,
 			createdAt = history.createdAt,
 			updatedAt = history.updatedAt,
-			chapterId = newChapterId,
+			episodeId = newEpisodeId,
 			page = history.page,
 			scroll = history.scroll,
 			percent = PROGRESS_NONE,
 			deletedAt = 0,
-			chaptersCount = checkNotNull(newChapters[newBranch]).size,
+			episodesCount = checkNotNull(newEpisodes[newBranch]).size,
 		)
 	}
 
-	private fun List<MangaChapter>.findByNumber(
+	private fun List<Episode>.findByNumber(
 		volume: Int,
 		number: Float,
-	): MangaChapter? =
+	): Episode? =
 		if (number <= 0f) {
 			null
 		} else {

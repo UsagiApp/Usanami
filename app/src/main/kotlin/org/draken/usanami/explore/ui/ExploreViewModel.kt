@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
 import org.draken.usanami.R
-import org.draken.usanami.core.model.MangaSourceInfo
+import org.draken.usanami.core.model.MediaSourceInfo
 import org.draken.usanami.core.os.AppShortcutManager
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.prefs.observeAsFlow
@@ -23,18 +23,18 @@ import org.draken.usanami.core.ui.util.ReversibleAction
 import org.draken.usanami.core.util.ext.MutableEventFlow
 import org.draken.usanami.core.util.ext.call
 import org.draken.usanami.core.util.ext.combine
-import org.draken.usanami.explore.data.MangaSourcesRepository
+import org.draken.usanami.explore.data.MediaSourcesRepository
 import org.draken.usanami.explore.domain.ExploreRepository
 import org.draken.usanami.explore.ui.model.ExploreButtons
-import org.draken.usanami.explore.ui.model.MangaSourceItem
+import org.draken.usanami.explore.ui.model.MediaSourceItem
 import org.draken.usanami.explore.ui.model.RecommendationsItem
 import org.draken.usanami.list.ui.model.EmptyHint
 import org.draken.usanami.list.ui.model.ListHeader
 import org.draken.usanami.list.ui.model.ListModel
 import org.draken.usanami.list.ui.model.LoadingState
-import org.draken.usanami.list.ui.model.MangaCompactListModel
-import tsuki.model.Manga
-import tsuki.model.MangaSource
+import org.draken.usanami.list.ui.model.MediaCompactListModel
+import tsuki.model.Media
+import tsuki.model.MediaSource
 import tsuki.util.runCatchingCancellable
 import org.draken.usanami.suggestions.domain.SuggestionRepository
 import org.draken.usanami.settings.sources.manage.plugins.UpdatePluginsProvider
@@ -45,7 +45,7 @@ class ExploreViewModel @Inject constructor(
 	private val settings: AppSettings,
 	private val suggestionRepository: SuggestionRepository,
 	private val exploreRepository: ExploreRepository,
-	private val sourcesRepository: MangaSourcesRepository,
+	private val sourcesRepository: MediaSourcesRepository,
 	private val shortcutManager: AppShortcutManager,
 	private val updatePluginsProvider: UpdatePluginsProvider,
 ) : BaseViewModel() {
@@ -67,7 +67,7 @@ class ExploreViewModel @Inject constructor(
 		valueProducer = { isSuggestionsEnabled },
 	)
 
-	val onOpenManga = MutableEventFlow<Manga>()
+	val onOpenMedia = MutableEventFlow<Media>()
 	val onActionDone = MutableEventFlow<ReversibleAction>()
 	val onShowSuggestionsTip = MutableEventFlow<Unit>()
 	private val isRandomLoading = MutableStateFlow(false)
@@ -95,15 +95,15 @@ class ExploreViewModel @Inject constructor(
 		launchJob(Dispatchers.Default) {
 			isRandomLoading.value = true
 			try {
-				val manga = exploreRepository.findRandomManga(tagsLimit = 8)
-				onOpenManga.call(manga)
+				val manga = exploreRepository.findRandomMedia(tagsLimit = 8)
+				onOpenMedia.call(manga)
 			} finally {
 				isRandomLoading.value = false
 			}
 		}
 	}
 
-	fun disableSources(sources: Collection<MangaSource>) {
+	fun disableSources(sources: Collection<MediaSource>) {
 		launchJob(Dispatchers.Default) {
 			val rollback = sourcesRepository.setSourcesEnabled(sources, isEnabled = false)
 			val message = if (sources.size == 1) R.string.source_disabled else R.string.sources_disabled
@@ -111,13 +111,13 @@ class ExploreViewModel @Inject constructor(
 		}
 	}
 
-	fun requestPinShortcut(source: MangaSource) {
+	fun requestPinShortcut(source: MediaSource) {
 		launchLoadingJob(Dispatchers.Default) {
 			shortcutManager.requestPinShortcut(source)
 		}
 	}
 
-	fun setSourcesPinned(sources: Collection<MangaSource>, isPinned: Boolean) {
+	fun setSourcesPinned(sources: Collection<MediaSource>, isPinned: Boolean) {
 		launchJob(Dispatchers.Default) {
 			sourcesRepository.setIsPinned(sources, isPinned)
 			val message = if (sources.size == 1) {
@@ -142,9 +142,9 @@ class ExploreViewModel @Inject constructor(
 		}
 	}
 
-	fun sourcesSnapshot(ids: LongSet): List<MangaSourceInfo> {
+	fun sourcesSnapshot(ids: LongSet): List<MediaSourceInfo> {
 		return content.value.mapNotNull {
-			(it as? MangaSourceItem)?.takeIf { x -> x.id in ids }?.source
+			(it as? MediaSourceItem)?.takeIf { x -> x.id in ids }?.source
 		}
 	}
 
@@ -160,8 +160,8 @@ class ExploreViewModel @Inject constructor(
 	}.withErrorHandling()
 
 	private fun buildList(
-		sources: List<MangaSourceInfo>,
-		recommendation: List<Manga>,
+		sources: List<MediaSourceInfo>,
+		recommendation: List<Media>,
 		isGrid: Boolean,
 		randomLoading: Boolean,
 		allSourcesEnabled: Boolean,
@@ -179,7 +179,7 @@ class ExploreViewModel @Inject constructor(
 				buttonTextRes = if (allSourcesEnabled) R.string.manage else R.string.catalog,
 				badge = if (!allSourcesEnabled && hasNewSources) "" else null,
 			)
-			sources.mapTo(result) { MangaSourceItem(it, isGrid) }
+			sources.mapTo(result) { MediaSourceItem(it, isGrid) }
 		} else {
 			result += EmptyHint(
 				icon = R.drawable.ic_empty_common,
@@ -206,8 +206,8 @@ class ExploreViewModel @Inject constructor(
 		}
 	}
 
-	private fun List<Manga>.toRecommendationList() = map { manga ->
-		MangaCompactListModel(
+	private fun List<Media>.toRecommendationList() = map { manga ->
+		MediaCompactListModel(
 			manga = manga,
 			override = null,
 			subtitle = manga.tags.joinToString { it.title },

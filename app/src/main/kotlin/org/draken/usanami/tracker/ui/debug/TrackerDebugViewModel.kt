@@ -7,16 +7,16 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
-import org.draken.usanami.core.db.MangaDatabase
-import org.draken.usanami.core.db.entity.toManga
+import org.draken.usanami.core.db.MediaDatabase
+import org.draken.usanami.core.db.entity.toMedia
 import org.draken.usanami.core.ui.BaseViewModel
 import org.draken.usanami.core.util.ext.toInstantOrNull
-import org.draken.usanami.tracker.data.TrackWithManga
+import org.draken.usanami.tracker.data.TrackWithMedia
 import javax.inject.Inject
 
 @HiltViewModel
 class TrackerDebugViewModel @Inject constructor(
-	db: MangaDatabase
+	db: MediaDatabase
 ) : BaseViewModel() {
 
 	val content = db.getTracksDao().observeAll()
@@ -24,13 +24,13 @@ class TrackerDebugViewModel @Inject constructor(
 		.withErrorHandling()
 		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, emptyList())
 
-	private fun List<TrackWithManga>.toUiList(): List<TrackDebugItem> = map {
+	private fun List<TrackWithMedia>.toUiList(): List<TrackDebugItem> = map {
 		TrackDebugItem(
-			manga = it.manga.toManga(emptySet(), null),
-			lastChapterId = it.track.lastChapterId,
-			newChapters = it.track.newChapters,
+			manga = it.manga.toMedia(emptySet(), null),
+			lastEpisodeId = it.track.lastEpisodeId,
+			newEpisodes = it.track.newEpisodes,
 			lastCheckTime = it.track.lastCheckTime.toInstantOrNull(),
-			lastChapterDate = it.track.lastChapterDate.toInstantOrNull(),
+			lastEpisodeDate = it.track.lastEpisodeDate.toInstantOrNull(),
 			lastResult = it.track.lastResult,
 			lastError = it.track.lastError,
 		)

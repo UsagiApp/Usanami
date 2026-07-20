@@ -26,7 +26,7 @@ import org.draken.usanami.core.util.ext.MutableEventFlow
 import org.draken.usanami.core.util.ext.calculateTimeAgo
 import org.draken.usanami.core.util.ext.call
 import org.draken.usanami.list.domain.ListFilterOption
-import org.draken.usanami.list.domain.MangaListMapper
+import org.draken.usanami.list.domain.MediaListMapper
 import org.draken.usanami.list.domain.QuickFilterListener
 import org.draken.usanami.list.ui.model.EmptyState
 import org.draken.usanami.list.ui.model.ListHeader
@@ -37,7 +37,7 @@ import org.draken.usanami.tracker.domain.TrackingRepository
 import org.draken.usanami.tracker.domain.UpdatesListQuickFilter
 import org.draken.usanami.tracker.domain.model.TrackingLogItem
 import org.draken.usanami.tracker.ui.feed.model.FeedItem
-import org.draken.usanami.tracker.ui.feed.model.UpdatedMangaHeader
+import org.draken.usanami.tracker.ui.feed.model.UpdatedMediaHeader
 import org.draken.usanami.tracker.work.TrackWorker
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
@@ -49,7 +49,7 @@ class FeedViewModel @Inject constructor(
 	private val settings: AppSettings,
 	private val repository: TrackingRepository,
 	private val scheduler: TrackWorker.Scheduler,
-	private val mangaListMapper: MangaListMapper,
+	private val mangaListMapper: MediaListMapper,
 	private val quickFilter: UpdatesListQuickFilter,
 ) : BaseViewModel(), QuickFilterListener by quickFilter {
 
@@ -150,12 +150,12 @@ class FeedViewModel @Inject constructor(
 	private fun observeHeader() = isHeaderEnabled.flatMapLatest { hasHeader ->
 		if (hasHeader) {
 			quickFilter.appliedOptions.combineWithSettings().flatMapLatest {
-				repository.observeUpdatedManga(10, it)
+				repository.observeUpdatedMedia(10, it)
 			}.map { mangaList ->
 				if (mangaList.isEmpty()) {
 					null
 				} else {
-					UpdatedMangaHeader(
+					UpdatedMediaHeader(
 						mangaList.map { mangaListMapper.toListModel(it.manga, ListMode.GRID) },
 					)
 				}

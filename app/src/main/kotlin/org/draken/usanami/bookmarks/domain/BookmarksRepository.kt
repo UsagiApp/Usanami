@@ -9,34 +9,34 @@ import org.draken.usanami.bookmarks.data.BookmarkEntity
 import org.draken.usanami.bookmarks.data.toBookmark
 import org.draken.usanami.bookmarks.data.toBookmarks
 import org.draken.usanami.bookmarks.data.toEntity
-import org.draken.usanami.core.db.MangaDatabase
+import org.draken.usanami.core.db.MediaDatabase
 import org.draken.usanami.core.db.entity.toEntities
 import org.draken.usanami.core.db.entity.toEntity
-import org.draken.usanami.core.db.entity.toManga
+import org.draken.usanami.core.db.entity.toMedia
 import org.draken.usanami.core.ui.util.ReversibleHandle
 import org.draken.usanami.core.util.ext.mapItems
 import org.draken.usanami.core.util.ext.printStackTraceDebug
-import tsuki.model.Manga
+import tsuki.model.Media
 import javax.inject.Inject
 
 @Reusable
 class BookmarksRepository @Inject constructor(
-	private val db: MangaDatabase,
+	private val db: MediaDatabase,
 ) {
 
-	fun observeBookmark(manga: Manga, chapterId: Long, page: Int): Flow<Bookmark?> {
-		return db.getBookmarksDao().observe(manga.id, chapterId, page).map { it?.toBookmark(manga) }
+	fun observeBookmark(manga: Media, episodeId: Long, page: Int): Flow<Bookmark?> {
+		return db.getBookmarksDao().observe(manga.id, episodeId, page).map { it?.toBookmark(manga) }
 	}
 
-	fun observeBookmarks(manga: Manga): Flow<List<Bookmark>> {
+	fun observeBookmarks(manga: Media): Flow<List<Bookmark>> {
 		return db.getBookmarksDao().observe(manga.id).mapItems { it.toBookmark(manga) }
 	}
 
-	fun observeBookmarks(): Flow<Map<Manga, List<Bookmark>>> {
+	fun observeBookmarks(): Flow<Map<Media, List<Bookmark>>> {
 		return db.getBookmarksDao().observe().map { map ->
-			val res = LinkedHashMap<Manga, List<Bookmark>>(map.size)
+			val res = LinkedHashMap<Media, List<Bookmark>>(map.size)
 			for ((k, v) in map) {
-				val manga = k.toManga()
+				val manga = k.toMedia()
 				res[manga] = v.toBookmarks(manga)
 			}
 			res
@@ -47,7 +47,7 @@ class BookmarksRepository @Inject constructor(
 		db.withTransaction {
 			val tags = bookmark.manga.tags.toEntities()
 			db.getTagsDao().upsert(tags)
-			db.getMangaDao().upsert(bookmark.manga.toEntity(), tags)
+			db.getMediaDao().upsert(bookmark.manga.toEntity(), tags)
 			db.getBookmarksDao().insert(bookmark.toEntity())
 		}
 	}
@@ -59,14 +59,14 @@ class BookmarksRepository @Inject constructor(
 		db.getBookmarksDao().upsert(listOf(entity))
 	}
 
-	suspend fun removeBookmark(mangaId: Long, chapterId: Long, page: Int) {
-		check(db.getBookmarksDao().delete(mangaId, chapterId, page) != 0) {
+	suspend fun removeBookmark(mediaId: Long, episodeId: Long, page: Int) {
+		check(db.getBookmarksDao().delete(mediaId, episodeId, page) != 0) {
 			"Bookmark not found"
 		}
 	}
 
 	suspend fun removeBookmark(bookmark: Bookmark) {
-		removeBookmark(bookmark.manga.id, bookmark.chapterId, bookmark.page)
+		removeBookmark(bookmark.manga.id, bookmark.episodeId, bookmark.page)
 	}
 
 	suspend fun removeBookmarks(ids: Set<Long>): ReversibleHandle {

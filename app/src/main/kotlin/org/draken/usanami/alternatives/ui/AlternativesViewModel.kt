@@ -15,24 +15,24 @@ import kotlinx.coroutines.plus
 import org.draken.usanami.R
 import org.draken.usanami.alternatives.domain.AlternativesUseCase
 import org.draken.usanami.alternatives.domain.MigrateUseCase
-import org.draken.usanami.core.model.chaptersCount
-import org.draken.usanami.core.model.parcelable.ParcelableManga
+import org.draken.usanami.core.model.episodesCount
+import org.draken.usanami.core.model.parcelable.ParcelableMedia
 import org.draken.usanami.core.nav.AppRouter
-import org.draken.usanami.core.parser.MangaRepository
+import org.draken.usanami.core.parser.MediaRepository
 import org.draken.usanami.core.prefs.ListMode
 import org.draken.usanami.core.ui.BaseViewModel
 import org.draken.usanami.core.util.ext.MutableEventFlow
 import org.draken.usanami.core.util.ext.append
 import org.draken.usanami.core.util.ext.call
 import org.draken.usanami.core.util.ext.require
-import org.draken.usanami.list.domain.MangaListMapper
+import org.draken.usanami.list.domain.MediaListMapper
 import org.draken.usanami.list.ui.model.ButtonFooter
 import org.draken.usanami.list.ui.model.EmptyState
 import org.draken.usanami.list.ui.model.ListModel
 import org.draken.usanami.list.ui.model.LoadingFooter
 import org.draken.usanami.list.ui.model.LoadingState
-import org.draken.usanami.list.ui.model.MangaGridModel
-import tsuki.model.Manga
+import org.draken.usanami.list.ui.model.MediaGridModel
+import tsuki.model.Media
 import tsuki.util.suspendlazy.getOrDefault
 import tsuki.util.suspendlazy.suspendLazy
 import javax.inject.Inject
@@ -40,25 +40,25 @@ import javax.inject.Inject
 @HiltViewModel
 class AlternativesViewModel @Inject constructor(
 	savedStateHandle: SavedStateHandle,
-	private val mangaRepositoryFactory: MangaRepository.Factory,
+	private val mediaRepositoryFactory: MediaRepository.Factory,
 	private val alternativesUseCase: AlternativesUseCase,
 	private val migrateUseCase: MigrateUseCase,
-	private val mangaListMapper: MangaListMapper,
+	private val mangaListMapper: MediaListMapper,
 ) : BaseViewModel() {
 
-	val manga = savedStateHandle.require<ParcelableManga>(AppRouter.KEY_MANGA).manga
+	val manga = savedStateHandle.require<ParcelableMedia>(AppRouter.KEY_MANGA).manga
 
 	private var includeDisabledSources = MutableStateFlow(false)
-	private val results = MutableStateFlow<List<MangaAlternativeModel>>(emptyList())
+	private val results = MutableStateFlow<List<MediaAlternativeModel>>(emptyList())
 
 	private var migrationJob: Job? = null
 	private var searchJob: Job? = null
 
 	private val mangaDetails = suspendLazy {
-		mangaRepositoryFactory.create(manga.source).getDetails(manga)
+		mediaRepositoryFactory.create(manga.source).getDetails(manga)
 	}
 
-	val onMigrated = MutableEventFlow<Manga>()
+	val onMigrated = MutableEventFlow<Media>()
 
 	val list: StateFlow<List<ListModel>> = combine(
 		results,
@@ -107,7 +107,7 @@ class AlternativesViewModel @Inject constructor(
 		}
 	}
 
-	fun migrate(target: Manga) {
+	fun migrate(target: Media) {
 		if (migrationJob?.isActive == true) {
 			return
 		}
@@ -122,12 +122,12 @@ class AlternativesViewModel @Inject constructor(
 		searchJob = launchLoadingJob(Dispatchers.Default) {
 			prevJob?.cancelAndJoin()
 			val ref = mangaDetails.getOrDefault(manga)
-			val refCount = ref.chaptersCount()
+			val refCount = ref.episodesCount()
 			alternativesUseCase.invoke(ref, throughDisabledSources)
 				.collect {
-					val model = MangaAlternativeModel(
-						mangaModel = mangaListMapper.toListModel(it, ListMode.GRID) as MangaGridModel,
-						referenceChapters = refCount,
+					val model = MediaAlternativeModel(
+						mangaModel = mangaListMapper.toListModel(it, ListMode.GRID) as MediaGridModel,
+						referenceEpisodes = refCount,
 					)
 					results.append(model)
 				}

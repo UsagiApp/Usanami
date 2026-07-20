@@ -3,12 +3,12 @@ package org.draken.usanami.settings.sources.catalog
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import org.draken.usanami.list.ui.model.ListModel
-import tsuki.model.MangaSource
+import tsuki.model.MediaSource
 
 sealed interface SourceCatalogItem : ListModel {
 
 	data class Source(
-		val source: MangaSource,
+		val source: MediaSource,
 	) : SourceCatalogItem {
 
 		override fun areItemsTheSame(other: ListModel): Boolean {

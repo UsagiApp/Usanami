@@ -6,15 +6,15 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import org.draken.usanami.core.util.ext.getItem
 import org.draken.usanami.list.domain.ListSortOrder
-import org.draken.usanami.list.ui.adapter.MangaListAdapter
+import org.draken.usanami.list.ui.adapter.MediaListAdapter
 import org.draken.usanami.list.ui.model.ListModel
-import org.draken.usanami.list.ui.model.MangaListModel
+import org.draken.usanami.list.ui.model.MediaListModel
 
 class FavouritesReorderCallback(
 	private val sortOrder: () -> ListSortOrder?,
-	private val getAdapter: () -> MangaListAdapter?,
+	private val getAdapter: () -> MediaListAdapter?,
 	private val getSelectedItemsIds: () -> Set<Long>,
-	private val saveMangaOrder: (List<ListModel>) -> Unit,
+	private val saveMediaOrder: (List<ListModel>) -> Unit,
 	private val onDragStateChanged: (isDragging: Boolean) -> Unit,
 	private val canDrag: Boolean = true
 ) : ItemTouchHelper.SimpleCallback(ARS, 0) {
@@ -24,7 +24,7 @@ class FavouritesReorderCallback(
 	override fun getDragDirs(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder): Int {
 		if (sortOrder() != ListSortOrder.NEWEST || !canDrag) return 0
 		val p = viewHolder.bindingAdapterPosition
-		return if (p != RecyclerView.NO_POSITION && getAdapter()?.items?.getOrNull(p) is MangaListModel) ARS else 0
+		return if (p != RecyclerView.NO_POSITION && getAdapter()?.items?.getOrNull(p) is MediaListModel) ARS else 0
 	}
 
 	override fun onMove(
@@ -40,13 +40,13 @@ class FavouritesReorderCallback(
 		val adapter = getAdapter() ?: return false
 		val items = adapter.items ?: return false
 		val used = getSelectedItemsIds()
-		val moved = viewHolder.getItem(MangaListModel::class.java)?.id
+		val moved = viewHolder.getItem(MediaListModel::class.java)?.id
 		if (moved == null || moved !in used) {
 			adapter.reorderItems(from, to)
 			return true
 		}
-		val start = items.indexOfFirst { (it as? MangaListModel)?.id in used }
-		val end = items.indexOfLast { (it as? MangaListModel)?.id in used }
+		val start = items.indexOfFirst { (it as? MediaListModel)?.id in used }
+		val end = items.indexOfLast { (it as? MediaListModel)?.id in used }
 		if (start == -1 || end == -1) return false
 		if (to in start..end) return false
 		if (to > end) {
@@ -70,14 +70,14 @@ class FavouritesReorderCallback(
 		listSelect.clear()
 		val rv = viewHolder.itemView.parent as? RecyclerView ?: return
 		val used = getSelectedItemsIds()
-		val moved = viewHolder.getItem(MangaListModel::class.java)?.id ?: return
+		val moved = viewHolder.getItem(MediaListModel::class.java)?.id ?: return
 		val adapter = getAdapter() ?: return
 		val items = adapter.items?.toMutableList() ?: return
-		val i = items.indexOfFirst { (it as? MangaListModel)?.id == moved }
+		val i = items.indexOfFirst { (it as? MediaListModel)?.id == moved }
 		if (i != -1) {
-			val selected = items.filter { (it as? MangaListModel)?.id in used }
-			val rest = items.filterNot { (it as? MangaListModel)?.id in used }.toMutableList()
-			val insert = items.take(i).count { it !is MangaListModel || it.id !in used }
+			val selected = items.filter { (it as? MediaListModel)?.id in used }
+			val rest = items.filterNot { (it as? MediaListModel)?.id in used }.toMutableList()
+			val insert = items.take(i).count { it !is MediaListModel || it.id !in used }
 			rest.addAll(insert, selected)
 			listSelect.addAll(selected)
 			adapter.updateItems(rest)
@@ -94,14 +94,14 @@ class FavouritesReorderCallback(
 	) {
 		super.onChildDraw(c, rV, viewHolder, dX, dY, actionState, isCurrentlyActive)
 		if (actionState != ItemTouchHelper.ACTION_STATE_DRAG) return
-		val moved = viewHolder.getItem(MangaListModel::class.java)?.id ?: return
+		val moved = viewHolder.getItem(MediaListModel::class.java)?.id ?: return
 		val used = getSelectedItemsIds()
 		if (moved !in used) return
 		for (i in 0 until rV.childCount) {
 			val child = rV.getChildAt(i)
 			val holder = rV.getChildViewHolder(child)
 			if (holder == viewHolder) continue
-			val item = holder.getItem(MangaListModel::class.java) ?: continue
+			val item = holder.getItem(MediaListModel::class.java) ?: continue
 			if (item.id !in used) continue
 			child.translationX = dX; child.translationY = dY
 		}
@@ -113,26 +113,26 @@ class FavouritesReorderCallback(
 		for (i in 0 until recyclerView.childCount) {
 			val child = recyclerView.getChildAt(i)
 			child.translationX = 0f; child.translationY = 0f
-			val item = recyclerView.getChildViewHolder(child).getItem(MangaListModel::class.java)
+			val item = recyclerView.getChildViewHolder(child).getItem(MediaListModel::class.java)
 			TooltipCompat.setTooltipText(child, item?.getSummary(recyclerView.context))
 		}
 		val adapter = getAdapter() ?: run { listSelect.clear(); return }
 		val items = adapter.items?.toMutableList() ?: run { listSelect.clear(); return }
-		val moved = viewHolder.getItem(MangaListModel::class.java)?.id?.takeIf { it in used }
+		val moved = viewHolder.getItem(MediaListModel::class.java)?.id?.takeIf { it in used }
 		if (moved != null) {
-			val i = items.indexOfFirst { (it as? MangaListModel)?.id == moved }
+			val i = items.indexOfFirst { (it as? MediaListModel)?.id == moved }
 			if (i != -1) {
-				val selected = listSelect.ifEmpty { items.filter { (it as? MangaListModel)?.id in used } }
-				val rest = items.filterNot { (it as? MangaListModel)?.id in used }.toMutableList()
-				val insert = items.take(i).count { it !is MangaListModel || it.id !in used }
+				val selected = listSelect.ifEmpty { items.filter { (it as? MediaListModel)?.id in used } }
+				val rest = items.filterNot { (it as? MediaListModel)?.id in used }.toMutableList()
+				val insert = items.take(i).count { it !is MediaListModel || it.id !in used }
 				rest.addAll(insert, selected)
 				adapter.updateItems(rest)
-				saveMangaOrder(rest)
+				saveMediaOrder(rest)
 				listSelect.clear()
 				return
 			}
 		}
-		saveMangaOrder(items)
+		saveMediaOrder(items)
 		listSelect.clear()
 	}
 

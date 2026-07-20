@@ -9,7 +9,7 @@ import java.io.File
 
 @Parcelize
 class DownloadTask(
-	val mangaId: Long,
+	val mediaId: Long,
 	val isPaused: Boolean,
 	val isSilent: Boolean,
 	val chaptersIds: LongArray?,
@@ -19,7 +19,7 @@ class DownloadTask(
 ) : Parcelable {
 
 	constructor(data: Data) : this(
-		mangaId = data.getLong(MANGA_ID, 0L),
+		mediaId = data.getLong(MANGA_ID, 0L),
 		isPaused = data.getBoolean(START_PAUSED, false),
 		isSilent = data.getBoolean(IS_SILENT, false),
 		chaptersIds = data.getLongArray(CHAPTERS)?.takeUnless(LongArray::isEmpty),
@@ -29,7 +29,7 @@ class DownloadTask(
 	)
 
 	fun toData(): Data = Data.Builder()
-		.putLong(MANGA_ID, mangaId)
+		.putLong(MANGA_ID, mediaId)
 		.putBoolean(START_PAUSED, isPaused)
 		.putBoolean(IS_SILENT, isSilent)
 		.putLongArray(CHAPTERS, chaptersIds ?: LongArray(0))
@@ -43,7 +43,7 @@ class DownloadTask(
 
 		other as DownloadTask
 
-		if (mangaId != other.mangaId) return false
+		if (mediaId != other.mediaId) return false
 		if (isPaused != other.isPaused) return false
 		if (isSilent != other.isSilent) return false
 		if (!(chaptersIds contentEquals other.chaptersIds)) return false
@@ -55,7 +55,7 @@ class DownloadTask(
 	}
 
 	override fun hashCode(): Int {
-		var result = mangaId.hashCode()
+		var result = mediaId.hashCode()
 		result = 31 * result + isPaused.hashCode()
 		result = 31 * result + isSilent.hashCode()
 		result = 31 * result + (chaptersIds?.contentHashCode() ?: 0)
@@ -70,7 +70,7 @@ class DownloadTask(
 		const val MANGA_ID = "manga_id"
 		const val IS_SILENT = "silent"
 		const val START_PAUSED = "paused"
-		const val CHAPTERS = "chapters"
+		const val CHAPTERS = "episodes"
 		const val DESTINATION = "dest"
 		const val FORMAT = "format"
 		const val ALLOW_METERED = "metered"

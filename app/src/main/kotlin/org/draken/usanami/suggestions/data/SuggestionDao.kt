@@ -10,23 +10,23 @@ import androidx.room.Transaction
 import androidx.room.Update
 import androidx.sqlite.db.SupportSQLiteQuery
 import kotlinx.coroutines.flow.Flow
-import org.draken.usanami.core.db.MangaQueryBuilder
-import org.draken.usanami.core.db.entity.MangaWithTags
+import org.draken.usanami.core.db.MediaQueryBuilder
+import org.draken.usanami.core.db.entity.MediaWithTags
 import org.draken.usanami.core.db.entity.TagEntity
 import org.draken.usanami.list.domain.ListFilterOption
 
 @Dao
-abstract class SuggestionDao : MangaQueryBuilder.ConditionCallback {
+abstract class SuggestionDao : MediaQueryBuilder.ConditionCallback {
 
 	@Transaction
 	@Query("SELECT * FROM suggestions ORDER BY relevance DESC")
-	abstract fun observeAll(): Flow<List<SuggestionWithManga>>
+	abstract fun observeAll(): Flow<List<SuggestionWithMedia>>
 
 	fun observeAll(
 		limit: Int,
 		filterOptions: Collection<ListFilterOption>
-	): Flow<List<SuggestionWithManga>> = observeAllImpl(
-		MangaQueryBuilder("suggestions", this)
+	): Flow<List<SuggestionWithMedia>> = observeAllImpl(
+		MediaQueryBuilder("suggestions", this)
 			.filters(filterOptions)
 			.orderBy("relevance DESC")
 			.limit(limit)
@@ -35,10 +35,10 @@ abstract class SuggestionDao : MangaQueryBuilder.ConditionCallback {
 
 	@Transaction
 	@Query("SELECT manga.* FROM suggestions LEFT JOIN manga ON manga.manga_id = suggestions.manga_id ORDER BY relevance DESC LIMIT :limit")
-	abstract suspend fun getTopManga(limit: Int): List<MangaWithTags>
+	abstract suspend fun getTopMedia(limit: Int): List<MediaWithTags>
 
 	@Transaction
-	open suspend fun getRandom(limit: Int): List<MangaWithTags> {
+	open suspend fun getRandom(limit: Int): List<MediaWithTags> {
 		val ids = getRandomIds(limit)
 		return getByIds(ids)
 	}
@@ -72,14 +72,14 @@ abstract class SuggestionDao : MangaQueryBuilder.ConditionCallback {
 	}
 
 	@Query("SELECT * FROM manga WHERE manga_id IN (:ids)")
-	protected abstract suspend fun getByIds(ids: LongArray): List<MangaWithTags>
+	protected abstract suspend fun getByIds(ids: LongArray): List<MediaWithTags>
 
 	@Query("SELECT manga_id FROM suggestions ORDER BY RANDOM() LIMIT :limit")
 	protected abstract suspend fun getRandomIds(limit: Int): LongArray
 
 	@Transaction
 	@RawQuery(observedEntities = [SuggestionEntity::class])
-	protected abstract fun observeAllImpl(query: SupportSQLiteQuery): Flow<List<SuggestionWithManga>>
+	protected abstract fun observeAllImpl(query: SupportSQLiteQuery): Flow<List<SuggestionWithMedia>>
 
 	override fun getCondition(option: ListFilterOption): String? = when (option) {
 		ListFilterOption.Macro.NSFW -> "(SELECT nsfw FROM manga WHERE manga.manga_id = suggestions.manga_id) = 1"

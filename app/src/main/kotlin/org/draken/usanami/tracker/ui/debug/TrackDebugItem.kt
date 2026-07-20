@@ -1,15 +1,15 @@
 package org.draken.usanami.tracker.ui.debug
 
 import org.draken.usanami.list.ui.model.ListModel
-import tsuki.model.Manga
+import tsuki.model.Media
 import java.time.Instant
 
 data class TrackDebugItem(
-	val manga: Manga,
-	val lastChapterId: Long,
-	val newChapters: Int,
+	val manga: Media,
+	val lastEpisodeId: Long,
+	val newEpisodes: Int,
 	val lastCheckTime: Instant?,
-	val lastChapterDate: Instant?,
+	val lastEpisodeDate: Instant?,
 	val lastResult: Int,
 	val lastError: String?,
 ) : ListModel {

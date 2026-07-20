@@ -17,11 +17,11 @@ import org.draken.usanami.core.exceptions.CloudFlareException
 import org.draken.usanami.core.network.CommonHeaders
 import org.draken.usanami.core.network.cookies.MutableCookieJar
 import org.draken.usanami.core.network.proxy.ProxyProvider
-import org.draken.usanami.core.parser.MangaRepository
-import org.draken.usanami.core.parser.MangaParserRepository
+import org.draken.usanami.core.parser.MediaRepository
+import org.draken.usanami.core.parser.MediaParserRepository
 import org.draken.usanami.core.util.ext.configureForParser
 import org.draken.usanami.core.util.ext.printStackTraceDebug
-import tsuki.model.MangaSource
+import tsuki.model.MediaSource
 import tsuki.util.runCatchingCancellable
 import java.lang.ref.WeakReference
 import javax.inject.Inject
@@ -35,7 +35,7 @@ class WebViewExecutor @Inject constructor(
 	@ApplicationContext private val context: Context,
 	private val proxyProvider: ProxyProvider,
 	private val cookieJar: MutableCookieJar,
-	private val mangaRepositoryFactoryProvider: Provider<MangaRepository.Factory>,
+	private val mangaRepositoryFactoryProvider: Provider<MediaRepository.Factory>,
 ) {
 
 	private var webViewCached: WeakReference<WebView>? = null
@@ -118,8 +118,8 @@ class WebViewExecutor @Inject constructor(
 		}
 	}
 
-	private fun MangaSource.getUserAgent(): String? {
-		val repository = mangaRepositoryFactoryProvider.get().create(this) as? MangaParserRepository
+	private fun MediaSource.getUserAgent(): String? {
+		val repository = mangaRepositoryFactoryProvider.get().create(this) as? MediaParserRepository
 		return repository?.getRequestHeaders()?.get(CommonHeaders.USER_AGENT)
 	}
 

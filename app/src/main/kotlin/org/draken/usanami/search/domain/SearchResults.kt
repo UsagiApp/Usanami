@@ -1,11 +1,11 @@
 package org.draken.usanami.search.domain
 
-import tsuki.model.Manga
-import tsuki.model.MangaListFilter
+import tsuki.model.Media
+import tsuki.model.MediaListFilter
 import tsuki.model.SortOrder
 
 data class SearchResults(
-	val listFilter: MangaListFilter,
+	val listFilter: MediaListFilter,
 	val sortOrder: SortOrder,
-	val manga: List<Manga>,
+	val manga: List<Media>,
 )

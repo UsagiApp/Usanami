@@ -5,7 +5,7 @@ import org.draken.usanami.list.ui.model.ListModel
 
 data class ScrobblingInfo(
 	val scrobbler: ScrobblerService,
-	val mangaId: Long,
+	val mediaId: Long,
 	val targetId: Long,
 	val status: ScrobblingStatus?,
 	val chapter: Int,

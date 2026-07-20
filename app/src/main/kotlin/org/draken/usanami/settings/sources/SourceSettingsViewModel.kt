@@ -8,32 +8,32 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import okhttp3.HttpUrl
 import org.draken.usanami.R
-import org.draken.usanami.core.model.MangaSource
+import org.draken.usanami.core.model.MediaSource
 import org.draken.usanami.core.nav.AppRouter
 import org.draken.usanami.core.network.cookies.MutableCookieJar
-import org.draken.usanami.core.parser.CachingMangaRepository
-import org.draken.usanami.core.parser.MangaRepository
-import org.draken.usanami.core.parser.MangaParserRepository
+import org.draken.usanami.core.parser.CachingMediaRepository
+import org.draken.usanami.core.parser.MediaRepository
+import org.draken.usanami.core.parser.MediaParserRepository
 import org.draken.usanami.core.prefs.SourceSettings
 import org.draken.usanami.core.ui.BaseViewModel
 import org.draken.usanami.core.ui.util.ReversibleAction
 import org.draken.usanami.core.util.ext.MutableEventFlow
 import org.draken.usanami.core.util.ext.call
-import org.draken.usanami.explore.data.MangaSourcesRepository
-import tsuki.MangaParserAuthProvider
+import org.draken.usanami.explore.data.MediaSourcesRepository
+import tsuki.MediaParserAuthProvider
 import tsuki.exception.AuthRequiredException
 import javax.inject.Inject
 
 @HiltViewModel
 class SourceSettingsViewModel @Inject constructor(
 	savedStateHandle: SavedStateHandle,
-	mangaRepositoryFactory: MangaRepository.Factory,
+	mediaRepositoryFactory: MediaRepository.Factory,
 	private val cookieJar: MutableCookieJar,
-	private val mangaSourcesRepository: MangaSourcesRepository,
+	private val mangaSourcesRepository: MediaSourcesRepository,
 ) : BaseViewModel(), SharedPreferences.OnSharedPreferenceChangeListener {
 
-	val source = MangaSource(savedStateHandle.get<String>(AppRouter.KEY_SOURCE))
-	val repository = mangaRepositoryFactory.create(source)
+	val source = MediaSource(savedStateHandle.get<String>(AppRouter.KEY_SOURCE))
+	val repository = mediaRepositoryFactory.create(source)
 
 	val onActionDone = MutableEventFlow<ReversibleAction>()
 	val username = MutableStateFlow<String?>(null)
@@ -44,7 +44,7 @@ class SourceSettingsViewModel @Inject constructor(
 
 	init {
 		when (repository) {
-			is MangaParserRepository -> {
+			is MediaParserRepository -> {
 				browserUrl.value = "https://${repository.domain}"
 				repository.getConfig().subscribe(this)
 				loadUsername(repository.getAuthProvider())
@@ -54,7 +54,7 @@ class SourceSettingsViewModel @Inject constructor(
 
 	override fun onCleared() {
 		when (repository) {
-			is MangaParserRepository -> {
+			is MediaParserRepository -> {
 				repository.getConfig().unsubscribe(this)
 			}
 		}
@@ -62,12 +62,12 @@ class SourceSettingsViewModel @Inject constructor(
 	}
 
 	override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
-		if (repository is CachingMangaRepository) {
+		if (repository is CachingMediaRepository) {
 			if (key != SourceSettings.KEY_SLOWDOWN && key != SourceSettings.KEY_SORT_ORDER) {
 				repository.invalidateCache()
 			}
 		}
-		if (repository is MangaParserRepository) {
+		if (repository is MediaParserRepository) {
 			if (key == SourceSettings.KEY_DOMAIN) {
 				browserUrl.value = "https://${repository.domain}"
 			}
@@ -75,13 +75,13 @@ class SourceSettingsViewModel @Inject constructor(
 	}
 
 	fun onResume() {
-		if (usernameLoadJob?.isActive != true && repository is MangaParserRepository) {
+		if (usernameLoadJob?.isActive != true && repository is MediaParserRepository) {
 			loadUsername(repository.getAuthProvider())
 		}
 	}
 
 	fun clearCookies() {
-		if (repository !is MangaParserRepository) return
+		if (repository !is MediaParserRepository) return
 		launchLoadingJob(Dispatchers.Default) {
 			val url = HttpUrl.Builder()
 				.scheme("https")
@@ -99,7 +99,7 @@ class SourceSettingsViewModel @Inject constructor(
 		}
 	}
 
-	private fun loadUsername(authProvider: MangaParserAuthProvider?) {
+	private fun loadUsername(authProvider: MediaParserAuthProvider?) {
 		launchLoadingJob(Dispatchers.Default) {
 			try {
 				username.value = null

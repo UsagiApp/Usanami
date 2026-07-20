@@ -13,8 +13,8 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
 import org.draken.usanami.R
-import org.draken.usanami.core.model.MangaHistory
-import org.draken.usanami.core.parser.MangaDataRepository
+import org.draken.usanami.core.model.MediaHistory
+import org.draken.usanami.core.parser.MediaDataRepository
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.prefs.ListMode
 import org.draken.usanami.core.prefs.observeAsFlow
@@ -26,25 +26,25 @@ import org.draken.usanami.core.util.ext.flattenLatest
 import org.draken.usanami.history.data.HistoryRepository
 import org.draken.usanami.history.domain.HistoryListQuickFilter
 import org.draken.usanami.history.domain.MarkAsReadUseCase
-import org.draken.usanami.history.domain.model.MangaWithHistory
+import org.draken.usanami.history.domain.model.MediaWithHistory
 import org.draken.usanami.list.domain.ListFilterOption
 import org.draken.usanami.list.domain.ListSortOrder
-import org.draken.usanami.list.domain.MangaListMapper
+import org.draken.usanami.list.domain.MediaListMapper
 import org.draken.usanami.list.domain.QuickFilterListener
 import org.draken.usanami.list.domain.ReadingProgress
-import org.draken.usanami.list.ui.MangaListViewModel
+import org.draken.usanami.list.ui.MediaListViewModel
 import org.draken.usanami.list.ui.model.EmptyState
 import org.draken.usanami.list.ui.model.InfoModel
 import org.draken.usanami.list.ui.model.ListHeader
 import org.draken.usanami.list.ui.model.ListModel
 import org.draken.usanami.list.ui.model.LoadingState
 import org.draken.usanami.list.ui.model.toErrorState
-import tsuki.model.Manga
+import tsuki.model.Media
 import java.time.Instant
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import org.draken.usanami.local.data.LocalStorageChanges
-import org.draken.usanami.local.domain.model.LocalManga
+import org.draken.usanami.local.domain.model.LocalMedia
 import kotlinx.coroutines.flow.SharedFlow
 
 private const val PAGE_SIZE = 16
@@ -53,12 +53,12 @@ private const val PAGE_SIZE = 16
 class HistoryListViewModel @Inject constructor(
 	private val repository: HistoryRepository,
 	settings: AppSettings,
-	private val mangaListMapper: MangaListMapper,
+	private val mangaListMapper: MediaListMapper,
 	private val markAsReadUseCase: MarkAsReadUseCase,
 	private val quickFilter: HistoryListQuickFilter,
-	mangaDataRepository: MangaDataRepository,
-	@LocalStorageChanges localStorageChanges: SharedFlow<LocalManga?>,
-) : MangaListViewModel(settings, mangaDataRepository, localStorageChanges), QuickFilterListener by quickFilter {
+	mediaDataRepository: MediaDataRepository,
+	@LocalStorageChanges localStorageChanges: SharedFlow<LocalMedia?>,
+) : MediaListViewModel(settings, mediaDataRepository, localStorageChanges), QuickFilterListener by quickFilter {
 
 	private val sortOrder: StateFlow<ListSortOrder> = settings.observeAsStateFlow(
 		scope = viewModelScope + Dispatchers.IO,
@@ -136,7 +136,7 @@ class HistoryListViewModel @Inject constructor(
 		}
 	}
 
-	fun markAsRead(items: Set<Manga>) {
+	fun markAsRead(items: Set<Media>) {
 		launchLoadingJob(Dispatchers.Default) {
 			markAsReadUseCase(items)
 		}
@@ -158,7 +158,7 @@ class HistoryListViewModel @Inject constructor(
 	}.flattenLatest()
 
 	private suspend fun mapList(
-		list: List<MangaWithHistory>,
+		list: List<MediaWithHistory>,
 		grouped: Boolean,
 		mode: ListMode,
 		filters: Set<ListFilterOption>,
@@ -203,7 +203,7 @@ class HistoryListViewModel @Inject constructor(
 		return result
 	}
 
-	private fun MangaHistory.header(order: ListSortOrder): ListHeader? = when (order) {
+	private fun MediaHistory.header(order: ListSortOrder): ListHeader? = when (order) {
 		ListSortOrder.LAST_READ,
 		ListSortOrder.LONG_AGO_READ -> calculateTimeAgo(updatedAt)?.let {
 			ListHeader(it)

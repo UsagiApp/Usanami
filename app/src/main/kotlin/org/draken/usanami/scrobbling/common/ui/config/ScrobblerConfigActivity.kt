@@ -22,7 +22,7 @@ import org.draken.usanami.databinding.ActivityScrobblerConfigBinding
 import org.draken.usanami.list.ui.adapter.TypedListSpacingDecoration
 import org.draken.usanami.scrobbling.common.domain.model.ScrobblerUser
 import org.draken.usanami.scrobbling.common.domain.model.ScrobblingInfo
-import org.draken.usanami.scrobbling.common.ui.config.adapter.ScrobblingMangaAdapter
+import org.draken.usanami.scrobbling.common.ui.config.adapter.ScrobblingMediaAdapter
 import androidx.appcompat.R as appcompatR
 
 @AndroidEntryPoint
@@ -37,7 +37,7 @@ class ScrobblerConfigActivity : BaseActivity<ActivityScrobblerConfigBinding>(),
 		setTitle(viewModel.titleResId)
 		setDisplayHomeAsUp(isEnabled = true, showUpAsClose = false)
 
-		val listAdapter = ScrobblingMangaAdapter(this)
+		val listAdapter = ScrobblingMediaAdapter(this)
 		with(viewBinding.recyclerView) {
 			adapter = listAdapter
 			setHasFixedSize(true)
@@ -81,7 +81,7 @@ class ScrobblerConfigActivity : BaseActivity<ActivityScrobblerConfigBinding>(),
 	}
 
 	override fun onItemClick(item: ScrobblingInfo, view: View) {
-		router.openDetails(item.mangaId)
+		router.openDetails(item.mediaId)
 	}
 
 	override fun onClick(v: View) {

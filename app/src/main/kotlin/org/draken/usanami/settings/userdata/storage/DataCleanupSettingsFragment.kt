@@ -62,7 +62,7 @@ class DataCleanupSettingsFragment : BasePreferenceFragment(R.string.data_removal
         }
         viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(listView, this))
         viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(listView))
-        viewModel.onChaptersCleanedUp.observeEvent(viewLifecycleOwner, ::onChaptersCleanedUp)
+        viewModel.onEpisodesCleanedUp.observeEvent(viewLifecycleOwner, ::onEpisodesCleanedUp)
     }
 
     override fun onPreferenceTreeClick(preference: Preference): Boolean = when (preference.key) {
@@ -92,7 +92,7 @@ class DataCleanupSettingsFragment : BasePreferenceFragment(R.string.data_removal
         }
 
         AppSettings.KEY_CHAPTERS_CLEAR -> {
-            cleanupChapters()
+            cleanupEpisodes()
             true
         }
 
@@ -102,7 +102,7 @@ class DataCleanupSettingsFragment : BasePreferenceFragment(R.string.data_removal
         }
 
         AppSettings.KEY_CLEAR_MANGA_DATA -> {
-            viewModel.clearMangaData()
+            viewModel.clearMediaData()
             true
         }
 
@@ -114,14 +114,14 @@ class DataCleanupSettingsFragment : BasePreferenceFragment(R.string.data_removal
         else -> super.onPreferenceTreeClick(preference)
     }
 
-    private fun onChaptersCleanedUp(result: Pair<Int, Long>) {
+    private fun onEpisodesCleanedUp(result: Pair<Int, Long>) {
         val c = context ?: return
         val text = if (result.first == 0 && result.second == 0L) {
             c.getString(R.string.no_chapters_deleted)
         } else {
             c.getString(
                 R.string.chapters_deleted_pattern,
-                c.resources.getQuantityStringSafe(R.plurals.chapters, result.first, result.first),
+                c.resources.getQuantityStringSafe(R.plurals.episodes, result.first, result.first),
                 FileSize.BYTES.format(c, result.second),
             )
         }
@@ -160,13 +160,13 @@ class DataCleanupSettingsFragment : BasePreferenceFragment(R.string.data_removal
         }.show()
     }
 
-    private fun cleanupChapters() {
+    private fun cleanupEpisodes() {
         buildAlertDialog(context ?: return) {
             setTitle(R.string.delete_read_chapters)
             setMessage(R.string.delete_read_chapters_prompt)
             setNegativeButton(android.R.string.cancel, null)
             setPositiveButton(R.string.delete) { _, _ ->
-                viewModel.cleanupChapters()
+                viewModel.cleanupEpisodes()
             }
         }.show()
     }

@@ -5,17 +5,17 @@ import androidx.annotation.StringRes
 import org.draken.usanami.core.model.getTitle
 import org.draken.usanami.list.ui.ListModelDiffCallback
 import org.draken.usanami.list.ui.model.ListModel
-import org.draken.usanami.list.ui.model.MangaListModel
-import tsuki.model.MangaListFilter
-import tsuki.model.MangaSource
+import org.draken.usanami.list.ui.model.MediaListModel
+import tsuki.model.MediaListFilter
+import tsuki.model.MediaSource
 import tsuki.model.SortOrder
 
 data class SearchResultsListModel(
 	@StringRes val titleResId: Int,
-	val source: MangaSource,
-	val listFilter: MangaListFilter?,
+	val source: MediaSource,
+	val listFilter: MediaListFilter?,
 	val sortOrder: SortOrder?,
-	val list: List<MangaListModel>,
+	val list: List<MediaListModel>,
 	val error: Throwable?,
 ) : ListModel {
 

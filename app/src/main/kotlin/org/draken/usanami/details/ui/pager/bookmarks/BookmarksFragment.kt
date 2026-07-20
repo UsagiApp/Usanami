@@ -34,8 +34,8 @@ import org.draken.usanami.core.util.ext.findParentCallback
 import org.draken.usanami.core.util.ext.observe
 import org.draken.usanami.core.util.ext.observeEvent
 import org.draken.usanami.core.util.ext.systemBarsInsets
-import org.draken.usanami.databinding.FragmentMangaBookmarksBinding
-import org.draken.usanami.details.ui.pager.ChaptersPagesViewModel
+import org.draken.usanami.databinding.FragmentMediaBookmarksBinding
+import org.draken.usanami.details.ui.pager.EpisodesPagesViewModel
 import org.draken.usanami.list.ui.GridSpanResolver
 import org.draken.usanami.list.ui.adapter.ListItemType
 import org.draken.usanami.list.ui.adapter.TypedListSpacingDecoration
@@ -44,12 +44,12 @@ import org.draken.usanami.reader.ui.ReaderNavigationCallback
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class BookmarksFragment : BaseFragment<FragmentMangaBookmarksBinding>(),
+class BookmarksFragment : BaseFragment<FragmentMediaBookmarksBinding>(),
 	OnListItemClickListener<Bookmark>,
 	RecyclerViewOwner,
 	ListSelectionController.Callback {
 
-	private val activityViewModel by ChaptersPagesViewModel.ActivityVMLazy(this)
+	private val activityViewModel by EpisodesPagesViewModel.ActivityVMLazy(this)
 	private val viewModel by viewModels<BookmarksViewModel>()
 
 	@Inject
@@ -77,11 +77,11 @@ class BookmarksFragment : BaseFragment<FragmentMangaBookmarksBinding>(),
 		activityViewModel.mangaDetails.observe(this, viewModel)
 	}
 
-	override fun onCreateViewBinding(inflater: LayoutInflater, container: ViewGroup?): FragmentMangaBookmarksBinding {
-		return FragmentMangaBookmarksBinding.inflate(inflater, container, false)
+	override fun onCreateViewBinding(inflater: LayoutInflater, container: ViewGroup?): FragmentMediaBookmarksBinding {
+		return FragmentMediaBookmarksBinding.inflate(inflater, container, false)
 	}
 
-	override fun onViewBindingCreated(binding: FragmentMangaBookmarksBinding, savedInstanceState: Bundle?) {
+	override fun onViewBindingCreated(binding: FragmentMediaBookmarksBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
 		spanResolver = GridSpanResolver(binding.root.resources)
 		selectionController = ListSelectionController(
@@ -144,7 +144,7 @@ class BookmarksFragment : BaseFragment<FragmentMangaBookmarksBinding>(),
 			dismissParentDialog()
 		} else {
 			val intent = ReaderIntent.Builder(view.context)
-				.manga(activityViewModel.getMangaOrNull() ?: return)
+				.manga(activityViewModel.getMediaOrNull() ?: return)
 				.bookmark(item)
 				.incognito()
 				.build()

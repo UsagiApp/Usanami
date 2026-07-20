@@ -13,7 +13,7 @@ import kotlinx.coroutines.runInterruptible
 import okhttp3.Cache
 import org.draken.usanami.R
 import org.draken.usanami.core.network.cookies.MutableCookieJar
-import org.draken.usanami.core.parser.MangaDataRepository
+import org.draken.usanami.core.parser.MediaDataRepository
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.ui.BaseViewModel
 import org.draken.usanami.core.ui.util.ReversibleAction
@@ -21,8 +21,8 @@ import org.draken.usanami.core.util.ext.MutableEventFlow
 import org.draken.usanami.core.util.ext.call
 import org.draken.usanami.local.data.CacheDir
 import org.draken.usanami.local.data.LocalStorageManager
-import org.draken.usanami.local.domain.DeleteReadChaptersUseCase
-import org.draken.usanami.search.domain.MangaSearchRepository
+import org.draken.usanami.local.domain.DeleteReadEpisodesUseCase
+import org.draken.usanami.search.domain.MediaSearchRepository
 import org.draken.usanami.tracker.domain.TrackingRepository
 import java.util.EnumMap
 import javax.inject.Inject
@@ -34,11 +34,11 @@ import kotlin.coroutines.suspendCoroutine
 class DataCleanupSettingsViewModel @Inject constructor(
     private val storageManager: LocalStorageManager,
     private val httpCache: Cache,
-    private val searchRepository: MangaSearchRepository,
+    private val searchRepository: MediaSearchRepository,
     private val trackingRepository: TrackingRepository,
     private val cookieJar: MutableCookieJar,
-    private val deleteReadChaptersUseCase: DeleteReadChaptersUseCase,
-    private val mangaDataRepositoryProvider: Provider<MangaDataRepository>,
+    private val deleteReadEpisodesUseCase: DeleteReadEpisodesUseCase,
+    private val mangaDataRepositoryProvider: Provider<MediaDataRepository>,
     private val coil: ImageLoader,
 ) : BaseViewModel() {
 
@@ -50,7 +50,7 @@ class DataCleanupSettingsViewModel @Inject constructor(
     val httpCacheSize = MutableStateFlow(-1L)
     val cacheSizes = EnumMap<CacheDir, MutableStateFlow<Long>>(CacheDir::class.java)
 
-    val onChaptersCleanedUp = MutableEventFlow<Pair<Int, Long>>()
+    val onEpisodesCleanedUp = MutableEventFlow<Pair<Int, Long>>()
 
     val isBrowserDataCleanupEnabled: Boolean
         get() = WebViewFeature.isFeatureSupported(WebViewFeature.DELETE_BROWSING_DATA)
@@ -153,13 +153,13 @@ class DataCleanupSettingsViewModel @Inject constructor(
         }
     }
 
-    fun clearMangaData() {
+    fun clearMediaData() {
         launchJob(Dispatchers.Default) {
             try {
                 loadingKeys.update { it + AppSettings.KEY_CLEAR_MANGA_DATA }
                 trackingRepository.gc()
                 val repository = mangaDataRepositoryProvider.get()
-                repository.cleanupLocalManga()
+                repository.cleanupLocalMedia()
                 repository.cleanupDatabase()
                 onActionDone.call(ReversibleAction(R.string.updates_feed_cleared, null))
             } finally {
@@ -168,14 +168,14 @@ class DataCleanupSettingsViewModel @Inject constructor(
         }
     }
 
-    fun cleanupChapters() {
+    fun cleanupEpisodes() {
         launchJob(Dispatchers.Default) {
             try {
                 loadingKeys.update { it + AppSettings.KEY_CHAPTERS_CLEAR }
                 val oldSize = storageManager.computeStorageSize()
-                val chaptersCount = deleteReadChaptersUseCase.invoke()
+                val episodesCount = deleteReadEpisodesUseCase.invoke()
                 val newSize = storageManager.computeStorageSize()
-                onChaptersCleanedUp.call(chaptersCount to oldSize - newSize)
+                onEpisodesCleanedUp.call(episodesCount to oldSize - newSize)
             } finally {
                 loadingKeys.update { it - AppSettings.KEY_CHAPTERS_CLEAR }
             }

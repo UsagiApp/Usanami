@@ -39,8 +39,8 @@ import org.draken.usanami.core.util.ext.observeEvent
 import org.draken.usanami.core.util.ext.setTextAndVisible
 import org.draken.usanami.core.util.ext.showOrHide
 import org.draken.usanami.databinding.FragmentPagesBinding
-import org.draken.usanami.details.ui.pager.ChaptersPagesViewModel
-import org.draken.usanami.details.ui.pager.EmptyMangaReason
+import org.draken.usanami.details.ui.pager.EpisodesPagesViewModel
+import org.draken.usanami.details.ui.pager.EmptyMediaReason
 import org.draken.usanami.list.ui.GridSpanResolver
 import org.draken.usanami.list.ui.adapter.ListItemType
 import org.draken.usanami.list.ui.adapter.TypedListSpacingDecoration
@@ -65,7 +65,7 @@ class PagesFragment :
 	@Inject
 	lateinit var pageSaveHelperFactory: PageSaveHelper.Factory
 
-	private val parentViewModel by ChaptersPagesViewModel.ActivityVMLazy(this)
+	private val parentViewModel by EpisodesPagesViewModel.ActivityVMLazy(this)
 	private val viewModel by viewModels<PagesViewModel>()
 	private lateinit var pageSaveHelper: PageSaveHelper
 
@@ -87,8 +87,8 @@ class PagesFragment :
 			parentViewModel.readingState,
 			parentViewModel.selectedBranch,
 		) { details, readingState, branch ->
-			if (details != null && (details.isLoaded || details.chapters.isNotEmpty())) {
-				PagesViewModel.State(details.filterChapters(branch), readingState, branch)
+			if (details != null && (details.isLoaded || details.episodes.isNotEmpty())) {
+				PagesViewModel.State(details.filterEpisodes(branch), readingState, branch)
 			} else {
 				null
 			}
@@ -126,7 +126,7 @@ class PagesFragment :
 				it.spanCount = checkNotNull(spanResolver).spanCount
 			}
 		}
-		parentViewModel.emptyReason.observe(viewLifecycleOwner, ::onNoChaptersChanged)
+		parentViewModel.emptyReason.observe(viewLifecycleOwner, ::onNoEpisodesChanged)
 		viewModel.thumbnails.observe(viewLifecycleOwner, ::onThumbnailsChanged)
 		viewModel.onPageSaved.observeEvent(this, PagesSavedObserver(binding.recyclerView))
 		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(binding.recyclerView, this))
@@ -173,8 +173,8 @@ class PagesFragment :
 		} else {
 			router.openReader(
 				ReaderIntent.Builder(view.context)
-					.manga(parentViewModel.getMangaOrNull() ?: return)
-					.state(ReaderState(item.page.chapterId, item.page.index, 0))
+					.manga(parentViewModel.getMediaOrNull() ?: return)
+					.state(ReaderState(item.page.episodeId, item.page.index, 0))
 					.build(),
 			)
 		}
@@ -245,7 +245,7 @@ class PagesFragment :
 		spanResolver?.setGridSize(scale, requireViewBinding().recyclerView)
 	}
 
-	private fun onNoChaptersChanged(reason: EmptyMangaReason?) {
+	private fun onNoEpisodesChanged(reason: EmptyMediaReason?) {
 		with(viewBinding ?: return) {
 			textViewHolder.setTextAndVisible(reason?.msgResId ?: 0)
 			recyclerView.isInvisible = reason != null
@@ -267,11 +267,11 @@ class PagesFragment :
 	private inner class ScrollListener : BoundsScrollListener(3, 3) {
 
 		override fun onScrolledToStart(recyclerView: RecyclerView) {
-			viewModel.loadPrevChapter()
+			viewModel.loadPrevEpisode()
 		}
 
 		override fun onScrolledToEnd(recyclerView: RecyclerView) {
-			viewModel.loadNextChapter()
+			viewModel.loadNextEpisode()
 		}
 	}
 

@@ -4,9 +4,9 @@ import android.content.Context
 import android.view.View
 import androidx.recyclerview.widget.RecyclerView
 import org.draken.usanami.core.util.ext.getItem
-import org.draken.usanami.list.ui.MangaSelectionDecoration
+import org.draken.usanami.list.ui.MediaSelectionDecoration
 
-class PagesSelectionDecoration(context: Context) : MangaSelectionDecoration(context) {
+class PagesSelectionDecoration(context: Context) : MediaSelectionDecoration(context) {
 
 	override fun getItemId(parent: RecyclerView, child: View): Long {
 		val holder = parent.getChildViewHolder(child) ?: return RecyclerView.NO_ID

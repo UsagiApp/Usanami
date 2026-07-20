@@ -2,10 +2,10 @@ package org.draken.usanami.filter.ui.model
 
 import org.draken.usanami.list.ui.ListModelDiffCallback
 import org.draken.usanami.list.ui.model.ListModel
-import tsuki.model.MangaTag
+import tsuki.model.MediaTag
 
 data class TagCatalogItem(
-	val tag: MangaTag,
+	val tag: MediaTag,
 	val isChecked: Boolean,
 ) : ListModel {
 

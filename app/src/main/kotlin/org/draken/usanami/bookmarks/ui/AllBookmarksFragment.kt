@@ -38,7 +38,7 @@ import org.draken.usanami.list.ui.adapter.ListStateHolderListener
 import org.draken.usanami.list.ui.adapter.TypedListSpacingDecoration
 import org.draken.usanami.list.ui.model.ListHeader
 import org.draken.usanami.main.ui.owners.AppBarOwner
-import tsuki.model.Manga
+import tsuki.model.Media
 import org.draken.usanami.reader.ui.PageSaveHelper
 import javax.inject.Inject
 
@@ -141,7 +141,7 @@ class AllBookmarksFragment :
 	}
 
 	override fun onListHeaderClick(item: ListHeader, view: View) {
-		val manga = item.payload as? Manga ?: return
+		val manga = item.payload as? Media ?: return
 		router.openDetails(manga)
 	}
 

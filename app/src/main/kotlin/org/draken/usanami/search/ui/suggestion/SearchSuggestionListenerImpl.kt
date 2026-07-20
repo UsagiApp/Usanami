@@ -6,10 +6,10 @@ import android.widget.TextView
 import androidx.core.net.toUri
 import com.google.android.material.search.SearchView
 import org.draken.usanami.core.nav.AppRouter
-import org.draken.usanami.core.parser.MangaLinkResolver
-import tsuki.model.Manga
-import tsuki.model.MangaSource
-import tsuki.model.MangaTag
+import org.draken.usanami.core.parser.MediaLinkResolver
+import tsuki.model.Media
+import tsuki.model.MediaSource
+import tsuki.model.MediaTag
 import org.draken.usanami.search.domain.SearchKind
 
 class SearchSuggestionListenerImpl(
@@ -18,13 +18,13 @@ class SearchSuggestionListenerImpl(
 	private val viewModel: SearchSuggestionViewModel,
 ) : SearchSuggestionListener {
 
-	override fun onMangaClick(manga: Manga) {
+	override fun onMediaClick(manga: Media) {
 		router.openDetails(manga)
 	}
 
 	override fun onQueryClick(query: String, kind: SearchKind, submit: Boolean) {
 		if (submit && query.isNotEmpty()) {
-			if (kind == SearchKind.SIMPLE && MangaLinkResolver.isValidLink(query)) {
+			if (kind == SearchKind.SIMPLE && MediaLinkResolver.isValidLink(query)) {
 				router.openDetails(query.toUri())
 			} else {
 				router.openSearch(query, kind)
@@ -38,15 +38,15 @@ class SearchSuggestionListenerImpl(
 		}
 	}
 
-	override fun onTagClick(tag: MangaTag) {
+	override fun onTagClick(tag: MediaTag) {
 		router.openSearch(tag.title, SearchKind.TAG)
 	}
 
-	override fun onSourceToggle(source: MangaSource, isEnabled: Boolean) {
+	override fun onSourceToggle(source: MediaSource, isEnabled: Boolean) {
 		viewModel.onSourceToggle(source, isEnabled)
 	}
 
-	override fun onSourceClick(source: MangaSource) {
+	override fun onSourceClick(source: MediaSource) {
 		router.openList(source, null, null)
 	}
 

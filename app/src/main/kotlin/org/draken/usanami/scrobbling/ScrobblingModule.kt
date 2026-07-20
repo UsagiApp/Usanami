@@ -9,7 +9,7 @@ import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.ElementsIntoSet
 import okhttp3.OkHttpClient
 import org.draken.usanami.BuildConfig
-import org.draken.usanami.core.db.MangaDatabase
+import org.draken.usanami.core.db.MediaDatabase
 import org.draken.usanami.core.network.BaseHttpClient
 import org.draken.usanami.core.network.CurlLoggingInterceptor
 import org.draken.usanami.scrobbling.anilist.data.AniListAuthenticator
@@ -76,7 +76,7 @@ object ScrobblingModule {
 	fun provideKitsuRepository(
 		@ApplicationContext context: Context,
 		@ScrobblerType(ScrobblerService.KITSU) storage: ScrobblerStorage,
-		database: MangaDatabase,
+		database: MediaDatabase,
 		authenticator: KitsuAuthenticator,
 		@BaseHttpClient baseHttpClient: OkHttpClient,
 	): KitsuRepository {

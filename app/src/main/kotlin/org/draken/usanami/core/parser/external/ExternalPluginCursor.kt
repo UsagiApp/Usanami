@@ -5,7 +5,7 @@ import android.database.CursorWrapper
 import org.draken.usanami.core.exceptions.IncompatiblePluginException
 import org.draken.usanami.core.util.ext.getBoolean
 
-class ExternalPluginCursor(private val source: ExternalMangaSource, cursor: Cursor) : CursorWrapper(cursor) {
+class ExternalPluginCursor(private val source: ExternalMediaSource, cursor: Cursor) : CursorWrapper(cursor) {
 
 	override fun getColumnIndexOrThrow(columnName: String?): Int = try {
 		super.getColumnIndexOrThrow(columnName)

@@ -8,7 +8,7 @@ import kotlinx.coroutines.withContext
 import org.draken.usanami.core.util.ext.printStackTraceDebug
 import org.draken.usanami.core.util.ext.processLifecycleScope
 import org.draken.usanami.history.data.HistoryRepository
-import tsuki.model.Manga
+import tsuki.model.Media
 import tsuki.util.runCatchingCancellable
 import org.draken.usanami.reader.ui.ReaderState
 import javax.inject.Inject
@@ -17,10 +17,10 @@ class HistoryUpdateUseCase @Inject constructor(
 	private val historyRepository: HistoryRepository,
 ) {
 
-	suspend operator fun invoke(manga: Manga, readerState: ReaderState, percent: Float) {
+	suspend operator fun invoke(manga: Media, readerState: ReaderState, percent: Float) {
 		historyRepository.addOrUpdate(
 			manga = manga,
-			chapterId = readerState.chapterId,
+			episodeId = readerState.episodeId,
 			page = readerState.page,
 			scroll = readerState.scroll,
 			percent = percent,
@@ -29,7 +29,7 @@ class HistoryUpdateUseCase @Inject constructor(
 	}
 
 	fun invokeAsync(
-		manga: Manga,
+		manga: Media,
 		readerState: ReaderState,
 		percent: Float
 	) = processLifecycleScope.launch(Dispatchers.Default, CoroutineStart.ATOMIC) {

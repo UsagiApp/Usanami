@@ -9,7 +9,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import org.draken.usanami.R
-import org.draken.usanami.core.db.MangaDatabase
+import org.draken.usanami.core.db.MediaDatabase
 import tsuki.exception.GraphQLException
 import tsuki.util.await
 import tsuki.util.json.getStringOrNull
@@ -19,8 +19,8 @@ import tsuki.util.toIntUp
 import org.draken.usanami.scrobbling.common.data.ScrobblerRepository
 import org.draken.usanami.scrobbling.common.data.ScrobblerStorage
 import org.draken.usanami.scrobbling.common.data.ScrobblingEntity
-import org.draken.usanami.scrobbling.common.domain.model.ScrobblerManga
-import org.draken.usanami.scrobbling.common.domain.model.ScrobblerMangaInfo
+import org.draken.usanami.scrobbling.common.domain.model.ScrobblerMedia
+import org.draken.usanami.scrobbling.common.domain.model.ScrobblerMediaInfo
 import org.draken.usanami.scrobbling.common.domain.model.ScrobblerService
 import org.draken.usanami.scrobbling.common.domain.model.ScrobblerType
 import org.draken.usanami.scrobbling.common.domain.model.ScrobblerUser
@@ -41,7 +41,7 @@ class AniListRepository @Inject constructor(
 	@ApplicationContext context: Context,
 	@ScrobblerType(ScrobblerService.ANILIST) private val okHttp: OkHttpClient,
 	@ScrobblerType(ScrobblerService.ANILIST) private val storage: ScrobblerStorage,
-	private val db: MangaDatabase,
+	private val db: MediaDatabase,
 ) : ScrobblerRepository {
 
 	private val clientId = context.getString(R.string.anilist_clientId)
@@ -104,15 +104,15 @@ class AniListRepository @Inject constructor(
 			return storage.user
 		}
 
-	override suspend fun unregister(mangaId: Long) {
-		return db.getScrobblingDao().delete(ScrobblerService.ANILIST.id, mangaId)
+	override suspend fun unregister(mediaId: Long) {
+		return db.getScrobblingDao().delete(ScrobblerService.ANILIST.id, mediaId)
 	}
 
 	override fun logout() {
 		storage.clear()
 	}
 
-	override suspend fun findManga(query: String, offset: Int): List<ScrobblerManga> {
+	override suspend fun findMedia(query: String, offset: Int): List<ScrobblerMedia> {
 		val page = (offset / MANGA_PAGE_SIZE.toFloat()).toIntUp() + 1
 		val response = doRequest(
 			REQUEST_QUERY,
@@ -133,14 +133,14 @@ class AniListRepository @Inject constructor(
 		""",
 		)
 		val data = response.getJSONObject("data").getJSONObject("Page").getJSONArray("media")
-		return data.mapJSON { ScrobblerManga(it, query) }
+		return data.mapJSON { ScrobblerMedia(it, query) }
 	}
 
-	override suspend fun createRate(mangaId: Long, scrobblerMangaId: Long) {
+	override suspend fun createRate(mediaId: Long, scrobblerMediaId: Long) {
 		val response = doRequest(
 			REQUEST_MUTATION,
 			"""
-				SaveMediaListEntry(mediaId: $scrobblerMangaId) {
+				SaveMediaListEntry(mediaId: $scrobblerMediaId) {
 					id
 					mediaId
 					status
@@ -150,10 +150,10 @@ class AniListRepository @Inject constructor(
 				}
 			""",
 		)
-		saveRate(response.getJSONObject("data").getJSONObject("SaveMediaListEntry"), mangaId)
+		saveRate(response.getJSONObject("data").getJSONObject("SaveMediaListEntry"), mediaId)
 	}
 
-	override suspend fun updateRate(rateId: Int, mangaId: Long, chapter: Int) {
+	override suspend fun updateRate(rateId: Int, mediaId: Long, chapter: Int) {
 		val response = doRequest(
 			REQUEST_MUTATION,
 			"""
@@ -167,10 +167,10 @@ class AniListRepository @Inject constructor(
 				}
 			""",
 		)
-		saveRate(response.getJSONObject("data").getJSONObject("SaveMediaListEntry"), mangaId)
+		saveRate(response.getJSONObject("data").getJSONObject("SaveMediaListEntry"), mediaId)
 	}
 
-	override suspend fun updateRate(rateId: Int, mangaId: Long, rating: Float, status: String?, comment: String?) {
+	override suspend fun updateRate(rateId: Int, mediaId: Long, rating: Float, status: String?, comment: String?) {
 		val scoreRaw = (rating * 100f).roundToInt()
 		val statusString = status?.let { ", status: $it" }.orEmpty()
 		val notesString = comment?.let { ", notes: ${JSONObject.quote(it)}" }.orEmpty()
@@ -187,10 +187,10 @@ class AniListRepository @Inject constructor(
 				}
 			""",
 		)
-		saveRate(response.getJSONObject("data").getJSONObject("SaveMediaListEntry"), mangaId)
+		saveRate(response.getJSONObject("data").getJSONObject("SaveMediaListEntry"), mediaId)
 	}
 
-	override suspend fun getMangaInfo(id: Long): ScrobblerMangaInfo {
+	override suspend fun getMediaInfo(id: Long): ScrobblerMediaInfo {
 		val response = doRequest(
 			REQUEST_QUERY,
 			"""
@@ -207,15 +207,15 @@ class AniListRepository @Inject constructor(
 			}
 			""",
 		)
-		return ScrobblerMangaInfo(response.getJSONObject("data").getJSONObject("Media"))
+		return ScrobblerMediaInfo(response.getJSONObject("data").getJSONObject("Media"))
 	}
 
-	private suspend fun saveRate(json: JSONObject, mangaId: Long) {
+	private suspend fun saveRate(json: JSONObject, mediaId: Long) {
 		val scoreFormat = ScoreFormat.of(storage[KEY_SCORE_FORMAT])
 		val entity = ScrobblingEntity(
 			scrobbler = ScrobblerService.ANILIST.id,
 			id = json.getInt("id"),
-			mangaId = mangaId,
+			mediaId = mediaId,
 			targetId = json.getLong("mediaId"),
 			status = json.getString("status"),
 			chapter = json.getInt("progress"),
@@ -225,9 +225,9 @@ class AniListRepository @Inject constructor(
 		db.getScrobblingDao().upsert(entity)
 	}
 
-	private fun ScrobblerManga(json: JSONObject, sourceTitle: String): ScrobblerManga {
+	private fun ScrobblerMedia(json: JSONObject, sourceTitle: String): ScrobblerMedia {
 		val title = json.getJSONObject("title")
-		return ScrobblerManga(
+		return ScrobblerMedia(
 			id = json.getLong("id"),
 			name = title.getString("userPreferred"),
 			altName = title.getStringOrNull("native"),
@@ -244,7 +244,7 @@ class AniListRepository @Inject constructor(
 		)
 	}
 
-	private fun ScrobblerMangaInfo(json: JSONObject) = ScrobblerMangaInfo(
+	private fun ScrobblerMediaInfo(json: JSONObject) = ScrobblerMediaInfo(
 		id = json.getLong("id"),
 		name = json.getJSONObject("title").getString("userPreferred"),
 		cover = json.getJSONObject("coverImage").getString("large"),

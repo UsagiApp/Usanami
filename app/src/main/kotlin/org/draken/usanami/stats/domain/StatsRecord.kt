@@ -2,11 +2,11 @@ package org.draken.usanami.stats.domain
 
 import org.draken.usanami.details.data.ReadingTime
 import org.draken.usanami.list.ui.model.ListModel
-import tsuki.model.Manga
+import tsuki.model.Media
 import java.util.concurrent.TimeUnit
 
 data class StatsRecord(
-	val manga: Manga?,
+	val manga: Media?,
 	val duration: Long,
 ) : ListModel {
 

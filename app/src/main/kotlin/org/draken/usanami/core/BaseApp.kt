@@ -14,17 +14,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.internal.platform.PlatformRegistry
 import org.conscrypt.Conscrypt
-import org.draken.usanami.core.db.MangaDatabase
+import org.draken.usanami.core.db.MediaDatabase
 import org.draken.usanami.core.os.AppValidator
 import org.draken.usanami.core.model.PluginKeyResolver
-import org.draken.usanami.core.parser.MangaDynamicRepository
+import org.draken.usanami.core.parser.MediaDynamicRepository
 import org.draken.usanami.filter.data.SavedFiltersRepository
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.ui.GlobalExceptionHandler
 import org.draken.usanami.core.util.ext.processLifecycleScope
 import org.draken.usanami.local.data.LocalStorageChanges
-import org.draken.usanami.local.data.index.LocalMangaIndex
-import org.draken.usanami.local.domain.model.LocalManga
+import org.draken.usanami.local.data.index.LocalMediaIndex
+import org.draken.usanami.local.domain.model.LocalMedia
 import org.draken.usanami.settings.work.WorkScheduleManager
 import java.security.Security
 import javax.inject.Inject
@@ -39,7 +39,7 @@ open class BaseApp : Application(), Configuration.Provider {
 	lateinit var activityLifecycleCallbacks: Set<@JvmSuppressWildcards ActivityLifecycleCallbacks>
 
 	@Inject
-	lateinit var database: Provider<MangaDatabase>
+	lateinit var database: Provider<MediaDatabase>
 
 	@Inject
 	lateinit var settings: AppSettings
@@ -57,17 +57,17 @@ open class BaseApp : Application(), Configuration.Provider {
 	lateinit var savedFiltersRepository: SavedFiltersRepository
 
 	@Inject
-	lateinit var localMangaIndexProvider: Provider<LocalMangaIndex>
+	lateinit var localMediaIndexProvider: Provider<LocalMediaIndex>
 
 	@Inject
-	lateinit var mangaDynamicRepository: MangaDynamicRepository
+	lateinit var mangaDynamicRepository: MediaDynamicRepository
 
 	@Inject
 	lateinit var pluginKeyResolver: PluginKeyResolver
 
 	@Inject
 	@LocalStorageChanges
-	lateinit var localStorageChanges: MutableSharedFlow<LocalManga?>
+	lateinit var localStorageChanges: MutableSharedFlow<LocalMedia?>
 
 	override val workManagerConfiguration: Configuration
 		get() = Configuration.Builder()
@@ -88,7 +88,7 @@ open class BaseApp : Application(), Configuration.Provider {
 		setupActivityLifecycleCallbacks()
 		processLifecycleScope.launch(Dispatchers.Default) {
 			setupDatabaseObservers()
-			localStorageChanges.collect(localMangaIndexProvider.get())
+			localStorageChanges.collect(localMediaIndexProvider.get())
 		}
 
 		processLifecycleScope.launch(Dispatchers.IO) {

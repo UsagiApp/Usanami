@@ -29,14 +29,14 @@ import org.draken.usanami.databinding.ItemExploreButtonsBinding
 import org.draken.usanami.databinding.ItemExploreSourceGridBinding
 import org.draken.usanami.databinding.ItemExploreSourceListBinding
 import org.draken.usanami.databinding.ItemRecommendationBinding
-import org.draken.usanami.databinding.ItemRecommendationMangaBinding
+import org.draken.usanami.databinding.ItemRecommendationMediaBinding
 import org.draken.usanami.explore.ui.model.ExploreButtons
-import org.draken.usanami.explore.ui.model.MangaSourceItem
+import org.draken.usanami.explore.ui.model.MediaSourceItem
 import org.draken.usanami.explore.ui.model.RecommendationsItem
 import org.draken.usanami.list.ui.adapter.ListItemType
 import org.draken.usanami.list.ui.model.ListModel
-import org.draken.usanami.list.ui.model.MangaCompactListModel
-import tsuki.model.Manga
+import org.draken.usanami.list.ui.model.MediaCompactListModel
+import tsuki.model.Media
 import kotlin.math.abs
 
 fun exploreButtonsAD(
@@ -61,15 +61,15 @@ fun exploreButtonsAD(
 }
 
 fun exploreRecommendationItemAD(
-	itemClickListener: OnListItemClickListener<Manga>,
+	itemClickListener: OnListItemClickListener<Media>,
 ) = adapterDelegateViewBinding<RecommendationsItem, ListModel, ItemRecommendationBinding>(
 	{ layoutInflater, parent -> ItemRecommendationBinding.inflate(layoutInflater, parent, false) },
 ) {
 
-	val adapter = BaseListAdapter<MangaCompactListModel>()
+	val adapter = BaseListAdapter<MediaCompactListModel>()
 	adapter.addDelegate(
 		ListItemType.MANGA_LIST,
-		recommendMangaItemAD(itemClickListener) { adapter.items.size },
+		recommendMediaItemAD(itemClickListener) { adapter.items.size },
 	)
 
 	val snapHelper = CarouselSnapHelper()
@@ -106,11 +106,11 @@ fun exploreRecommendationItemAD(
 	}
 }
 
-fun recommendMangaItemAD(
-	itemClickListener: OnListItemClickListener<Manga>,
+fun recommendMediaItemAD(
+	itemClickListener: OnListItemClickListener<Media>,
 	itemCountProvider: () -> Int,
-) = adapterDelegateViewBinding<MangaCompactListModel, MangaCompactListModel, ItemRecommendationMangaBinding>(
-	{ layoutInflater, parent -> ItemRecommendationMangaBinding.inflate(layoutInflater, parent, false) },
+) = adapterDelegateViewBinding<MediaCompactListModel, MediaCompactListModel, ItemRecommendationMediaBinding>(
+	{ layoutInflater, parent -> ItemRecommendationMediaBinding.inflate(layoutInflater, parent, false) },
 ) {
 	binding.root.setLayerType(View.LAYER_TYPE_HARDWARE, null)
 	val bgColor = context.getThemeColor(android.R.attr.colorBackground)
@@ -145,8 +145,8 @@ fun recommendMangaItemAD(
 }
 
 fun exploreSourceListItemAD(
-	listener: OnListItemClickListener<MangaSourceItem>,
-) = adapterDelegateViewBinding<MangaSourceItem, ListModel, ItemExploreSourceListBinding>(
+	listener: OnListItemClickListener<MediaSourceItem>,
+) = adapterDelegateViewBinding<MediaSourceItem, ListModel, ItemExploreSourceListBinding>(
 	{ layoutInflater, parent ->
 		ItemExploreSourceListBinding.inflate(
 			layoutInflater,
@@ -154,7 +154,7 @@ fun exploreSourceListItemAD(
 			false,
 		)
 	},
-	on = { item, _, _ -> item is MangaSourceItem && !item.isGrid },
+	on = { item, _, _ -> item is MediaSourceItem && !item.isGrid },
 ) {
 
 	AdapterDelegateClickListenerAdapter(this, listener).attach(itemView)
@@ -169,8 +169,8 @@ fun exploreSourceListItemAD(
 }
 
 fun exploreSourceGridItemAD(
-	listener: OnListItemClickListener<MangaSourceItem>,
-) = adapterDelegateViewBinding<MangaSourceItem, ListModel, ItemExploreSourceGridBinding>(
+	listener: OnListItemClickListener<MediaSourceItem>,
+) = adapterDelegateViewBinding<MediaSourceItem, ListModel, ItemExploreSourceGridBinding>(
 	{ layoutInflater, parent ->
 		ItemExploreSourceGridBinding.inflate(
 			layoutInflater,
@@ -178,7 +178,7 @@ fun exploreSourceGridItemAD(
 			false,
 		)
 	},
-	on = { item, _, _ -> item is MangaSourceItem && item.isGrid },
+	on = { item, _, _ -> item is MediaSourceItem && item.isGrid },
 ) {
 
 	AdapterDelegateClickListenerAdapter(this, listener).attach(itemView)

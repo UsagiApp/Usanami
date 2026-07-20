@@ -19,7 +19,7 @@
 			android:orientation="vertical"
 			android:padding="@dimen/list_spacing_normal"
 			tools:layoutManager="org.draken.usanami.core.ui.list.FitHeightLinearLayoutManager"
-			tools:listitem="@layout/item_manga_list" />
+			tools:listitem="@layout/item_media_list" />
 
 	</androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 

@@ -4,29 +4,29 @@ import dagger.Reusable
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
-import org.draken.usanami.core.parser.MangaRepository
+import org.draken.usanami.core.parser.MediaRepository
 import org.draken.usanami.history.data.HistoryRepository
-import tsuki.model.Manga
+import tsuki.model.Media
 import javax.inject.Inject
 
 @Reusable
 class MarkAsReadUseCase @Inject constructor(
 	private val historyRepository: HistoryRepository,
-	private val mangaRepositoryFactory: MangaRepository.Factory,
+	private val mediaRepositoryFactory: MediaRepository.Factory,
 ) {
 
-	suspend operator fun invoke(manga: Manga) {
-		val repo = mangaRepositoryFactory.create(manga.source)
-		val details = if (manga.chapters.isNullOrEmpty()) {
+	suspend operator fun invoke(manga: Media) {
+		val repo = mediaRepositoryFactory.create(manga.source)
+		val details = if (manga.episodes.isNullOrEmpty()) {
 			repo.getDetails(manga)
 		} else {
 			manga
 		}
-		val lastChapter = checkNotNull(details.chapters).last()
-		val pages = repo.getPages(lastChapter)
+		val lastEpisode = checkNotNull(details.episodes).last()
+		val pages = repo.getPages(lastEpisode)
 		historyRepository.addOrUpdate(
 			manga = details,
-			chapterId = lastChapter.id,
+			episodeId = lastEpisode.id,
 			page = pages.lastIndex,
 			scroll = 0,
 			percent = 1f,
@@ -34,7 +34,7 @@ class MarkAsReadUseCase @Inject constructor(
 		)
 	}
 
-	suspend operator fun invoke(manga: Collection<Manga>) {
+	suspend operator fun invoke(manga: Collection<Media>) {
 		when (manga.size) {
 			0 -> Unit
 			1 -> invoke(manga.first())

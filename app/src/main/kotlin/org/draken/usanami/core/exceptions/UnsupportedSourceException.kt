@@ -1,8 +1,8 @@
 package org.draken.usanami.core.exceptions
 
-import tsuki.model.Manga
+import tsuki.model.Media
 
 class UnsupportedSourceException(
 	message: String?,
-	val manga: Manga?,
+	val manga: Media?,
 ) : IllegalArgumentException(message)

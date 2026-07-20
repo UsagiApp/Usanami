@@ -6,25 +6,25 @@ import kotlinx.coroutines.sync.withLock
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.draken.usanami.BuildConfig
-import org.draken.usanami.core.network.MangaHttpClient
+import org.draken.usanami.core.network.MediaHttpClient
 import org.draken.usanami.core.prefs.AppSettings
-import tsuki.model.MangaSource
+import tsuki.model.MediaSource
 import tsuki.util.await
 import tsuki.util.runCatchingCancellable
 import javax.inject.Inject
 
 class MirrorSwitcher @Inject constructor(
 	private val settings: AppSettings,
-	@MangaHttpClient private val okHttpClient: OkHttpClient,
+	@MediaHttpClient private val okHttpClient: OkHttpClient,
 ) {
 
-	private val blacklist = mutableSetOf<MangaSource>()
+	private val blacklist = mutableSetOf<MediaSource>()
 	private val mutex: Mutex = Mutex()
 
 	val isEnabled: Boolean
 		get() = settings.isMirrorSwitchingEnabled
 
-	suspend fun <T : Any> trySwitchMirror(repository: MangaParserRepository, loader: suspend () -> T?): T? {
+	suspend fun <T : Any> trySwitchMirror(repository: MediaParserRepository, loader: suspend () -> T?): T? {
 		val source = repository.source
 		if (!isEnabled || source in blacklist) {
 			return null
@@ -64,7 +64,7 @@ class MirrorSwitcher @Inject constructor(
 		}
 	}
 
-	suspend fun findRedirect(repository: MangaParserRepository): String? {
+	suspend fun findRedirect(repository: MediaParserRepository): String? {
 		if (!isEnabled) {
 			return null
 		}

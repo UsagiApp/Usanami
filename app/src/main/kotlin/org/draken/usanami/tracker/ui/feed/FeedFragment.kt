@@ -28,13 +28,13 @@ import org.draken.usanami.core.util.ext.observe
 import org.draken.usanami.core.util.ext.observeEvent
 import org.draken.usanami.databinding.FragmentListBinding
 import org.draken.usanami.list.domain.ListFilterOption
-import org.draken.usanami.list.ui.adapter.MangaListListener
+import org.draken.usanami.list.ui.adapter.MediaListListener
 import org.draken.usanami.list.ui.adapter.TypedListSpacingDecoration
 import org.draken.usanami.list.ui.model.ListHeader
-import org.draken.usanami.list.ui.model.MangaListModel
+import org.draken.usanami.list.ui.model.MediaListModel
 import org.draken.usanami.list.ui.size.StaticItemSizeResolver
-import tsuki.model.Manga
-import tsuki.model.MangaTag
+import tsuki.model.Media
+import tsuki.model.MediaTag
 import org.draken.usanami.tracker.ui.feed.adapter.FeedAdapter
 import javax.inject.Inject
 
@@ -43,7 +43,7 @@ class FeedFragment :
 	BaseFragment<FragmentListBinding>(),
 	PaginationScrollListener.Callback,
 	RecyclerViewOwner,
-	MangaListListener,
+	MediaListListener,
 	SwipeRefreshLayout.OnRefreshListener {
 
 	@Inject
@@ -64,7 +64,7 @@ class FeedFragment :
 		val sizeResolver = StaticItemSizeResolver(resources.getDimensionPixelSize(R.dimen.smaller_grid_width))
 		val feedAdapter = FeedAdapter(this, sizeResolver) { item, v ->
 			viewModel.onItemClick(item)
-			router.openDetails(item.toMangaWithOverride())
+			router.openDetails(item.toMediaWithOverride())
 		}
 		with(binding.recyclerView) {
 			val paddingVertical = resources.getDimensionPixelSize(R.dimen.list_spacing_normal)
@@ -116,7 +116,7 @@ class FeedFragment :
 	override fun onSecondaryButtonClick(tipView: TipView) = Unit
 
 	override fun onListHeaderClick(item: ListHeader, view: View) {
-		router.openMangaUpdates()
+		router.openMediaUpdates()
 	}
 
 	private fun onIsTrackerRunningChanged(isRunning: Boolean) {
@@ -127,11 +127,11 @@ class FeedFragment :
 		viewModel.requestMoreItems()
 	}
 
-	override fun onItemClick(item: MangaListModel, view: View) {
-		router.openDetails(item.toMangaWithOverride())
+	override fun onItemClick(item: MediaListModel, view: View) {
+		router.openDetails(item.toMediaWithOverride())
 	}
 
-	override fun onReadClick(manga: Manga, view: View) = Unit
+	override fun onReadClick(manga: Media, view: View) = Unit
 
-	override fun onTagClick(manga: Manga, tag: MangaTag, view: View) = Unit
+	override fun onTagClick(manga: Media, tag: MediaTag, view: View) = Unit
 }

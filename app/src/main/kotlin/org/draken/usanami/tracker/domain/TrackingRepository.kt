@@ -6,9 +6,9 @@ import dagger.Reusable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.onStart
-import org.draken.usanami.core.db.MangaDatabase
-import org.draken.usanami.core.db.entity.toManga
-import org.draken.usanami.core.db.entity.toMangaTags
+import org.draken.usanami.core.db.MediaDatabase
+import org.draken.usanami.core.db.entity.toMedia
+import org.draken.usanami.core.db.entity.toMediaTags
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.util.ext.mapItems
 import org.draken.usanami.core.util.ext.toInstantOrNull
@@ -17,10 +17,10 @@ import org.draken.usanami.list.domain.ListFilterOption
 import org.draken.usanami.tracker.data.TrackEntity
 import org.draken.usanami.tracker.data.TrackLogEntity
 import org.draken.usanami.tracker.data.toTrackingLogItem
-import org.draken.usanami.tracker.domain.model.MangaTracking
-import org.draken.usanami.tracker.domain.model.MangaUpdates
+import org.draken.usanami.tracker.domain.model.MediaTracking
+import org.draken.usanami.tracker.domain.model.MediaUpdates
 import org.draken.usanami.tracker.domain.model.TrackingLogItem
-import tsuki.model.Manga
+import tsuki.model.Media
 import tsuki.util.ifZero
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
@@ -30,24 +30,24 @@ private const val MAX_LOG_SIZE = 120
 
 @Reusable
 class TrackingRepository @Inject constructor(
-	private val db: MangaDatabase,
+	private val db: MediaDatabase,
 	private val settings: AppSettings,
 	private val progressUpdateUseCase: ProgressUpdateUseCase,
 ) {
 
 	private var isGcCalled = AtomicBoolean(false)
 
-	suspend fun getNewChaptersCount(mangaId: Long): Int {
-		return db.getTracksDao().findNewChapters(mangaId)
+	suspend fun getNewEpisodesCount(mediaId: Long): Int {
+		return db.getTracksDao().findNewEpisodes(mediaId)
 	}
 
-	fun observeNewChaptersCount(mangaId: Long): Flow<Int> {
-		return db.getTracksDao().observeNewChapters(mangaId)
+	fun observeNewEpisodesCount(mediaId: Long): Flow<Int> {
+		return db.getTracksDao().observeNewEpisodes(mediaId)
 	}
 
 	@Deprecated("")
-	fun observeUpdatedMangaCount(): Flow<Int> {
-		return db.getTracksDao().observeUpdateMangaCount()
+	fun observeUpdatedMediaCount(): Flow<Int> {
+		return db.getTracksDao().observeUpdateMediaCount()
 			.onStart { gcIfNotCalled() }
 	}
 
@@ -55,58 +55,58 @@ class TrackingRepository @Inject constructor(
 		return db.getTrackLogsDao().observeUnreadCount()
 	}
 
-	fun observeUpdatedManga(limit: Int, filterOptions: Set<ListFilterOption>): Flow<List<MangaTracking>> {
-		return db.getTracksDao().observeUpdatedManga(limit, filterOptions)
+	fun observeUpdatedMedia(limit: Int, filterOptions: Set<ListFilterOption>): Flow<List<MediaTracking>> {
+		return db.getTracksDao().observeUpdatedMedia(limit, filterOptions)
 			.mapItems {
-				MangaTracking(
-					manga = it.manga.toManga(it.tags.toMangaTags(), null),
-					lastChapterId = it.track.lastChapterId,
+				MediaTracking(
+					manga = it.manga.toMedia(it.tags.toMediaTags(), null),
+					lastEpisodeId = it.track.lastEpisodeId,
 					lastCheck = it.track.lastCheckTime.toInstantOrNull(),
-					lastChapterDate = it.track.lastChapterDate.toInstantOrNull(),
-					newChapters = it.track.newChapters,
+					lastEpisodeDate = it.track.lastEpisodeDate.toInstantOrNull(),
+					newEpisodes = it.track.newEpisodes,
 				)
 			}.distinctUntilChanged()
 			.onStart { gcIfNotCalled() }
 	}
 
-	suspend fun getTracks(offset: Int, limit: Int): List<MangaTracking> {
+	suspend fun getTracks(offset: Int, limit: Int): List<MediaTracking> {
 		return db.getTracksDao().findAll(offset = offset, limit = limit).map {
-			MangaTracking(
-				manga = it.manga.toManga(emptySet(), null),
-				lastChapterId = it.track.lastChapterId,
+			MediaTracking(
+				manga = it.manga.toMedia(emptySet(), null),
+				lastEpisodeId = it.track.lastEpisodeId,
 				lastCheck = it.track.lastCheckTime.toInstantOrNull(),
-				lastChapterDate = it.track.lastChapterDate.toInstantOrNull(),
-				newChapters = it.track.newChapters,
+				lastEpisodeDate = it.track.lastEpisodeDate.toInstantOrNull(),
+				newEpisodes = it.track.newEpisodes,
 			)
 		}
 	}
 
 	@Deprecated("")
-	suspend fun getTrack(manga: Manga): MangaTracking {
-		return getTrackOrNull(manga) ?: MangaTracking(
+	suspend fun getTrack(manga: Media): MediaTracking {
+		return getTrackOrNull(manga) ?: MediaTracking(
 			manga = manga,
-			lastChapterId = NO_ID,
+			lastEpisodeId = NO_ID,
 			lastCheck = null,
-			lastChapterDate = null,
-			newChapters = 0,
+			lastEpisodeDate = null,
+			newEpisodes = 0,
 		)
 	}
 
-	suspend fun getTrackOrNull(manga: Manga): MangaTracking? {
+	suspend fun getTrackOrNull(manga: Media): MediaTracking? {
 		val track = db.getTracksDao().find(manga.id) ?: return null
-		return MangaTracking(
+		return MediaTracking(
 			manga = manga,
-			lastChapterId = track.lastChapterId,
+			lastEpisodeId = track.lastEpisodeId,
 			lastCheck = track.lastCheckTime.toInstantOrNull(),
-			lastChapterDate = track.lastChapterDate.toInstantOrNull(),
-			newChapters = track.newChapters,
+			lastEpisodeDate = track.lastEpisodeDate.toInstantOrNull(),
+			newEpisodes = track.newEpisodes,
 		)
 	}
 
 	@VisibleForTesting
 	@Suppress("unused")
-	suspend fun deleteTrack(mangaId: Long) {
-		db.getTracksDao().delete(mangaId)
+	suspend fun deleteTrack(mediaId: Long) {
+		db.getTracksDao().delete(mediaId)
 	}
 
 	fun observeTrackingLog(limit: Int, filterOptions: Set<ListFilterOption>): Flow<List<TrackingLogItem>> {
@@ -132,17 +132,17 @@ class TrackingRepository @Inject constructor(
 	}
 
 	@Suppress("DEPRECATION")
-	suspend fun saveUpdates(updates: MangaUpdates): Boolean {
+	suspend fun saveUpdates(updates: MediaUpdates): Boolean {
 		return db.withTransaction {
 			val track = getOrCreateTrack(updates.manga.id)
-			if (updates is MangaUpdates.Success && updates.isValid && updates.isNotEmpty()) {
-				val chaptersText = updates.newChapters.joinToString("\n") { x -> x.name }
-				if (db.getTrackLogsDao().findLast(updates.manga.id)?.chapters == chaptersText) {
+			if (updates is MediaUpdates.Success && updates.isValid && updates.isNotEmpty()) {
+				val chaptersText = updates.newEpisodes.joinToString("\n") { x -> x.name }
+				if (db.getTrackLogsDao().findLast(updates.manga.id)?.episodes == chaptersText) {
 					db.getTracksDao().upsert(
 						track.copy(
 							lastCheckTime = System.currentTimeMillis(),
-							lastChapterId = updates.lastChapterId(),
-							lastChapterDate = updates.lastChapterDate().ifZero { track.lastChapterDate },
+							lastEpisodeId = updates.lastEpisodeId(),
+							lastEpisodeDate = updates.lastEpisodeDate().ifZero { track.lastEpisodeDate },
 							lastResult = TrackEntity.RESULT_NO_UPDATE,
 						),
 					)
@@ -151,15 +151,15 @@ class TrackingRepository @Inject constructor(
 				progressUpdateUseCase(updates.manga)
 				db.getTrackLogsDao().insert(
 					TrackLogEntity(
-						mangaId = updates.manga.id,
-						chapters = chaptersText,
+						mediaId = updates.manga.id,
+						episodes = chaptersText,
 						createdAt = System.currentTimeMillis(),
 						isUnread = true,
 					),
 				)
 			}
 			db.getTracksDao().upsert(track.mergeWith(updates))
-			updates is MangaUpdates.Success && updates.isNotEmpty()
+			updates is MediaUpdates.Success && updates.isNotEmpty()
 		}
 	}
 
@@ -175,13 +175,13 @@ class TrackingRepository @Inject constructor(
 		}
 	}
 
-	suspend fun mergeWith(tracking: MangaTracking) {
+	suspend fun mergeWith(tracking: MediaTracking) {
 		val entity = TrackEntity(
-			mangaId = tracking.manga.id,
-			lastChapterId = tracking.lastChapterId,
-			newChapters = tracking.newChapters,
+			mediaId = tracking.manga.id,
+			lastEpisodeId = tracking.lastEpisodeId,
+			newEpisodes = tracking.newEpisodes,
 			lastCheckTime = tracking.lastCheck?.toEpochMilli() ?: 0L,
-			lastChapterDate = tracking.lastChapterDate?.toEpochMilli() ?: 0L,
+			lastEpisodeDate = tracking.lastEpisodeDate?.toEpochMilli() ?: 0L,
 			lastResult = TrackEntity.RESULT_EXTERNAL_MODIFICATION,
 			lastError = null,
 		)
@@ -204,50 +204,50 @@ class TrackingRepository @Inject constructor(
 		// history
 		if (AppSettings.TRACK_HISTORY in settings.trackSources) {
 			val historyIds = db.getHistoryDao().findAllIds()
-			for (mangaId in historyIds) {
-				if (!ids.remove(mangaId)) {
-					dao.upsert(TrackEntity.create(mangaId))
+			for (mediaId in historyIds) {
+				if (!ids.remove(mediaId)) {
+					dao.upsert(TrackEntity.create(mediaId))
 				}
 			}
 		}
 		// favorites
 		if (AppSettings.TRACK_FAVOURITES in settings.trackSources) {
 			val favoritesIds = db.getFavouritesDao().findIdsWithTrack()
-			for (mangaId in favoritesIds) {
-				if (!ids.remove(mangaId)) {
-					dao.upsert(TrackEntity.create(mangaId))
+			for (mediaId in favoritesIds) {
+				if (!ids.remove(mediaId)) {
+					dao.upsert(TrackEntity.create(mediaId))
 				}
 			}
 		}
 		// remove unused
-		for (mangaId in ids) {
-			dao.delete(mangaId)
+		for (mediaId in ids) {
+			dao.delete(mediaId)
 		}
 		size - ids.size
 	}
 
-	private suspend fun getOrCreateTrack(mangaId: Long): TrackEntity {
-		return db.getTracksDao().find(mangaId) ?: TrackEntity.create(mangaId)
+	private suspend fun getOrCreateTrack(mediaId: Long): TrackEntity {
+		return db.getTracksDao().find(mediaId) ?: TrackEntity.create(mediaId)
 	}
 
-	private fun TrackEntity.mergeWith(updates: MangaUpdates): TrackEntity {
+	private fun TrackEntity.mergeWith(updates: MediaUpdates): TrackEntity {
 		return when (updates) {
-			is MangaUpdates.Failure -> TrackEntity(
-				mangaId = mangaId,
-				lastChapterId = lastChapterId,
-				newChapters = newChapters,
+			is MediaUpdates.Failure -> TrackEntity(
+				mediaId = mediaId,
+				lastEpisodeId = lastEpisodeId,
+				newEpisodes = newEpisodes,
 				lastCheckTime = System.currentTimeMillis(),
-				lastChapterDate = lastChapterDate,
+				lastEpisodeDate = lastEpisodeDate,
 				lastResult = TrackEntity.RESULT_FAILED,
 				lastError = updates.error?.toString(),
 			)
 
-			is MangaUpdates.Success -> TrackEntity(
-				mangaId = mangaId,
-				lastChapterId = updates.lastChapterId(),
-				newChapters = if (updates.isValid) newChapters + updates.newChapters.size else 0,
+			is MediaUpdates.Success -> TrackEntity(
+				mediaId = mediaId,
+				lastEpisodeId = updates.lastEpisodeId(),
+				newEpisodes = if (updates.isValid) newEpisodes + updates.newEpisodes.size else 0,
 				lastCheckTime = System.currentTimeMillis(),
-				lastChapterDate = updates.lastChapterDate().ifZero { lastChapterDate },
+				lastEpisodeDate = updates.lastEpisodeDate().ifZero { lastEpisodeDate },
 				lastResult = if (updates.isNotEmpty()) TrackEntity.RESULT_HAS_UPDATE else TrackEntity.RESULT_NO_UPDATE,
 				lastError = null,
 			)

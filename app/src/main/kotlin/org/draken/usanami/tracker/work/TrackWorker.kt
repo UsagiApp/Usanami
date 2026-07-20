@@ -42,7 +42,7 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import org.draken.usanami.BuildConfig
 import org.draken.usanami.R
-import org.draken.usanami.core.db.MangaDatabase
+import org.draken.usanami.core.db.MediaDatabase
 import org.draken.usanami.core.exceptions.CloudFlareException
 import org.draken.usanami.core.exceptions.resolve.CaptchaHandler
 import org.draken.usanami.core.model.ids
@@ -57,12 +57,12 @@ import org.draken.usanami.core.util.ext.printStackTraceDebug
 import org.draken.usanami.core.util.ext.trySetForeground
 import org.draken.usanami.download.ui.worker.DownloadTask
 import org.draken.usanami.download.ui.worker.DownloadWorker
-import org.draken.usanami.local.data.LocalMangaRepository
+import org.draken.usanami.local.data.LocalMediaRepository
 import org.draken.usanami.settings.work.PeriodicWorkScheduler
-import org.draken.usanami.tracker.domain.CheckNewChaptersUseCase
+import org.draken.usanami.tracker.domain.CheckNewEpisodesUseCase
 import org.draken.usanami.tracker.domain.GetTracksUseCase
-import org.draken.usanami.tracker.domain.model.MangaTracking
-import org.draken.usanami.tracker.domain.model.MangaUpdates
+import org.draken.usanami.tracker.domain.model.MediaTracking
+import org.draken.usanami.tracker.domain.model.MediaUpdates
 import org.draken.usanami.tracker.work.TrackerNotificationHelper.NotificationInfo
 import tsuki.util.runCatchingCancellable
 import tsuki.util.toIntUp
@@ -80,9 +80,9 @@ class TrackWorker @AssistedInject constructor(
 	private val notificationHelper: TrackerNotificationHelper,
 	private val settings: AppSettings,
 	private val getTracksUseCase: GetTracksUseCase,
-	private val checkNewChaptersUseCase: CheckNewChaptersUseCase,
+	private val checkNewEpisodesUseCase: CheckNewEpisodesUseCase,
 	private val workManager: WorkManager,
-	private val localRepositoryLazy: Lazy<LocalMangaRepository>,
+	private val localRepositoryLazy: Lazy<LocalMediaRepository>,
 	private val downloadSchedulerLazy: Lazy<DownloadWorker.Scheduler>,
 ) : CoroutineWorker(context, workerParams) {
 
@@ -126,23 +126,23 @@ class TrackWorker @AssistedInject constructor(
 	}
 
 	@CheckResult
-	private suspend fun checkUpdatesAsync(tracks: List<MangaTracking>): List<NotificationInfo> {
+	private suspend fun checkUpdatesAsync(tracks: List<MediaTracking>): List<NotificationInfo> {
 		val semaphore = Semaphore(MAX_PARALLELISM)
 		return channelFlow {
 			for (track in tracks) {
 				launch {
 					semaphore.withPermit {
 						val result = runCatchingCancellable {
-							checkNewChaptersUseCase.invoke(track)
+							checkNewEpisodesUseCase.invoke(track)
 						}.getOrElse { error ->
 							if (error is CloudFlareException && captchaHandler.handle(error)) {
 								runCatchingCancellable {
-									checkNewChaptersUseCase.invoke(track)
+									checkNewEpisodesUseCase.invoke(track)
 								}.getOrElse {
-									MangaUpdates.Failure(manga = track.manga, error = it)
+									MediaUpdates.Failure(manga = track.manga, error = it)
 								}
 							} else {
-								MangaUpdates.Failure(manga = track.manga, error = error)
+								MediaUpdates.Failure(manga = track.manga, error = error)
 							}
 						}
 						send(result)
@@ -168,17 +168,17 @@ class TrackWorker @AssistedInject constructor(
 					}
 				}
 				when (it) {
-					is MangaUpdates.Failure -> Unit
-					is MangaUpdates.Success -> processDownload(it)
+					is MediaUpdates.Failure -> Unit
+					is MediaUpdates.Success -> processDownload(it)
 				}
 			}
 		}.mapNotNull {
 			when (it) {
-				is MangaUpdates.Failure -> null
-				is MangaUpdates.Success -> if (it.isValid && it.isNotEmpty()) {
+				is MediaUpdates.Failure -> null
+				is MediaUpdates.Success -> if (it.isValid && it.isNotEmpty()) {
 					notificationHelper.createNotification(
 						manga = it.manga,
-						newChapters = it.newChapters,
+						newEpisodes = it.newEpisodes,
 					)
 				} else {
 					null
@@ -258,20 +258,20 @@ class TrackWorker @AssistedInject constructor(
 		}
 	}.build()
 
-	private suspend fun processDownload(mangaUpdates: MangaUpdates.Success) {
-		if (!mangaUpdates.isValid || mangaUpdates.newChapters.isEmpty()) {
+	private suspend fun processDownload(mangaUpdates: MediaUpdates.Success) {
+		if (!mangaUpdates.isValid || mangaUpdates.newEpisodes.isEmpty()) {
 			return
 		}
 		when (settings.trackerDownloadStrategy) {
 			TrackerDownloadStrategy.DISABLED -> Unit
 			TrackerDownloadStrategy.DOWNLOADED -> {
-				val localManga = localRepositoryLazy.get().findSavedManga(mangaUpdates.manga)
-				if (localManga != null) {
+				val localMedia = localRepositoryLazy.get().findSavedMedia(mangaUpdates.manga)
+				if (localMedia != null) {
 					val task = DownloadTask(
-						mangaId = mangaUpdates.manga.id,
+						mediaId = mangaUpdates.manga.id,
 						isPaused = false,
 						isSilent = false,
-						chaptersIds = mangaUpdates.newChapters.ids().toLongArray(),
+						chaptersIds = mangaUpdates.newEpisodes.ids().toLongArray(),
 						destination = null,
 						format = null,
 						allowMeteredNetwork = settings.allowDownloadOnMeteredNetwork != TriStateOption.DISABLED,
@@ -286,7 +286,7 @@ class TrackWorker @AssistedInject constructor(
 	class Scheduler @Inject constructor(
 		private val workManager: WorkManager,
 		private val settings: AppSettings,
-		private val dbProvider: Provider<MangaDatabase>,
+		private val dbProvider: Provider<MediaDatabase>,
 	) : PeriodicWorkScheduler {
 
 		override suspend fun schedule() {

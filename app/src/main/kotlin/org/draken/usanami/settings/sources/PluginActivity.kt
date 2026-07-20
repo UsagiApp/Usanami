@@ -12,10 +12,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.draken.usanami.R
-import org.draken.usanami.core.db.MangaDatabase
+import org.draken.usanami.core.db.MediaDatabase
 import org.draken.usanami.core.model.PluginKeyResolver
 import org.draken.usanami.core.nav.AppRouter
-import org.draken.usanami.core.parser.MangaDynamicRepository
+import org.draken.usanami.core.parser.MediaDynamicRepository
 import org.draken.usanami.core.parser.PluginFileLoader
 import org.draken.usanami.core.util.ext.getParcelableExtraCompat
 import org.draken.usanami.filter.data.SavedFiltersRepository
@@ -27,10 +27,10 @@ import javax.inject.Inject
 class PluginActivity : AppCompatActivity() {
 
 	@Inject
-	lateinit var mangaDynamicRepository: MangaDynamicRepository
+	lateinit var mangaDynamicRepository: MediaDynamicRepository
 
 	@Inject
-	lateinit var database: MangaDatabase
+	lateinit var database: MediaDatabase
 
 	@Inject
 	lateinit var savedFiltersRepository: SavedFiltersRepository

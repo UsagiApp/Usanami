@@ -8,19 +8,19 @@ import androidx.room.RawQuery
 import androidx.room.Transaction
 import androidx.sqlite.db.SupportSQLiteQuery
 import kotlinx.coroutines.flow.Flow
-import org.draken.usanami.core.db.MangaQueryBuilder
+import org.draken.usanami.core.db.MediaQueryBuilder
 import org.draken.usanami.list.domain.ListFilterOption
 import org.draken.usanami.tracker.data.TrackLogEntity
-import org.draken.usanami.tracker.data.TrackLogWithManga
+import org.draken.usanami.tracker.data.TrackLogWithMedia
 
 @Dao
-abstract class TrackLogsDao : MangaQueryBuilder.ConditionCallback {
+abstract class TrackLogsDao : MediaQueryBuilder.ConditionCallback {
 
 	fun observeAll(
 		limit: Int,
 		filterOptions: Set<ListFilterOption>,
-	): Flow<List<TrackLogWithManga>> = observeAllImpl(
-		MangaQueryBuilder("track_logs", this)
+	): Flow<List<TrackLogWithMedia>> = observeAllImpl(
+		MediaQueryBuilder("track_logs", this)
 			.filters(filterOptions)
 			.limit(limit)
 			.orderBy("created_at DESC")
@@ -48,12 +48,12 @@ abstract class TrackLogsDao : MangaQueryBuilder.ConditionCallback {
 	@Query("SELECT COUNT(*) FROM track_logs")
 	abstract suspend fun count(): Int
 
-	@Query("SELECT * FROM track_logs WHERE manga_id = :mangaId ORDER BY created_at DESC LIMIT 1")
-	abstract suspend fun findLast(mangaId: Long): TrackLogEntity?
+	@Query("SELECT * FROM track_logs WHERE manga_id = :mediaId ORDER BY created_at DESC LIMIT 1")
+	abstract suspend fun findLast(mediaId: Long): TrackLogEntity?
 
 	@Transaction
 	@RawQuery(observedEntities = [TrackLogEntity::class])
-	protected abstract fun observeAllImpl(query: SupportSQLiteQuery): Flow<List<TrackLogWithManga>>
+	protected abstract fun observeAllImpl(query: SupportSQLiteQuery): Flow<List<TrackLogWithMedia>>
 
 	override fun getCondition(option: ListFilterOption): String? = when (option) {
 		ListFilterOption.Macro.FAVORITE -> "EXISTS(SELECT * FROM favourites WHERE favourites.manga_id = track_logs.manga_id)"

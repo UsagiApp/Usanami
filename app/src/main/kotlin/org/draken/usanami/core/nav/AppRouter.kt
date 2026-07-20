@@ -33,15 +33,15 @@ import org.draken.usanami.browser.cloudflare.CloudFlareActivity
 import org.draken.usanami.core.exceptions.CloudFlareProtectedException
 import org.draken.usanami.core.image.CoilMemoryCacheKey
 import org.draken.usanami.core.model.FavouriteCategory
-import org.draken.usanami.core.model.MangaSourceInfo
+import org.draken.usanami.core.model.MediaSourceInfo
 import org.draken.usanami.core.model.appUrl
 import org.draken.usanami.core.model.getTitle
 import org.draken.usanami.core.model.isBroken
 import org.draken.usanami.core.model.isLocal
-import org.draken.usanami.core.model.parcelable.ParcelableManga
-import org.draken.usanami.core.model.parcelable.ParcelableMangaListFilter
+import org.draken.usanami.core.model.parcelable.ParcelableMedia
+import org.draken.usanami.core.model.parcelable.ParcelableMediaListFilter
 import org.draken.usanami.core.network.CommonHeaders
-import org.draken.usanami.core.parser.external.ExternalMangaSource
+import org.draken.usanami.core.parser.external.ExternalMediaSource
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.prefs.DetailsUiMode
 import org.draken.usanami.core.prefs.TriStateOption
@@ -57,8 +57,8 @@ import org.draken.usanami.core.util.ext.toUriOrNull
 import org.draken.usanami.core.util.ext.withArgs
 import org.draken.usanami.details.ui.DetailsActivity
 import org.draken.usanami.details.ui.DetailsClassicActivity
-import org.draken.usanami.details.ui.pager.ChaptersPagesSheet
-import org.draken.usanami.details.ui.related.RelatedMangaActivity
+import org.draken.usanami.details.ui.pager.EpisodesPagesSheet
+import org.draken.usanami.details.ui.related.RelatedMediaActivity
 import org.draken.usanami.details.ui.scrobbling.ScrobblingInfoSheet
 import org.draken.usanami.download.ui.dialog.DownloadDialogFragment
 import org.draken.usanami.download.ui.list.DownloadsActivity
@@ -77,10 +77,10 @@ import org.draken.usanami.local.ui.ImportDialogFragment
 import org.draken.usanami.local.ui.info.LocalInfoDialog
 import org.draken.usanami.main.ui.MainActivity
 import org.draken.usanami.main.ui.welcome.WelcomeSheet
-import tsuki.model.Manga
-import tsuki.model.MangaListFilter
-import tsuki.model.MangaSource
-import tsuki.model.MangaTag
+import tsuki.model.Media
+import tsuki.model.MediaListFilter
+import tsuki.model.MediaSource
+import tsuki.model.MediaTag
 import tsuki.model.SortOrder
 import tsuki.util.ellipsize
 import tsuki.util.isNullOrEmpty
@@ -89,7 +89,7 @@ import org.draken.usanami.scrobbling.common.domain.model.ScrobblerService
 import org.draken.usanami.scrobbling.common.ui.config.ScrobblerConfigActivity
 import org.draken.usanami.scrobbling.common.ui.selector.ScrobblingSelectorSheet
 import org.draken.usanami.search.domain.SearchKind
-import org.draken.usanami.search.ui.MangaListActivity
+import org.draken.usanami.search.ui.MediaListActivity
 import org.draken.usanami.search.ui.multi.SearchActivity
 import org.draken.usanami.settings.SettingsActivity
 import org.draken.usanami.settings.about.AppUpdateActivity
@@ -97,11 +97,11 @@ import org.draken.usanami.settings.override.OverrideConfigActivity
 import org.draken.usanami.settings.reader.ReaderTapGridConfigActivity
 import org.draken.usanami.settings.sources.auth.SourceAuthActivity
 import org.draken.usanami.settings.sources.catalog.SourcesCatalogActivity
-import org.draken.usanami.settings.storage.MangaDirectorySelectDialog
-import org.draken.usanami.settings.storage.directories.MangaDirectoriesActivity
+import org.draken.usanami.settings.storage.MediaDirectorySelectDialog
+import org.draken.usanami.settings.storage.directories.MediaDirectoriesActivity
 import org.draken.usanami.settings.tracker.categories.TrackerCategoriesConfigSheet
 import org.draken.usanami.stats.ui.StatsActivity
-import org.draken.usanami.stats.ui.sheet.MangaStatsSheet
+import org.draken.usanami.stats.ui.sheet.MediaStatsSheet
 import org.draken.usanami.suggestions.ui.SuggestionsActivity
 import org.draken.usanami.tracker.ui.updates.UpdatesActivity
 import java.io.File
@@ -122,11 +122,11 @@ class AppRouter private constructor(
 
     /** Activities **/
 
-    fun openList(source: MangaSource, filter: MangaListFilter?, sortOrder: SortOrder?) {
+    fun openList(source: MediaSource, filter: MediaListFilter?, sortOrder: SortOrder?) {
         startActivity(listIntent(contextOrNull() ?: return, source, filter, sortOrder))
     }
 
-    fun openList(tag: MangaTag) = openList(tag.source, MangaListFilter(tags = setOf(tag)), null)
+    fun openList(tag: MediaTag) = openList(tag.source, MediaListFilter(tags = setOf(tag)), null)
 
     fun openSearch(query: String, kind: SearchKind = SearchKind.SIMPLE) {
         startActivity(
@@ -136,14 +136,14 @@ class AppRouter private constructor(
         )
     }
 
-    fun openSearch(source: MangaSource, query: String) = openList(source, MangaListFilter(query = query), null)
+    fun openSearch(source: MediaSource, query: String) = openList(source, MediaListFilter(query = query), null)
 
-    fun openDetails(manga: Manga) {
+    fun openDetails(manga: Media) {
         startActivity(detailsIntent(contextOrNull() ?: return, manga))
     }
 
-    fun openDetails(mangaId: Long) {
-        startActivity(detailsIntent(contextOrNull() ?: return, mangaId))
+    fun openDetails(mediaId: Long) {
+        startActivity(detailsIntent(contextOrNull() ?: return, mediaId))
     }
 
     fun openDetails(link: Uri) {
@@ -154,7 +154,7 @@ class AppRouter private constructor(
         )
     }
 
-    fun openReader(manga: Manga, anchor: View? = null) {
+    fun openReader(manga: Media, anchor: View? = null) {
         openReader(
             ReaderIntent.Builder(contextOrNull() ?: return)
                 .manga(manga)
@@ -171,21 +171,21 @@ class AppRouter private constructor(
         startActivity(activityIntent, anchor?.let { view -> scaleUpActivityOptionsOf(view) })
     }
 
-    fun openAlternatives(manga: Manga) {
+    fun openAlternatives(manga: Media) {
         startActivity(
             Intent(contextOrNull() ?: return, AlternativesActivity::class.java)
-                .putExtra(KEY_MANGA, ParcelableManga(manga)),
+                .putExtra(KEY_MANGA, ParcelableMedia(manga)),
         )
     }
 
-    fun openRelated(manga: Manga) {
+    fun openRelated(manga: Media) {
         startActivity(
-            Intent(contextOrNull(), RelatedMangaActivity::class.java)
-                .putExtra(KEY_MANGA, ParcelableManga(manga)),
+            Intent(contextOrNull(), RelatedMediaActivity::class.java)
+                .putExtra(KEY_MANGA, ParcelableMedia(manga)),
         )
     }
 
-    fun openImage(url: String, source: MangaSource?, anchor: View? = null, preview: CoilMemoryCacheKey? = null) {
+    fun openImage(url: String, source: MediaSource?, anchor: View? = null, preview: CoilMemoryCacheKey? = null) {
         startActivity(
             Intent(contextOrNull(), ImageActivity::class.java)
                 .setData(url.toUri())
@@ -207,13 +207,13 @@ class AppRouter private constructor(
 
     fun openDownloads() = startActivity(DownloadsActivity::class.java)
 
-    fun openDirectoriesSettings() = startActivity(MangaDirectoriesActivity::class.java)
+    fun openDirectoriesSettings() = startActivity(MediaDirectoriesActivity::class.java)
 
-    fun openBrowser(url: String, source: MangaSource?, title: String?) {
+    fun openBrowser(url: String, source: MediaSource?, title: String?) {
         startActivity(browserIntent(contextOrNull() ?: return, url, source, title))
     }
 
-    fun openBrowser(manga: Manga) = openBrowser(
+    fun openBrowser(manga: Media) = openBrowser(
         url = manga.publicUrl,
         source = manga.source,
         title = manga.title,
@@ -242,11 +242,11 @@ class AppRouter private constructor(
 
     fun openFavoriteCategoryCreate() = openFavoriteCategoryEdit(FavouritesCategoryEditActivity.NO_ID)
 
-    fun openMangaUpdates() {
+    fun openMediaUpdates() {
         startActivity(mangaUpdatesIntent(contextOrNull() ?: return))
     }
 
-    fun openMangaOverrideConfig(manga: Manga) {
+    fun openMediaOverrideConfig(manga: Media) {
         val intent = overrideEditIntent(contextOrNull() ?: return, manga)
         startActivity(intent)
     }
@@ -265,7 +265,7 @@ class AppRouter private constructor(
         startActivity(downloadsSettingsIntent(contextOrNull() ?: return))
     }
 
-    fun openSourceSettings(source: MangaSource) {
+    fun openSourceSettings(source: MediaSource) {
         startActivity(sourceSettingsIntent(contextOrNull() ?: return, source))
     }
 
@@ -290,7 +290,7 @@ class AppRouter private constructor(
         )
     }
 
-    fun openSourceAuth(source: MangaSource) {
+    fun openSourceAuth(source: MediaSource) {
         startActivity(sourceAuthIntent(contextOrNull() ?: return, source))
     }
 
@@ -326,9 +326,9 @@ class AppRouter private constructor(
 
     /** Dialogs **/
 
-    fun showDownloadDialog(manga: Manga, snackbarHost: View?) = showDownloadDialog(setOf(manga), snackbarHost)
+    fun showDownloadDialog(manga: Media, snackbarHost: View?) = showDownloadDialog(setOf(manga), snackbarHost)
 
-    fun showDownloadDialog(manga: Collection<Manga>, snackbarHost: View?) {
+    fun showDownloadDialog(manga: Collection<Media>, snackbarHost: View?) {
         if (manga.isEmpty()) {
             return
         }
@@ -341,35 +341,35 @@ class AppRouter private constructor(
             DownloadDialogFragment.unregisterCallback(fm)
         }
         DownloadDialogFragment().withArgs(1) {
-            putParcelableArray(KEY_MANGA, manga.mapToArray { ParcelableManga(it, withDescription = false) })
+            putParcelableArray(KEY_MANGA, manga.mapToArray { ParcelableMedia(it, withDescription = false) })
         }.showDistinct()
     }
 
-    fun showLocalInfoDialog(manga: Manga) {
+    fun showLocalInfoDialog(manga: Media) {
         LocalInfoDialog().withArgs(1) {
-            putParcelable(KEY_MANGA, ParcelableManga(manga))
+            putParcelable(KEY_MANGA, ParcelableMedia(manga))
         }.showDistinct()
     }
 
     fun showDirectorySelectDialog() {
-        MangaDirectorySelectDialog().showDistinct()
+        MediaDirectorySelectDialog().showDistinct()
     }
 
-    fun showFavoriteDialog(manga: Manga) = showFavoriteDialog(setOf(manga))
+    fun showFavoriteDialog(manga: Media) = showFavoriteDialog(setOf(manga))
 
-    fun showFavoriteDialog(manga: Collection<Manga>) {
+    fun showFavoriteDialog(manga: Collection<Media>) {
         if (manga.isEmpty()) {
             return
         }
         FavoriteDialog().withArgs(1) {
             putParcelableArrayList(
                 KEY_MANGA_LIST,
-                manga.mapTo(ArrayList(manga.size)) { ParcelableManga(it, withDescription = false) },
+                manga.mapTo(ArrayList(manga.size)) { ParcelableMedia(it, withDescription = false) },
             )
         }.showDistinct()
     }
 
-    fun showTagDialog(tag: MangaTag) {
+    fun showTagDialog(tag: MediaTag) {
         buildAlertDialog(contextOrNull() ?: return) {
             setIcon(R.drawable.ic_tag)
             setTitle(tag.title)
@@ -389,7 +389,7 @@ class AppRouter private constructor(
         }.show()
     }
 
-    fun showAuthorDialog(author: String, source: MangaSource) {
+    fun showAuthorDialog(author: String, source: MediaSource) {
         buildAlertDialog(contextOrNull() ?: return) {
             setIcon(R.drawable.ic_user)
             setTitle(author)
@@ -400,7 +400,7 @@ class AppRouter private constructor(
                 ),
             ) { _, which ->
                 when (which) {
-                    0 -> openList(source, MangaListFilter(author = author), null)
+                    0 -> openList(source, MediaListFilter(author = author), null)
                     1 -> openSearch(author, SearchKind.AUTHOR)
                 }
             }
@@ -409,7 +409,7 @@ class AppRouter private constructor(
         }.show()
     }
 
-    fun showShareDialog(manga: Manga) {
+    fun showShareDialog(manga: Media) {
         if (manga.isBroken) {
             return
         }
@@ -484,18 +484,18 @@ class AppRouter private constructor(
         }.showDistinct()
     }
 
-    fun showStatisticSheet(manga: Manga) {
-        MangaStatsSheet().withArgs(1) {
-            putParcelable(KEY_MANGA, ParcelableManga(manga))
+    fun showStatisticSheet(manga: Media) {
+        MediaStatsSheet().withArgs(1) {
+            putParcelable(KEY_MANGA, ParcelableMedia(manga))
         }.showDistinct()
     }
 
-    fun showChapterPagesSheet() {
-        ChaptersPagesSheet().showDistinct()
+    fun showEpisodePagesSheet() {
+        EpisodesPagesSheet().showDistinct()
     }
 
-    fun showChapterPagesSheet(defaultTab: Int) {
-        ChaptersPagesSheet().withArgs(1) {
+    fun showEpisodePagesSheet(defaultTab: Int) {
+        EpisodesPagesSheet().withArgs(1) {
             putInt(KEY_TAB, defaultTab)
         }.showDistinct()
     }
@@ -517,9 +517,9 @@ class AppRouter private constructor(
 		}
 	}
 
-    fun showScrobblingSelectorSheet(manga: Manga, scrobblerService: ScrobblerService?) {
+    fun showScrobblingSelectorSheet(manga: Media, scrobblerService: ScrobblerService?) {
         ScrobblingSelectorSheet().withArgs(2) {
-            putParcelable(KEY_MANGA, ParcelableManga(manga))
+            putParcelable(KEY_MANGA, ParcelableMedia(manga))
             if (scrobblerService != null) {
                 putInt(KEY_ID, scrobblerService.id)
             }
@@ -583,8 +583,8 @@ class AppRouter private constructor(
         else -> false
     }
 
-    fun isChapterPagesSheetShown(): Boolean {
-        val sheet = getFragmentManager()?.findFragmentByTag(fragmentTag<ChaptersPagesSheet>()) as? ChaptersPagesSheet
+    fun isEpisodePagesSheetShown(): Boolean {
+        val sheet = getFragmentManager()?.findFragmentByTag(fragmentTag<EpisodesPagesSheet>()) as? EpisodesPagesSheet
         return sheet?.dialog?.isShowing == true
     }
 
@@ -691,21 +691,21 @@ class AppRouter private constructor(
 			DetailsUiMode.MODERN -> DetailsActivity::class.java
 		}
 
-		fun detailsIntent(context: Context, manga: Manga) = Intent(context, detailsActivityClass(context))
-            .putExtra(KEY_MANGA, ParcelableManga(manga))
-            .setData(shortMangaUrl(manga.id))
+		fun detailsIntent(context: Context, manga: Media) = Intent(context, detailsActivityClass(context))
+            .putExtra(KEY_MANGA, ParcelableMedia(manga))
+            .setData(shortMediaUrl(manga.id))
 
-		fun detailsIntent(context: Context, mangaId: Long) = Intent(context, detailsActivityClass(context))
-            .putExtra(KEY_ID, mangaId)
-            .setData(shortMangaUrl(mangaId))
+		fun detailsIntent(context: Context, mediaId: Long) = Intent(context, detailsActivityClass(context))
+            .putExtra(KEY_ID, mediaId)
+            .setData(shortMediaUrl(mediaId))
 
-        fun listIntent(context: Context, source: MangaSource, filter: MangaListFilter?, sortOrder: SortOrder?): Intent =
-            Intent(context, MangaListActivity::class.java)
+        fun listIntent(context: Context, source: MediaSource, filter: MediaListFilter?, sortOrder: SortOrder?): Intent =
+            Intent(context, MediaListActivity::class.java)
                 .setAction(ACTION_MANGA_EXPLORE)
                 .putExtra(KEY_SOURCE, source.name)
                 .apply {
                     if (!filter.isNullOrEmpty()) {
-                        putExtra(KEY_FILTER, ParcelableMangaListFilter(filter))
+                        putExtra(KEY_FILTER, ParcelableMediaListFilter(filter))
                     }
                     if (sortOrder != null) {
                         putExtra(KEY_SORT_ORDER, sortOrder)
@@ -724,7 +724,7 @@ class AppRouter private constructor(
         fun browserIntent(
             context: Context,
             url: String,
-            source: MangaSource?,
+            source: MediaSource?,
             title: String?
         ): Intent = Intent(context, BrowserActivity::class.java)
             .setData(url.toUri())
@@ -777,9 +777,9 @@ class AppRouter private constructor(
             Intent(context, SettingsActivity::class.java)
                 .setAction(ACTION_MANAGE_DOWNLOADS)
 
-        fun sourceSettingsIntent(context: Context, source: MangaSource): Intent = when (source) {
-            is MangaSourceInfo -> sourceSettingsIntent(context, source.mangaSource)
-            is ExternalMangaSource -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+        fun sourceSettingsIntent(context: Context, source: MediaSource): Intent = when (source) {
+            is MediaSourceInfo -> sourceSettingsIntent(context, source.mangaSource)
+            is ExternalMediaSource -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
                 .setData(Uri.fromParts("package", source.packageName, null))
 
             else -> Intent(context, SettingsActivity::class.java)
@@ -787,25 +787,25 @@ class AppRouter private constructor(
                 .putExtra(KEY_SOURCE, source.name)
         }
 
-        fun sourceAuthIntent(context: Context, source: MangaSource): Intent {
+        fun sourceAuthIntent(context: Context, source: MediaSource): Intent {
             return Intent(context, SourceAuthActivity::class.java)
                 .putExtra(KEY_SOURCE, source.name)
         }
 
-        fun overrideEditIntent(context: Context, manga: Manga): Intent =
+        fun overrideEditIntent(context: Context, manga: Media): Intent =
             Intent(context, OverrideConfigActivity::class.java)
-                .putExtra(KEY_MANGA, ParcelableManga(manga, withDescription = false))
+                .putExtra(KEY_MANGA, ParcelableMedia(manga, withDescription = false))
 
-        fun isShareSupported(manga: Manga): Boolean = when {
+        fun isShareSupported(manga: Media): Boolean = when {
             manga.isBroken -> false
             manga.isLocal -> manga.url.toUri().toFileOrNull() != null
             else -> true
         }
 
-        fun shortMangaUrl(mangaId: Long): Uri = Uri.Builder()
+        fun shortMediaUrl(mediaId: Long): Uri = Uri.Builder()
             .scheme("kotatsu")
             .path("manga")
-            .appendQueryParameter("id", mangaId.toString())
+            .appendQueryParameter("id", mediaId.toString())
             .build()
 
         const val KEY_DATA = "data"

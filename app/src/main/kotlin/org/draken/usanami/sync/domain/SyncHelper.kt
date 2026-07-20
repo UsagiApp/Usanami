@@ -44,8 +44,8 @@ import org.draken.usanami.sync.data.SyncSettings
 import org.draken.usanami.sync.data.model.FavouriteCategorySyncDto
 import org.draken.usanami.sync.data.model.FavouriteSyncDto
 import org.draken.usanami.sync.data.model.HistorySyncDto
-import org.draken.usanami.sync.data.model.MangaSyncDto
-import org.draken.usanami.sync.data.model.MangaTagSyncDto
+import org.draken.usanami.sync.data.model.MediaSyncDto
+import org.draken.usanami.sync.data.model.MediaTagSyncDto
 import org.draken.usanami.sync.data.model.SyncDto
 import java.net.HttpURLConnection
 import java.util.concurrent.TimeUnit
@@ -140,7 +140,7 @@ class SyncHelper @AssistedInject constructor(
 		val uri = uri(authorityHistory, TABLE_HISTORY)
 		val operations = ArrayList<ContentProviderOperation>()
 		history.mapTo(operations) {
-			operations.addAll(upsertManga(it.manga, authorityHistory))
+			operations.addAll(upsertMedia(it.manga, authorityHistory))
 			ContentProviderOperation.newInsert(uri)
 				.withValues(it.toContentValues())
 				.build()
@@ -163,7 +163,7 @@ class SyncHelper @AssistedInject constructor(
 		val uri = uri(authorityFavourites, TABLE_FAVOURITES)
 		val operations = ArrayList<ContentProviderOperation>()
 		favourites.mapTo(operations) {
-			operations.addAll(upsertManga(it.manga, authorityFavourites))
+			operations.addAll(upsertMedia(it.manga, authorityFavourites))
 			ContentProviderOperation.newInsert(uri)
 				.withValues(it.toContentValues())
 				.build()
@@ -171,7 +171,7 @@ class SyncHelper @AssistedInject constructor(
 		return provider.applyBatch(operations)
 	}
 
-	private fun upsertManga(manga: MangaSyncDto, authority: String): List<ContentProviderOperation> {
+	private fun upsertMedia(manga: MediaSyncDto, authority: String): List<ContentProviderOperation> {
 		val tags = manga.tags
 		val result = ArrayList<ContentProviderOperation>(tags.size * 2 + 1)
 		for (tag in tags) {
@@ -200,8 +200,8 @@ class SyncHelper @AssistedInject constructor(
 			val result = ArrayList<HistorySyncDto>(cursor.count)
 			if (cursor.moveToFirst()) {
 				do {
-					val mangaId = cursor.getLong(cursor.getColumnIndexOrThrow("manga_id"))
-					result.add(HistorySyncDto(cursor, getManga(authorityHistory, mangaId)))
+					val mediaId = cursor.getLong(cursor.getColumnIndexOrThrow("manga_id"))
+					result.add(HistorySyncDto(cursor, getMedia(authorityHistory, mediaId)))
 				} while (cursor.moveToNext())
 			}
 			result
@@ -210,7 +210,7 @@ class SyncHelper @AssistedInject constructor(
 
 	private fun getFavourites(): List<FavouriteSyncDto> {
 		return provider.query(authorityFavourites, TABLE_FAVOURITES).map { cursor ->
-			val manga = getManga(authorityFavourites, cursor.getLong(cursor.getColumnIndexOrThrow("manga_id")))
+			val manga = getMedia(authorityFavourites, cursor.getLong(cursor.getColumnIndexOrThrow("manga_id")))
 			FavouriteSyncDto(cursor, manga)
 		}
 	}
@@ -220,7 +220,7 @@ class SyncHelper @AssistedInject constructor(
 			FavouriteCategorySyncDto(cursor)
 		}
 
-	private fun getManga(authority: String, id: Long): MangaSyncDto {
+	private fun getMedia(authority: String, id: Long): MediaSyncDto {
 		val tags = requireNotNull(
 			provider.query(
 				uri(authority, TABLE_MANGA_TAGS),
@@ -242,12 +242,12 @@ class SyncHelper @AssistedInject constructor(
 				null,
 			)?.use { cursor ->
 				cursor.moveToFirst()
-				MangaSyncDto(cursor, tags)
+				MediaSyncDto(cursor, tags)
 			},
 		)
 	}
 
-	private fun getTag(authority: String, tagId: Long): MangaTagSyncDto = requireNotNull(
+	private fun getTag(authority: String, tagId: Long): MediaTagSyncDto = requireNotNull(
 		provider.query(
 			uri(authority, TABLE_TAGS),
 			null,
@@ -256,7 +256,7 @@ class SyncHelper @AssistedInject constructor(
 			null,
 		)?.use { cursor ->
 			if (cursor.moveToFirst()) {
-				MangaTagSyncDto(cursor)
+				MediaTagSyncDto(cursor)
 			} else {
 				null
 			}

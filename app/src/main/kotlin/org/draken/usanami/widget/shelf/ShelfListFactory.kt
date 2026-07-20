@@ -21,7 +21,7 @@ import org.draken.usanami.core.ui.image.TrimTransformation
 import org.draken.usanami.core.util.ext.getDrawableOrThrow
 import org.draken.usanami.core.util.ext.mangaExtra
 import org.draken.usanami.favourites.domain.FavouritesRepository
-import tsuki.model.Manga
+import tsuki.model.Media
 import tsuki.util.replaceWith
 
 class ShelfListFactory(
@@ -32,7 +32,7 @@ class ShelfListFactory(
 	widgetId: Int,
 ) : RemoteViewsService.RemoteViewsFactory {
 
-	private val dataSet = ArrayList<Manga>()
+	private val dataSet = ArrayList<Media>()
 	private val config = AppWidgetConfig(context, ShelfWidgetProvider::class.java, widgetId)
 	private val transformation = RoundedCornersTransformation(
 		context.resources.getDimension(R.dimen.appwidget_corner_radius_inner),
@@ -53,9 +53,9 @@ class ShelfListFactory(
 			runBlocking {
 				val category = config.categoryId
 				if (category == 0L) {
-					favouritesRepository.getAllManga()
+					favouritesRepository.getAllMedia()
 				} else {
-					favouritesRepository.getManga(category)
+					favouritesRepository.getMedia(category)
 				}
 			}
 		} else {

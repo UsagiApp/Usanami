@@ -21,7 +21,7 @@ import org.draken.usanami.list.ui.model.ListHeader
 import org.draken.usanami.list.ui.model.ListModel
 import org.draken.usanami.list.ui.model.LoadingState
 import org.draken.usanami.list.ui.model.toErrorState
-import tsuki.model.Manga
+import tsuki.model.Media
 import org.draken.usanami.reader.ui.PageSaveHelper
 import javax.inject.Inject
 
@@ -63,9 +63,9 @@ class AllBookmarksViewModel @Inject constructor(
 				if (it !is Bookmark || it.pageId !in ids) return@mapNotNull null
 				PageSaveHelper.Task(
 					manga = it.manga,
-					chapterId = it.chapterId,
+					episodeId = it.episodeId,
 					pageNumber = it.page + 1,
-					page = it.toMangaPage(),
+					page = it.toMediaPage(),
 				)
 			}
 			val dest = pageSaveHelper.save(tasks)
@@ -74,7 +74,7 @@ class AllBookmarksViewModel @Inject constructor(
 		}
 	}
 
-	private fun mapList(data: Map<Manga, List<Bookmark>>): List<ListModel> {
+	private fun mapList(data: Map<Media, List<Bookmark>>): List<ListModel> {
 		val result = ArrayList<ListModel>(data.values.sumOf { it.size + 1 })
 		for ((manga, bookmarks) in data) {
 			result.add(ListHeader(manga.title, R.string.more, manga))

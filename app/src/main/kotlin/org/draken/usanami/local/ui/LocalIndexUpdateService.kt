@@ -3,17 +3,17 @@ package org.draken.usanami.local.ui
 import android.content.Intent
 import dagger.hilt.android.AndroidEntryPoint
 import org.draken.usanami.core.ui.CoroutineIntentService
-import org.draken.usanami.local.data.index.LocalMangaIndex
+import org.draken.usanami.local.data.index.LocalMediaIndex
 import javax.inject.Inject
 
 @AndroidEntryPoint
 class LocalIndexUpdateService : CoroutineIntentService() {
 
 	@Inject
-	lateinit var localMangaIndex: LocalMangaIndex
+	lateinit var localMediaIndex: LocalMediaIndex
 
 	override suspend fun IntentJobContext.processIntent(intent: Intent) {
-		localMangaIndex.update()
+		localMediaIndex.update()
 	}
 
 	override fun IntentJobContext.onError(error: Throwable) = Unit

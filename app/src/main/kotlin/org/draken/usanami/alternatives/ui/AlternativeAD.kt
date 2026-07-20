@@ -26,7 +26,7 @@ import org.draken.usanami.core.ui.list.OnListItemClickListener
 import org.draken.usanami.core.util.ext.enqueueWith
 import org.draken.usanami.core.util.ext.getQuantityStringSafe
 import org.draken.usanami.core.util.ext.mangaSourceExtra
-import org.draken.usanami.databinding.ItemMangaAlternativeBinding
+import org.draken.usanami.databinding.ItemMediaAlternativeBinding
 import org.draken.usanami.list.ui.ListModelDiffCallback
 import org.draken.usanami.list.ui.model.ListModel
 import kotlin.math.sign
@@ -35,9 +35,9 @@ import com.google.android.material.R as materialR
 fun alternativeAD(
 	coil: ImageLoader,
 	lifecycleOwner: LifecycleOwner,
-	listener: OnListItemClickListener<MangaAlternativeModel>,
-) = adapterDelegateViewBinding<MangaAlternativeModel, ListModel, ItemMangaAlternativeBinding>(
-	{ inflater, parent -> ItemMangaAlternativeBinding.inflate(inflater, parent, false) },
+	listener: OnListItemClickListener<MediaAlternativeModel>,
+) = adapterDelegateViewBinding<MediaAlternativeModel, ListModel, ItemMediaAlternativeBinding>(
+	{ inflater, parent -> ItemMediaAlternativeBinding.inflate(inflater, parent, false) },
 ) {
 
 	val colorGreen = ContextCompat.getColor(context, R.color.common_green)
@@ -56,12 +56,12 @@ fun alternativeAD(
 			isVisible = iconsCount > 0
 		}
 		binding.textViewSubtitle.text = buildSpannedString {
-			if (item.chaptersCount > 0) {
+			if (item.episodesCount > 0) {
 				append(
 					context.resources.getQuantityStringSafe(
-						R.plurals.chapters,
-						item.chaptersCount,
-						item.chaptersCount,
+						R.plurals.episodes,
+						item.episodesCount,
+						item.episodesCount,
 					),
 				)
 			} else {

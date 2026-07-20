@@ -30,7 +30,7 @@ import org.draken.usanami.core.util.ext.toBitmapOrNull
 import org.draken.usanami.core.util.ext.toUriOrNull
 import org.draken.usanami.core.util.ext.withPartialWakeLock
 import org.draken.usanami.local.data.importer.SingleMangaImporter
-import tsuki.model.Manga
+import tsuki.model.Media
 import tsuki.util.runCatchingCancellable
 import javax.inject.Inject
 
@@ -102,7 +102,7 @@ class ImportService : CoroutineIntentService() {
 		)
 	}
 
-	private suspend fun buildNotification(startId: Int, result: Result<Manga>): Notification {
+	private suspend fun buildNotification(startId: Int, result: Result<Media>): Notification {
 		val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
 			.setPriority(NotificationCompat.PRIORITY_DEFAULT)
 			.setDefaults(0)

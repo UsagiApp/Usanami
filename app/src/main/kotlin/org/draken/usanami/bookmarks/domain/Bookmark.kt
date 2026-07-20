@@ -3,14 +3,14 @@ package org.draken.usanami.bookmarks.domain
 import org.draken.usanami.core.util.MimeTypes
 import org.draken.usanami.core.util.ext.isImage
 import org.draken.usanami.list.ui.model.ListModel
-import tsuki.model.Manga
-import tsuki.model.MangaPage
+import tsuki.model.Media
+import tsuki.model.MediaPage
 import java.time.Instant
 
 data class Bookmark(
-	val manga: Manga,
+	val manga: Media,
 	val pageId: Long,
-	val chapterId: Long,
+	val episodeId: Long,
 	val page: Int,
 	val scroll: Int,
 	val imageUrl: String,
@@ -21,11 +21,11 @@ data class Bookmark(
 	override fun areItemsTheSame(other: ListModel): Boolean {
 		return other is Bookmark &&
 			manga.id == other.manga.id &&
-			chapterId == other.chapterId &&
+			episodeId == other.episodeId &&
 			page == other.page
 	}
 
-	fun toMangaPage() = MangaPage(
+	fun toMediaPage() = MediaPage(
 		id = pageId,
 		url = imageUrl,
 		preview = imageUrl.takeIf {

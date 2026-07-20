@@ -4,14 +4,14 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import org.draken.usanami.core.model.isNsfw
-import org.draken.usanami.core.parser.MangaDataRepository
-import org.draken.usanami.core.parser.MangaRepository
+import org.draken.usanami.core.parser.MediaDataRepository
+import org.draken.usanami.core.parser.MediaRepository
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.util.ext.contains
 import org.draken.usanami.core.util.ext.printStackTraceDebug
-import tsuki.model.Manga
-import tsuki.model.MangaListFilter
-import tsuki.model.MangaSource
+import tsuki.model.Media
+import tsuki.model.MediaListFilter
+import tsuki.model.MediaSource
 import tsuki.model.SortOrder
 import tsuki.util.almostEquals
 import tsuki.util.levenshteinDistance
@@ -20,9 +20,9 @@ import tsuki.util.runCatchingCancellable
 private const val MATCH_THRESHOLD_DEFAULT = 0.2f
 
 class SearchV2Helper @AssistedInject constructor(
-	@Assisted private val source: MangaSource,
-	private val mangaRepositoryFactory: MangaRepository.Factory,
-	private val dataRepository: MangaDataRepository,
+	@Assisted private val source: MediaSource,
+	private val mediaRepositoryFactory: MediaRepository.Factory,
+	private val dataRepository: MediaDataRepository,
 	private val settings: AppSettings,
 ) {
 
@@ -30,7 +30,7 @@ class SearchV2Helper @AssistedInject constructor(
 		if (settings.isNsfwContentDisabled && source.isNsfw()) {
 			return null
 		}
-		val repository = mangaRepositoryFactory.create(source)
+		val repository = mediaRepositoryFactory.create(source)
 		val listFilter = repository.getFilter(query, kind) ?: return null
 		val sortOrder = repository.getSortOrder(kind)
 		val list = repository.getList(0, sortOrder, listFilter)
@@ -43,18 +43,18 @@ class SearchV2Helper @AssistedInject constructor(
 		return SearchResults(listFilter = listFilter, sortOrder = sortOrder, manga = result)
 	}
 
-	private suspend fun MangaRepository.getFilter(query: String, kind: SearchKind): MangaListFilter? = when (kind) {
+	private suspend fun MediaRepository.getFilter(query: String, kind: SearchKind): MediaListFilter? = when (kind) {
 		SearchKind.SIMPLE,
 		SearchKind.TITLE -> if (filterCapabilities.isSearchSupported) {
-			MangaListFilter(query = query)
+			MediaListFilter(query = query)
 		} else {
 			null
 		}
 
 		SearchKind.AUTHOR -> if (filterCapabilities.isAuthorSearchSupported) {
-			MangaListFilter(author = query)
+			MediaListFilter(author = query)
 		} else if (filterCapabilities.isSearchSupported) {
-			MangaListFilter(query = query)
+			MediaListFilter(query = query)
 		} else {
 			null
 		}
@@ -67,14 +67,14 @@ class SearchV2Helper @AssistedInject constructor(
 			}.getOrDefault(emptySet())
 			val tag = tags.find { x -> x.title.equals(query, ignoreCase = true) }
 			if (tag != null) {
-				MangaListFilter(tags = setOf(tag))
+				MediaListFilter(tags = setOf(tag))
 			} else {
 				null
 			}
 		}
 	}
 
-	private fun MutableList<Manga>.postFilter(query: String, kind: SearchKind) {
+	private fun MutableList<Media>.postFilter(query: String, kind: SearchKind) {
 		if (settings.isNsfwContentDisabled) {
 			removeAll { it.isNsfw() }
 		}
@@ -93,7 +93,7 @@ class SearchV2Helper @AssistedInject constructor(
 	}
 
 	@Suppress("DEPRECATION")
-	private fun MutableList<Manga>.sortByRelevance(query: String, kind: SearchKind) {
+	private fun MutableList<Media>.sortByRelevance(query: String, kind: SearchKind) {
 		when (kind) {
 			SearchKind.SIMPLE,
 			SearchKind.TITLE -> sortBy { m ->
@@ -110,7 +110,7 @@ class SearchV2Helper @AssistedInject constructor(
 		}
 	}
 
-	private fun MangaRepository.getSortOrder(kind: SearchKind): SortOrder {
+	private fun MediaRepository.getSortOrder(kind: SearchKind): SortOrder {
 		val preferred: SortOrder = when (kind) {
 			SearchKind.SIMPLE,
 			SearchKind.TITLE,
@@ -126,7 +126,7 @@ class SearchV2Helper @AssistedInject constructor(
 	}
 
 	@Suppress("DEPRECATION")
-	private fun Manga.matches(query: String, threshold: Float): Boolean {
+	private fun Media.matches(query: String, threshold: Float): Boolean {
 		return matchesTitles(title, query, threshold) || matchesTitles(altTitle, query, threshold)
 	}
 
@@ -137,6 +137,6 @@ class SearchV2Helper @AssistedInject constructor(
 	@AssistedFactory
 	interface Factory {
 
-		fun create(source: MangaSource): SearchV2Helper
+		fun create(source: MediaSource): SearchV2Helper
 	}
 }

@@ -6,6 +6,6 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 class Migration24To23 : Migration(24, 23) {
 
 	override fun migrate(db: SupportSQLiteDatabase) {
-		db.execSQL("DROP TABLE IF EXISTS `chapters`")
+		db.execSQL("DROP TABLE IF EXISTS `episodes`")
 	}
 }

@@ -21,28 +21,28 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.plus
 import org.draken.usanami.core.model.getPreferredBranch
-import org.draken.usanami.core.model.parcelable.ParcelableManga
+import org.draken.usanami.core.model.parcelable.ParcelableMedia
 import org.draken.usanami.core.nav.AppRouter
-import org.draken.usanami.core.parser.MangaRepository
+import org.draken.usanami.core.parser.MediaRepository
 import org.draken.usanami.core.ui.BaseViewModel
 import org.draken.usanami.core.util.ext.require
 import org.draken.usanami.core.util.ext.sanitize
 import org.draken.usanami.history.data.HistoryRepository
-import org.draken.usanami.list.domain.MangaListMapper
+import org.draken.usanami.list.domain.MediaListMapper
 import org.draken.usanami.list.domain.ReadingProgress.Companion.PROGRESS_NONE
 import javax.inject.Inject
 
 @HiltViewModel
 class PreviewViewModel @Inject constructor(
 	savedStateHandle: SavedStateHandle,
-	private val mangaListMapper: MangaListMapper,
-	private val repositoryFactory: MangaRepository.Factory,
+	private val mangaListMapper: MediaListMapper,
+	private val repositoryFactory: MediaRepository.Factory,
 	private val historyRepository: HistoryRepository,
 	private val imageGetter: Html.ImageGetter,
 ) : BaseViewModel() {
 
 	val manga = MutableStateFlow(
-		savedStateHandle.require<ParcelableManga>(AppRouter.KEY_MANGA).manga,
+		savedStateHandle.require<ParcelableMedia>(AppRouter.KEY_MANGA).manga,
 	)
 
 	val footer = combine(
@@ -50,17 +50,17 @@ class PreviewViewModel @Inject constructor(
 		historyRepository.observeOne(manga.value.id),
 		manga.flatMapLatest { historyRepository.observeShouldSkip(it) }.distinctUntilChanged(),
 	) { m, history, incognito ->
-		if (m.chapters == null) {
+		if (m.episodes == null) {
 			return@combine null
 		}
 		val b = m.getPreferredBranch(history)
-		val chapters = m.getChapters(b)
+		val episodes = m.getEpisodes(b)
 		FooterInfo(
 			percent = history?.percent ?: PROGRESS_NONE,
-			currentChapter = history?.chapterId?.let {
-				chapters.indexOfFirst { x -> x.id == it }
+			currentEpisode = history?.episodeId?.let {
+				episodes.indexOfFirst { x -> x.id == it }
 			} ?: -1,
-			totalChapters = chapters.size,
+			totalEpisodes = episodes.size,
 			isIncognito = incognito,
 		)
 	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Lazily, null)
@@ -100,12 +100,12 @@ class PreviewViewModel @Inject constructor(
 	}
 
 	data class FooterInfo(
-		val currentChapter: Int,
-		val totalChapters: Int,
+		val currentEpisode: Int,
+		val totalEpisodes: Int,
 		val isIncognito: Boolean,
 		val percent: Float,
 	) {
 
-		fun isInProgress() = currentChapter >= 0
+		fun isInProgress() = currentEpisode >= 0
 	}
 }

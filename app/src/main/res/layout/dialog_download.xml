@@ -30,7 +30,7 @@
 				tools:text="@tools:sample/lorem[15]" />
 
 			<org.draken.usanami.core.ui.widgets.TwoLinesItemView
-				android:id="@+id/option_whole_manga"
+				android:id="@+id/option_whole_media"
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
 				android:layout_marginTop="@dimen/margin_small"
@@ -40,8 +40,8 @@
 				android:paddingStart="?android:listPreferredItemPaddingStart"
 				android:paddingEnd="?android:listPreferredItemPaddingEnd"
 				app:icon="?android:listChoiceIndicatorSingle"
-				app:title="@string/download_option_whole_manga"
-				tools:subtitle="@string/no_chapters" />
+				app:title="@string/download_option_whole_media"
+				tools:subtitle="@string/no_episodes" />
 
 			<org.draken.usanami.core.ui.widgets.TwoLinesItemView
 				android:id="@+id/option_whole_branch"
@@ -54,12 +54,12 @@
 				android:paddingEnd="?android:listPreferredItemPaddingEnd"
 				android:visibility="gone"
 				app:icon="?android:listChoiceIndicatorSingle"
-				tools:subtitle="@string/no_chapters"
-				tools:title="@string/download_option_all_chapters"
+				tools:subtitle="@string/no_episodes"
+				tools:title="@string/download_option_all_episodes"
 				tools:visibility="visible" />
 
 			<org.draken.usanami.core.ui.widgets.TwoLinesItemView
-				android:id="@+id/option_first_chapters"
+				android:id="@+id/option_first_episodes"
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
 				android:button="?expandCollapseIndicator"
@@ -69,11 +69,11 @@
 				android:paddingEnd="?android:listPreferredItemPaddingEnd"
 				android:visibility="gone"
 				app:icon="?android:listChoiceIndicatorSingle"
-				tools:title="@string/download_option_first_n_chapters"
+				tools:title="@string/download_option_first_n_episodes"
 				tools:visibility="visible" />
 
 			<org.draken.usanami.core.ui.widgets.TwoLinesItemView
-				android:id="@+id/option_unread_chapters"
+				android:id="@+id/option_unread_episodes"
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
 				android:button="?expandCollapseIndicator"
@@ -83,7 +83,7 @@
 				android:paddingEnd="?android:listPreferredItemPaddingEnd"
 				android:visibility="gone"
 				app:icon="?android:listChoiceIndicatorSingle"
-				tools:title="@string/download_option_next_unread_n_chapters"
+				tools:title="@string/download_option_next_unread_n_episodes"
 				tools:visibility="visible" />
 
 			<com.google.android.material.progressindicator.LinearProgressIndicator
@@ -98,7 +98,7 @@
 				android:drawablePadding="@dimen/margin_small"
 				android:paddingHorizontal="@dimen/margin_normal"
 				android:paddingVertical="@dimen/margin_small"
-				android:text="@string/chapter_selection_hint"
+				android:text="@string/episode_selection_hint"
 				android:textAppearance="?attr/textAppearanceBodySmall"
 				app:drawableStartCompat="@drawable/ic_tap" />
 

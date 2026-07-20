@@ -52,7 +52,7 @@ import org.draken.usanami.core.model.getLocale
 import org.draken.usanami.core.model.isNsfw
 import org.draken.usanami.core.nav.AppRouter
 import org.draken.usanami.core.nav.ReaderIntent
-import org.draken.usanami.core.parser.MangaRepository
+import org.draken.usanami.core.parser.MediaRepository
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.util.LocaleComparator
 import org.draken.usanami.core.util.ext.asArrayList
@@ -67,19 +67,19 @@ import org.draken.usanami.core.util.ext.sanitize
 import org.draken.usanami.core.util.ext.takeMostFrequent
 import org.draken.usanami.core.util.ext.toBitmapOrNull
 import org.draken.usanami.core.util.ext.trySetForeground
-import org.draken.usanami.explore.data.MangaSourcesRepository
+import org.draken.usanami.explore.data.MediaSourcesRepository
 import org.draken.usanami.favourites.domain.FavouritesRepository
 import org.draken.usanami.history.data.HistoryRepository
-import tsuki.model.Manga
-import tsuki.model.MangaListFilter
-import tsuki.model.MangaSource
-import tsuki.model.MangaTag
+import tsuki.model.Media
+import tsuki.model.MediaListFilter
+import tsuki.model.MediaSource
+import tsuki.model.MediaTag
 import tsuki.model.SortOrder
 import tsuki.util.almostEquals
 import tsuki.util.runCatchingCancellable
 import tsuki.util.sizeOrZero
 import org.draken.usanami.settings.work.PeriodicWorkScheduler
-import org.draken.usanami.suggestions.domain.MangaSuggestion
+import org.draken.usanami.suggestions.domain.MediaSuggestion
 import org.draken.usanami.suggestions.domain.SuggestionRepository
 import org.draken.usanami.suggestions.domain.TagsBlacklist
 import java.util.concurrent.TimeUnit
@@ -99,8 +99,8 @@ class SuggestionsWorker @AssistedInject constructor(
 	private val appSettings: AppSettings,
 	private val captchaHandler: CaptchaHandler,
 	private val workManager: WorkManager,
-	private val mangaRepositoryFactory: MangaRepository.Factory,
-	private val sourcesRepository: MangaSourcesRepository,
+	private val mediaRepositoryFactory: MediaRepository.Factory,
+	private val sourcesRepository: MediaSourcesRepository,
 ) : CoroutineWorker(appContext, params) {
 
 	private val notificationManager by lazy { NotificationManagerCompat.from(appContext) }
@@ -180,7 +180,7 @@ class SuggestionsWorker @AssistedInject constructor(
 	private suspend fun doWorkImpl(): Int {
 		val seed = (
 			historyRepository.getList(0, 20) +
-				favouritesRepository.getLastManga(20)
+				favouritesRepository.getLastMedia(20)
 			).distinctById()
 		val sources = getSources()
 		if (seed.isEmpty() || sources.isEmpty()) {
@@ -206,7 +206,7 @@ class SuggestionsWorker @AssistedInject constructor(
 			.flatten()
 			.take(MAX_RAW_RESULTS)
 			.map { manga ->
-				MangaSuggestion(
+				MediaSuggestion(
 					manga = manga,
 					relevance = computeRelevance(manga.tags, tags),
 				)
@@ -220,9 +220,9 @@ class SuggestionsWorker @AssistedInject constructor(
 			for (i in 0..3) {
 				try {
 					val manga = suggestions[Random.nextInt(0, suggestions.size / 3)]
-					val details = mangaRepositoryFactory.create(manga.manga.source)
+					val details = mediaRepositoryFactory.create(manga.manga.source)
 						.getDetails(manga.manga)
-					if (details.chapters.isNullOrEmpty()) {
+					if (details.episodes.isNullOrEmpty()) {
 						continue
 					}
 					if (details.rating > 0 && details.rating < RATING_MIN) {
@@ -246,9 +246,9 @@ class SuggestionsWorker @AssistedInject constructor(
 		return suggestions.size
 	}
 
-	private suspend fun getSources(): List<MangaSource> {
+	private suspend fun getSources(): List<MediaSource> {
 		if (appSettings.isSuggestionsIncludeDisabledSources) {
-			val result = sourcesRepository.allMangaSources.toMutableList<MangaSource>()
+			val result = sourcesRepository.allMediaSources.toMutableList<MediaSource>()
 			result.addAll(sourcesRepository.getExternalSources())
 			result.shuffle()
 			result.sortWith(compareBy(nullsLast(LocaleComparator())) { it.getLocale() })
@@ -259,11 +259,11 @@ class SuggestionsWorker @AssistedInject constructor(
 	}
 
 	private suspend fun getList(
-		source: MangaSource,
+		source: MediaSource,
 		tags: List<String>,
 		blacklist: TagsBlacklist,
-	): List<Manga> = runCatchingCancellable {
-		val repository = mangaRepositoryFactory.create(source)
+	): List<Media> = runCatchingCancellable {
+		val repository = mediaRepositoryFactory.create(source)
 		val availableOrders = repository.sortOrders
 		val order = preferredSortOrders.first { it in availableOrders }
 		val availableTags = repository.getFilterOptions().availableTags
@@ -273,7 +273,7 @@ class SuggestionsWorker @AssistedInject constructor(
 		val list = repository.getList(
 			offset = 0,
 			order = order,
-			filter = MangaListFilter(tags = setOfNotNull(tag)),
+			filter = MediaListFilter(tags = setOfNotNull(tag)),
 		).asArrayList()
 		if (appSettings.isSuggestionsExcludeNsfw) {
 			list.removeAll { it.isNsfw() }
@@ -291,7 +291,7 @@ class SuggestionsWorker @AssistedInject constructor(
 	}.getOrDefault(emptyList())
 
 	@RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
-	private suspend fun showNotification(manga: Manga) {
+	private suspend fun showNotification(manga: Media) {
 		val channel = NotificationChannelCompat.Builder(MANGA_CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_DEFAULT)
 			.setName(applicationContext.getString(R.string.suggestions))
 			.setDescription(applicationContext.getString(R.string.suggestions_summary))
@@ -323,14 +323,14 @@ class SuggestionsWorker @AssistedInject constructor(
 				style.bigText(
 					buildSpannedString {
 						append(tagsText)
-						val chaptersCount = manga.chapters.sizeOrZero()
+						val episodesCount = manga.episodes.sizeOrZero()
 						appendLine()
 						bold {
 							append(
 								applicationContext.resources.getQuantityStringSafe(
-									R.plurals.chapters,
-									chaptersCount,
-									chaptersCount,
+									R.plurals.episodes,
+									episodesCount,
+									episodesCount,
 								),
 							)
 						}
@@ -385,7 +385,7 @@ class SuggestionsWorker @AssistedInject constructor(
 	}
 
 	@FloatRange(from = 0.0, to = 1.0)
-	private fun computeRelevance(mangaTags: Set<MangaTag>, allTags: List<String>): Float {
+	private fun computeRelevance(mangaTags: Set<MediaTag>, allTags: List<String>): Float {
 		val maxWeight = (allTags.size + allTags.size + 1 - mangaTags.size) * mangaTags.size / 2.0
 		val weight = mangaTags.sumOf { tag ->
 			val index = allTags.inexactIndexOf(tag.title, TAG_EQ_THRESHOLD)

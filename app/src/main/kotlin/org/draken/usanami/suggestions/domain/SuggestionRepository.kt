@@ -2,40 +2,40 @@ package org.draken.usanami.suggestions.domain
 
 import androidx.room.withTransaction
 import kotlinx.coroutines.flow.Flow
-import org.draken.usanami.core.db.MangaDatabase
+import org.draken.usanami.core.db.MediaDatabase
 import org.draken.usanami.core.db.entity.toEntities
 import org.draken.usanami.core.db.entity.toEntity
-import org.draken.usanami.core.db.entity.toManga
-import org.draken.usanami.core.db.entity.toMangaTagsList
-import org.draken.usanami.core.model.toMangaSources
+import org.draken.usanami.core.db.entity.toMedia
+import org.draken.usanami.core.db.entity.toMediaTagsList
+import org.draken.usanami.core.model.toMediaSources
 import org.draken.usanami.core.util.ext.mapItems
 import org.draken.usanami.list.domain.ListFilterOption
-import tsuki.model.Manga
-import tsuki.model.MangaSource
-import tsuki.model.MangaTag
+import tsuki.model.Media
+import tsuki.model.MediaSource
+import tsuki.model.MediaTag
 import org.draken.usanami.suggestions.data.SuggestionEntity
-import org.draken.usanami.suggestions.data.SuggestionWithManga
+import org.draken.usanami.suggestions.data.SuggestionWithMedia
 import javax.inject.Inject
 
 class SuggestionRepository @Inject constructor(
-	private val db: MangaDatabase,
+	private val db: MediaDatabase,
 ) {
 
-	fun observeAll(): Flow<List<Manga>> {
+	fun observeAll(): Flow<List<Media>> {
 		return db.getSuggestionDao().observeAll().mapItems {
-			it.toManga()
+			it.toMedia()
 		}
 	}
 
-	fun observeAll(limit: Int, filterOptions: Set<ListFilterOption>): Flow<List<Manga>> {
+	fun observeAll(limit: Int, filterOptions: Set<ListFilterOption>): Flow<List<Media>> {
 		return db.getSuggestionDao().observeAll(limit, filterOptions).mapItems {
-			it.toManga()
+			it.toMedia()
 		}
 	}
 
-	suspend fun getRandomList(limit: Int): List<Manga> {
+	suspend fun getRandomList(limit: Int): List<Media> {
 		return db.getSuggestionDao().getRandom(limit).map {
-			it.toManga()
+			it.toMedia()
 		}
 	}
 
@@ -47,26 +47,26 @@ class SuggestionRepository @Inject constructor(
 		return db.getSuggestionDao().count() == 0
 	}
 
-	suspend fun getTopTags(limit: Int): List<MangaTag> {
+	suspend fun getTopTags(limit: Int): List<MediaTag> {
 		return db.getSuggestionDao().getTopTags(limit)
-			.toMangaTagsList()
+			.toMediaTagsList()
 	}
 
-	suspend fun getTopSources(limit: Int): List<MangaSource> {
+	suspend fun getTopSources(limit: Int): List<MediaSource> {
 		return db.getSuggestionDao().getTopSources(limit)
-			.toMangaSources()
+			.toMediaSources()
 	}
 
-	suspend fun replace(suggestions: Iterable<MangaSuggestion>) {
+	suspend fun replace(suggestions: Iterable<MediaSuggestion>) {
 		db.withTransaction {
 			db.getSuggestionDao().deleteAll()
 			suggestions.forEach { (manga, relevance) ->
 				val tags = manga.tags.toEntities()
 				db.getTagsDao().upsert(tags)
-				db.getMangaDao().upsert(manga.toEntity(), tags)
+				db.getMediaDao().upsert(manga.toEntity(), tags)
 				db.getSuggestionDao().upsert(
 					SuggestionEntity(
-						mangaId = manga.id,
+						mediaId = manga.id,
 						relevance = relevance,
 						createdAt = System.currentTimeMillis(),
 					),
@@ -75,5 +75,5 @@ class SuggestionRepository @Inject constructor(
 		}
 	}
 
-	private fun SuggestionWithManga.toManga() = manga.toManga(emptySet(), null)
+	private fun SuggestionWithMedia.toMedia() = manga.toMedia(emptySet(), null)
 }

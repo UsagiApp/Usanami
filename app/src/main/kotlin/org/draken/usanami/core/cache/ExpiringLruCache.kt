@@ -1,7 +1,7 @@
 package org.draken.usanami.core.cache
 
 import org.draken.usanami.core.util.SynchronizedSieveCache
-import tsuki.model.MangaSource
+import tsuki.model.MediaSource
 import java.util.concurrent.TimeUnit
 import org.draken.usanami.core.cache.MemoryContentCache.Key as CacheKey
 
@@ -38,7 +38,7 @@ class ExpiringLruCache<T>(
 		cache.remove(key)
 	}
 
-	fun removeAll(source: MangaSource) {
+	fun removeAll(source: MediaSource) {
 		cache.removeIf { key, _ -> key.source == source }
 	}
 }

@@ -1,7 +1,7 @@
 package org.draken.usanami.settings.userdata.storage
 
 data class StorageUsage(
-	val savedManga: Item,
+	val savedMedia: Item,
 	val pagesCache: Item,
 	val otherCache: Item,
 	val available: Item,

@@ -46,7 +46,7 @@ class ReadingProgressView @JvmOverloads constructor(
 					PERCENT_READ -> percentPattern.format(ReadingProgress.percentToString(value.percent))
 					PERCENT_LEFT -> "-" + percentPattern.format(ReadingProgress.percentToString(value.percentLeft))
 
-					CHAPTERS_READ -> value.chapters.toString()
+					CHAPTERS_READ -> value.episodes.toString()
 					CHAPTERS_LEFT -> "-" + value.chaptersLeft.toString()
 				}
 			}
@@ -60,7 +60,7 @@ class ReadingProgressView @JvmOverloads constructor(
 		if (isInEditMode) {
 			progress = ReadingProgress(
 				percent = 0.27f,
-				totalChapters = 20,
+				totalEpisodes = 20,
 				mode = PERCENT_READ,
 			)
 		}

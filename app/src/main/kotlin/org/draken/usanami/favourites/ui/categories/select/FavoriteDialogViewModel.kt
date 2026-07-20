@@ -15,14 +15,14 @@ import kotlinx.coroutines.plus
 import org.draken.usanami.R
 import org.draken.usanami.core.model.FavouriteCategory
 import org.draken.usanami.core.model.ids
-import org.draken.usanami.core.model.parcelable.ParcelableManga
+import org.draken.usanami.core.model.parcelable.ParcelableMedia
 import org.draken.usanami.core.nav.AppRouter
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.prefs.observeAsFlow
 import org.draken.usanami.core.ui.BaseViewModel
 import org.draken.usanami.core.util.ext.require
 import org.draken.usanami.favourites.domain.FavouritesRepository
-import org.draken.usanami.favourites.ui.categories.select.model.MangaCategoryItem
+import org.draken.usanami.favourites.ui.categories.select.model.MediaCategoryItem
 import org.draken.usanami.list.ui.model.EmptyState
 import org.draken.usanami.list.ui.model.ListModel
 import org.draken.usanami.list.ui.model.LoadingState
@@ -35,7 +35,7 @@ class FavoriteDialogViewModel @Inject constructor(
 	settings: AppSettings,
 ) : BaseViewModel() {
 
-	val manga = savedStateHandle.require<List<ParcelableManga>>(AppRouter.KEY_MANGA_LIST).map {
+	val manga = savedStateHandle.require<List<ParcelableMedia>>(AppRouter.KEY_MANGA_LIST).map {
 		it.manga
 	}
 
@@ -78,7 +78,7 @@ class FavoriteDialogViewModel @Inject constructor(
 			ids.forEach { id -> cats[id]?.add(m.id) }
 		}
 		return categories.map { cat ->
-			MangaCategoryItem(
+			MediaCategoryItem(
 				category = cat,
 				checkedState = when (cats[cat.id]?.size ?: 0) {
 					0 -> MaterialCheckBox.STATE_UNCHECKED

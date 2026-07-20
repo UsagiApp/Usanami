@@ -50,7 +50,7 @@ fun trackDebugAD(
 				}
 			}
 		}
-		binding.textViewTitle.drawableStart = if (item.newChapters > 0) {
+		binding.textViewTitle.drawableStart = if (item.newEpisodes > 0) {
 			indicatorNew
 		} else {
 			null

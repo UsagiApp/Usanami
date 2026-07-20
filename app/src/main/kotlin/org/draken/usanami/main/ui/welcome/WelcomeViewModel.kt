@@ -2,12 +2,12 @@ package org.draken.usanami.main.ui.welcome
 
 import dagger.hilt.android.lifecycle.HiltViewModel
 import org.draken.usanami.core.ui.BaseViewModel
-import org.draken.usanami.explore.data.MangaSourcesRepository
+import org.draken.usanami.explore.data.MediaSourcesRepository
 import javax.inject.Inject
 
 @HiltViewModel
 class WelcomeViewModel @Inject constructor(
-	private val repository: MangaSourcesRepository,
+	private val repository: MediaSourcesRepository,
 ) : BaseViewModel() {
 
 	init {

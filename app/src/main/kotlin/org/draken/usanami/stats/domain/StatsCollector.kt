@@ -6,7 +6,7 @@ import dagger.hilt.android.ViewModelLifecycle
 import dagger.hilt.android.scopes.ViewModelScoped
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import org.draken.usanami.core.db.MangaDatabase
+import org.draken.usanami.core.db.MediaDatabase
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.util.RetainedLifecycleCoroutineScope
 import org.draken.usanami.core.util.ext.printStackTraceDebug
@@ -17,7 +17,7 @@ import javax.inject.Inject
 
 @ViewModelScoped
 class StatsCollector @Inject constructor(
-	private val db: MangaDatabase,
+	private val db: MediaDatabase,
 	private val settings: AppSettings,
 	lifecycle: ViewModelLifecycle,
 ) {
@@ -26,17 +26,17 @@ class StatsCollector @Inject constructor(
 	private val stats = LongSparseArray<Entry>(1)
 
 	@Synchronized
-	fun onStateChanged(mangaId: Long, state: ReaderState) {
+	fun onStateChanged(mediaId: Long, state: ReaderState) {
 		if (!settings.isStatsEnabled) {
 			return
 		}
 		val now = System.currentTimeMillis()
-		val entry = stats[mangaId]
+		val entry = stats[mediaId]
 		if (entry == null) {
-			stats[mangaId] = Entry(
+			stats[mediaId] = Entry(
 				state = state,
 				stats = StatsEntity(
-					mangaId = mangaId,
+					mediaId = mediaId,
 					startedAt = now,
 					duration = 0,
 					pages = 0,
@@ -44,22 +44,22 @@ class StatsCollector @Inject constructor(
 			)
 			return
 		}
-		val pagesDelta = if (entry.state.page != state.page || entry.state.chapterId != state.chapterId) 1 else 0
+		val pagesDelta = if (entry.state.page != state.page || entry.state.episodeId != state.episodeId) 1 else 0
 		val newEntry = entry.copy(
 			stats = StatsEntity(
-				mangaId = mangaId,
+				mediaId = mediaId,
 				startedAt = entry.stats.startedAt,
 				duration = now - entry.stats.startedAt,
 				pages = entry.stats.pages + pagesDelta,
 			),
 		)
-		stats[mangaId] = newEntry
+		stats[mediaId] = newEntry
 		commit(newEntry.stats)
 	}
 
 	@Synchronized
-	fun onPause(mangaId: Long) {
-		stats.remove(mangaId)
+	fun onPause(mediaId: Long) {
+		stats.remove(mediaId)
 	}
 
 	private fun commit(entity: StatsEntity) {

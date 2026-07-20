@@ -2,18 +2,18 @@ package org.draken.usanami.explore.ui.adapter
 
 import org.draken.usanami.core.ui.BaseListAdapter
 import org.draken.usanami.core.ui.list.OnListItemClickListener
-import org.draken.usanami.explore.ui.model.MangaSourceItem
+import org.draken.usanami.explore.ui.model.MediaSourceItem
 import org.draken.usanami.list.ui.adapter.ListItemType
 import org.draken.usanami.list.ui.adapter.emptyHintAD
 import org.draken.usanami.list.ui.adapter.listHeaderAD
 import org.draken.usanami.list.ui.adapter.loadingStateAD
 import org.draken.usanami.list.ui.model.ListModel
-import tsuki.model.Manga
+import tsuki.model.Media
 
 class ExploreAdapter(
 	listener: ExploreListEventListener,
-	clickListener: OnListItemClickListener<MangaSourceItem>,
-	mangaClickListener: OnListItemClickListener<Manga>,
+	clickListener: OnListItemClickListener<MediaSourceItem>,
+	mangaClickListener: OnListItemClickListener<Media>,
 ) : BaseListAdapter<ListModel>() {
 
 	init {

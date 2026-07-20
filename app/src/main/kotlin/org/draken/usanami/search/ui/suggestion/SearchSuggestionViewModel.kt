@@ -21,12 +21,12 @@ import org.draken.usanami.core.prefs.observeAsStateFlow
 import org.draken.usanami.core.ui.BaseViewModel
 import org.draken.usanami.core.ui.widgets.ChipsView
 import org.draken.usanami.core.util.ext.printStackTraceDebug
-import org.draken.usanami.explore.data.MangaSourcesRepository
-import tsuki.model.MangaSource
-import tsuki.model.MangaTag
+import org.draken.usanami.explore.data.MediaSourcesRepository
+import tsuki.model.MediaSource
+import tsuki.model.MediaTag
 import tsuki.util.mapToSet
 import tsuki.util.runCatchingCancellable
-import org.draken.usanami.search.domain.MangaSearchRepository
+import org.draken.usanami.search.domain.MediaSearchRepository
 import org.draken.usanami.search.ui.suggestion.model.SearchSuggestionItem
 import javax.inject.Inject
 
@@ -41,9 +41,9 @@ private const val MAX_SOURCES_TIPS_ITEMS = 2
 
 @HiltViewModel
 class SearchSuggestionViewModel @Inject constructor(
-	private val repository: MangaSearchRepository,
+	private val repository: MediaSearchRepository,
 	private val settings: AppSettings,
-	private val sourcesRepository: MangaSourcesRepository,
+	private val sourcesRepository: MediaSourcesRepository,
 ) : BaseViewModel() {
 
 	private val query = MutableStateFlow("")
@@ -87,7 +87,7 @@ class SearchSuggestionViewModel @Inject constructor(
 		}
 	}
 
-	fun onSourceToggle(source: MangaSource, isEnabled: Boolean) {
+	fun onSourceToggle(source: MediaSource, isEnabled: Boolean) {
 		launchJob(Dispatchers.Default) {
 			sourcesRepository.setSourcesEnabled(setOf(source), isEnabled)
 		}
@@ -112,7 +112,7 @@ class SearchSuggestionViewModel @Inject constructor(
 				null
 			},
 			if (SearchSuggestionType.MANGA in types) {
-				async { getManga(searchQuery) }
+				async { getMedia(searchQuery) }
 			} else {
 				null
 			},
@@ -182,12 +182,12 @@ class SearchSuggestionViewModel @Inject constructor(
 		listOf(SearchSuggestionItem.Text(0, e))
 	}
 
-	private suspend fun getManga(searchQuery: String): List<SearchSuggestionItem> = runCatchingCancellable {
-		val manga = repository.getMangaSuggestion(searchQuery, MAX_MANGA_ITEMS, null)
+	private suspend fun getMedia(searchQuery: String): List<SearchSuggestionItem> = runCatchingCancellable {
+		val manga = repository.getMediaSuggestion(searchQuery, MAX_MANGA_ITEMS, null)
 		if (manga.isEmpty()) {
 			emptyList()
 		} else {
-			listOf(SearchSuggestionItem.MangaList(manga))
+			listOf(SearchSuggestionItem.MediaList(manga))
 		}
 	}.getOrElse { e ->
 		e.printStackTraceDebug()
@@ -215,7 +215,7 @@ class SearchSuggestionViewModel @Inject constructor(
 		emptyList()
 	}
 
-	private fun mapTags(tags: List<MangaTag>): List<ChipsView.ChipModel> = tags.map { tag ->
+	private fun mapTags(tags: List<MediaTag>): List<ChipsView.ChipModel> = tags.map { tag ->
 		ChipsView.ChipModel(
 			title = tag.title,
 			data = tag,

@@ -7,47 +7,47 @@ import androidx.room.Transaction
 import androidx.room.Upsert
 import androidx.sqlite.db.SupportSQLiteQuery
 import kotlinx.coroutines.flow.Flow
-import org.draken.usanami.core.db.MangaQueryBuilder
+import org.draken.usanami.core.db.MediaQueryBuilder
 import org.draken.usanami.list.domain.ListFilterOption
 
 @Dao
-abstract class TracksDao : MangaQueryBuilder.ConditionCallback {
+abstract class TracksDao : MediaQueryBuilder.ConditionCallback {
 
 	@Transaction
 	@Query("SELECT * FROM tracks ORDER BY last_check_time ASC LIMIT :limit OFFSET :offset")
-	abstract suspend fun findAll(offset: Int, limit: Int): List<TrackWithManga>
+	abstract suspend fun findAll(offset: Int, limit: Int): List<TrackWithMedia>
 
 	@Transaction
 	@Query("SELECT * FROM tracks ORDER BY last_check_time DESC")
-	abstract fun observeAll(): Flow<List<TrackWithManga>>
+	abstract fun observeAll(): Flow<List<TrackWithMedia>>
 
 	@Query("SELECT manga_id FROM tracks")
 	abstract suspend fun findAllIds(): LongArray
 
-	@Query("SELECT * FROM tracks WHERE manga_id = :mangaId")
-	abstract suspend fun find(mangaId: Long): TrackEntity?
+	@Query("SELECT * FROM tracks WHERE manga_id = :mediaId")
+	abstract suspend fun find(mediaId: Long): TrackEntity?
 
-	@Query("SELECT IFNULL(chapters_new,0) FROM tracks WHERE manga_id = :mangaId")
-	abstract suspend fun findNewChapters(mangaId: Long): Int
+	@Query("SELECT IFNULL(chapters_new,0) FROM tracks WHERE manga_id = :mediaId")
+	abstract suspend fun findNewEpisodes(mediaId: Long): Int
 
 	@Query("SELECT COUNT(*) FROM tracks")
 	abstract suspend fun getTracksCount(): Int
 
 	@Query("SELECT COUNT(*) FROM tracks WHERE chapters_new > 0")
-	abstract fun observeUpdateMangaCount(): Flow<Int>
+	abstract fun observeUpdateMediaCount(): Flow<Int>
 
-	@Query("SELECT IFNULL(chapters_new, 0) FROM tracks WHERE manga_id = :mangaId")
-	abstract fun observeNewChapters(mangaId: Long): Flow<Int>
+	@Query("SELECT IFNULL(chapters_new, 0) FROM tracks WHERE manga_id = :mediaId")
+	abstract fun observeNewEpisodes(mediaId: Long): Flow<Int>
 
 	@Transaction
 	@Query("SELECT * FROM tracks WHERE chapters_new > 0 ORDER BY last_chapter_date DESC")
-	abstract fun observeUpdatedManga(): Flow<List<MangaWithTrack>>
+	abstract fun observeUpdatedMedia(): Flow<List<MediaWithTrack>>
 
-	fun observeUpdatedManga(
+	fun observeUpdatedMedia(
 		limit: Int,
 		filterOptions: Set<ListFilterOption>,
-	): Flow<List<MangaWithTrack>> = observeMangaImpl(
-		MangaQueryBuilder("tracks", this)
+	): Flow<List<MediaWithTrack>> = observeMediaImpl(
+		MediaQueryBuilder("tracks", this)
 			.where("chapters_new > 0")
 			.filters(filterOptions)
 			.limit(limit)
@@ -61,11 +61,11 @@ abstract class TracksDao : MangaQueryBuilder.ConditionCallback {
 	@Query("UPDATE tracks SET chapters_new = 0")
 	abstract suspend fun clearCounters()
 
-	@Query("UPDATE tracks SET chapters_new = 0 WHERE manga_id = :mangaId")
-	abstract suspend fun clearCounter(mangaId: Long)
+	@Query("UPDATE tracks SET chapters_new = 0 WHERE manga_id = :mediaId")
+	abstract suspend fun clearCounter(mediaId: Long)
 
-	@Query("DELETE FROM tracks WHERE manga_id = :mangaId")
-	abstract suspend fun delete(mangaId: Long)
+	@Query("DELETE FROM tracks WHERE manga_id = :mediaId")
+	abstract suspend fun delete(mediaId: Long)
 
 	@Query("DELETE FROM tracks WHERE manga_id NOT IN (SELECT manga_id FROM history WHERE history.deleted_at = 0 UNION SELECT manga_id FROM favourites WHERE favourites.deleted_at = 0 AND category_id IN (SELECT category_id FROM favourite_categories WHERE favourite_categories.deleted_at = 0 AND track = 1))")
 	abstract suspend fun gc()
@@ -75,7 +75,7 @@ abstract class TracksDao : MangaQueryBuilder.ConditionCallback {
 
 	@Transaction
 	@RawQuery(observedEntities = [TrackEntity::class])
-	protected abstract fun observeMangaImpl(query: SupportSQLiteQuery): Flow<List<MangaWithTrack>>
+	protected abstract fun observeMediaImpl(query: SupportSQLiteQuery): Flow<List<MediaWithTrack>>
 
 	override fun getCondition(option: ListFilterOption): String? = when (option) {
 		ListFilterOption.Macro.FAVORITE -> "EXISTS(SELECT * FROM favourites WHERE favourites.manga_id = tracks.manga_id)"

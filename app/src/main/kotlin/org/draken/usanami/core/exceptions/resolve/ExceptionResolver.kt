@@ -17,7 +17,7 @@ import org.draken.usanami.R
 import org.draken.usanami.browser.BrowserActivity
 import org.draken.usanami.browser.cloudflare.CloudFlareActivity
 import org.draken.usanami.core.exceptions.CloudFlareProtectedException
-import org.draken.usanami.core.exceptions.EmptyMangaException
+import org.draken.usanami.core.exceptions.EmptyMediaException
 import org.draken.usanami.core.exceptions.InteractiveActionRequiredException
 import org.draken.usanami.core.exceptions.ProxyConfigException
 import org.draken.usanami.core.exceptions.UnsupportedSourceException
@@ -27,11 +27,11 @@ import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.ui.dialog.buildAlertDialog
 import org.draken.usanami.core.util.ext.isHttpUrl
 import org.draken.usanami.core.util.ext.restartApplication
-import org.draken.usanami.details.ui.pager.EmptyMangaReason
+import org.draken.usanami.details.ui.pager.EmptyMediaReason
 import tsuki.exception.AuthRequiredException
 import tsuki.exception.NotFoundException
-import tsuki.model.Manga
-import tsuki.model.MangaSource
+import tsuki.model.Media
+import tsuki.model.MediaSource
 import org.draken.usanami.scrobbling.common.domain.ScrobblerAuthRequiredException
 import org.draken.usanami.scrobbling.common.ui.ScrobblerAuthHelper
 import org.draken.usanami.settings.sources.auth.SourceAuthActivity
@@ -93,11 +93,11 @@ class ExceptionResolver private constructor(
                 false
             }
 
-            is EmptyMangaException -> {
+            is EmptyMediaException -> {
                 when (e.reason) {
-                    EmptyMangaReason.NO_CHAPTERS -> openAlternatives(e.manga)
-                    EmptyMangaReason.LOADING_ERROR -> Unit
-                    EmptyMangaReason.RESTRICTED -> host.router.openBrowser(e.manga)
+                    EmptyMediaReason.NO_CHAPTERS -> openAlternatives(e.manga)
+                    EmptyMediaReason.LOADING_ERROR -> Unit
+                    EmptyMediaReason.RESTRICTED -> host.router.openBrowser(e.manga)
                     else -> Unit
                 }
                 false
@@ -136,7 +136,7 @@ class ExceptionResolver private constructor(
 		cloudflareContract.launch(e)
 	}
 
-    private suspend fun resolveAuthException(source: MangaSource): Boolean = suspendCancellableCoroutine { cont ->
+    private suspend fun resolveAuthException(source: MediaSource): Boolean = suspendCancellableCoroutine { cont ->
 		continuations[SourceAuthActivity.TAG] = cont
 		sourceAuthContract.launch(source)
 	}
@@ -145,7 +145,7 @@ class ExceptionResolver private constructor(
         host.router.openBrowser(url, null, null)
     }
 
-    private fun openAlternatives(manga: Manga) {
+    private fun openAlternatives(manga: Media) {
         host.router.openAlternatives(manga)
     }
 
@@ -250,9 +250,9 @@ class ExceptionResolver private constructor(
 
             is InteractiveActionRequiredException -> R.string._continue
 
-            is EmptyMangaException -> when (e.reason) {
-                EmptyMangaReason.RESTRICTED -> if (e.manga.publicUrl.isHttpUrl()) R.string.open_in_browser else 0
-                EmptyMangaReason.NO_CHAPTERS -> R.string.alternatives
+            is EmptyMediaException -> when (e.reason) {
+                EmptyMediaReason.RESTRICTED -> if (e.manga.publicUrl.isHttpUrl()) R.string.open_in_browser else 0
+                EmptyMediaReason.NO_CHAPTERS -> R.string.alternatives
                 else -> 0
             }
 

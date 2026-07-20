@@ -7,14 +7,14 @@ import org.draken.usanami.core.util.ext.getEnumValue
 import org.draken.usanami.core.util.ext.putEnumValue
 import org.draken.usanami.core.util.ext.sanitizeHeaderValue
 import tsuki.config.ConfigKey
-import tsuki.config.MangaSourceConfig
-import tsuki.model.MangaSource
+import tsuki.config.MediaSourceConfig
+import tsuki.model.MediaSource
 import tsuki.model.SortOrder
 import tsuki.util.ifNullOrEmpty
 import tsuki.util.nullIfEmpty
 import org.draken.usanami.settings.utils.validation.DomainValidator
 
-class SourceSettings(context: Context, source: MangaSource) : MangaSourceConfig {
+class SourceSettings(context: Context, source: MediaSource) : MediaSourceConfig {
 
     private val prefs = context.getSharedPreferences(
         prefsName(source),
@@ -75,7 +75,7 @@ class SourceSettings(context: Context, source: MangaSource) : MangaSourceConfig 
 		const val KEY_SORT_ORDER = "sort_order"
 		private val SOURCE_REGEX = "[^a-zA-Z0-9]".toRegex()
 
-		fun prefsName(source: MangaSource): String {
+		fun prefsName(source: MediaSource): String {
 			return source.name.substringAfter(':').replace(SOURCE_REGEX, "_") + "_settings"
 		}
 	}

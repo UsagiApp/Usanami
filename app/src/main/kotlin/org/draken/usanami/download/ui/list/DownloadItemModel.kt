@@ -9,10 +9,10 @@ import androidx.core.text.color
 import androidx.work.WorkInfo
 import kotlinx.coroutines.flow.StateFlow
 import org.draken.usanami.core.util.ext.getThemeColor
-import org.draken.usanami.download.ui.list.chapters.DownloadChapter
+import org.draken.usanami.download.ui.list.episodes.DownloadEpisode
 import org.draken.usanami.list.ui.ListModelDiffCallback
 import org.draken.usanami.list.ui.model.ListModel
-import tsuki.model.Manga
+import tsuki.model.Media
 import java.time.Instant
 import java.util.UUID
 import androidx.appcompat.R as appcompatR
@@ -22,7 +22,7 @@ data class DownloadItemModel(
 	val workState: WorkInfo.State,
 	val isIndeterminate: Boolean,
 	val isPaused: Boolean,
-	val manga: Manga?,
+	val manga: Media?,
 	val error: String?,
 	val max: Int,
 	val progress: Int,
@@ -31,7 +31,7 @@ data class DownloadItemModel(
 	val timestamp: Instant,
 	val chaptersDownloaded: Int,
 	val isExpanded: Boolean,
-	val chapters: StateFlow<List<DownloadChapter>?>,
+	val episodes: StateFlow<List<DownloadEpisode>?>,
 ) : ListModel, Comparable<DownloadItemModel> {
 
 	val percent: Float

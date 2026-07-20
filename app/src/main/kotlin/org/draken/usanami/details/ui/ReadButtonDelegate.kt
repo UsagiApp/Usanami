@@ -53,7 +53,7 @@ class ReadButtonDelegate(
 			R.id.action_forget -> viewModel.removeFromHistory()
 			R.id.action_download -> {
 				router.showDownloadDialog(
-					manga = setOf(viewModel.getMangaOrNull() ?: return false),
+					manga = setOf(viewModel.getMediaOrNull() ?: return false),
 					snackbarHost = splitButton,
 				)
 			}
@@ -102,12 +102,12 @@ class ReadButtonDelegate(
 		val history = viewModel.historyInfo.value
 		menu.findItem(R.id.action_incognito)?.isVisible = !history.isIncognitoMode
 		menu.findItem(R.id.action_forget)?.isVisible = history.history != null
-		menu.findItem(R.id.action_download)?.isVisible = viewModel.getMangaOrNull()?.isLocal == false
+		menu.findItem(R.id.action_download)?.isVisible = viewModel.getMediaOrNull()?.isLocal == false
 	}
 
 	private fun openReader(isIncognitoMode: Boolean) {
-		val manga = viewModel.getMangaOrNull() ?: return
-		if (viewModel.historyInfo.value.isChapterMissing) {
+		val manga = viewModel.getMediaOrNull() ?: return
+		if (viewModel.historyInfo.value.isEpisodeMissing) {
 			Snackbar.make(buttonRead, R.string.episode_is_missing, Snackbar.LENGTH_SHORT)
 				.show() // TODO
 		} else {
@@ -125,16 +125,16 @@ class ReadButtonDelegate(
 	}
 
 	private fun onHistoryChanged(isLoading: Boolean, info: HistoryInfo) {
-		val isChaptersLoading = isLoading && (info.totalChapters <= 0 || info.isChapterMissing)
+		val isEpisodesLoading = isLoading && (info.totalEpisodes <= 0 || info.isEpisodeMissing)
 		buttonRead.setText(
 			when {
-				isChaptersLoading -> R.string.loading_
+				isEpisodesLoading -> R.string.loading_
 				info.isIncognitoMode -> R.string.incognito
 				info.canContinue -> R.string._continue
 				else -> R.string.read
 			},
 		)
-		splitButton.isEnabled = !isChaptersLoading && info.isValid
+		splitButton.isEnabled = !isEpisodesLoading && info.isValid
 	}
 
 	private fun Menu.populateBranchList() {
