@@ -34,6 +34,9 @@ import org.draken.usanami.core.util.ext.isEmpty
 import org.draken.usanami.download.domain.DownloadState
 import org.draken.usanami.download.ui.list.chapters.DownloadChapter
 import org.draken.usanami.download.ui.worker.DownloadWorker
+import org.draken.usanami.download.video.VideoCacheManager
+import org.draken.usanami.download.video.VideoDownloadTask
+import org.draken.usanami.download.video.VideoDownloadWorker
 import org.draken.usanami.list.ui.model.EmptyState
 import org.draken.usanami.list.ui.model.ListHeader
 import org.draken.usanami.list.ui.model.ListModel
@@ -55,6 +58,8 @@ class DownloadsViewModel @Inject constructor(
 	private val mangaRepositoryFactory: MangaRepository.Factory,
 	@LocalStorageChanges private val localStorageChanges: MutableSharedFlow<LocalManga?>,
 	private val localMangaRepository: LocalMangaRepository,
+	private val videoScheduler: VideoDownloadWorker.Scheduler,
+	private val videoCacheManager: VideoCacheManager,
 ) : BaseViewModel() {
 
 	private val mangaCache = LongSparseArray<Manga>()

@@ -2,24 +2,34 @@ package org.draken.usanami.player.ui
 
 import android.app.PictureInPictureParams
 import android.content.Context
+import android.net.Uri
 import android.util.Rational
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
+import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import org.draken.usanami.download.video.VideoCacheManager
+import org.draken.usanami.download.video.VideoDownloadTask
+import org.draken.usanami.download.video.VideoDownloadWorker
 import org.draken.usanami.player.playlist.PlaylistItem
 import javax.inject.Inject
 
 @HiltViewModel
 class PlayerViewModel @Inject constructor(
 	savedStateHandle: SavedStateHandle,
+	private val cacheManager: VideoCacheManager,
+	private val videoScheduler: VideoDownloadWorker.Scheduler,
 ) : ViewModel() {
 
 	private val _mediaItem = MutableStateFlow<MediaItem?>(null)
@@ -94,26 +104,149 @@ class PlayerViewModel @Inject constructor(
 
 	private var playerRef: Player? = null
 
+	// -- Episode tracking (for downloads)
+	private var _currentEpisodeId: Long = 0L
+	private var _currentVideoUrl: String = ""
+	private var _currentMediaId: Long = 0L
+
+	// -- Download state
+	sealed class DownloadState {
+		data object Idle : DownloadState()
+		data object Downloading : DownloadState()
+		data class Progress(val bytes: Long, val total: Long) : DownloadState()
+		data object Complete : DownloadState()
+		data class Error(val message: String) : DownloadState()
+	}
+
+	private val _downloadState = MutableStateFlow<DownloadState>(DownloadState.Idle)
+	val downloadState: StateFlow<DownloadState> = _downloadState.asStateFlow()
+
 	init {
 		val videoUrl: String? = savedStateHandle["video_url"]
 		val videoTitle: String? = savedStateHandle["video_title"]
+		val episodeId: Long = savedStateHandle["episode_id"] ?: 0L
+		val mediaId: Long = savedStateHandle["media_id"] ?: 0L
 		_title.value = videoTitle ?: ""
+		_currentEpisodeId = episodeId
+		_currentMediaId = mediaId
 
 		if (videoUrl != null) {
+			_currentVideoUrl = videoUrl
+			// Check local cache first
+			val uri = if (episodeId > 0L) {
+				cacheManager.getDownloadUri(episodeId, videoUrl)
+			} else {
+				null
+			}
 			_mediaItem.value = MediaItem.Builder()
-				.setUri(videoUrl)
+				.setUri(uri ?: Uri.parse(videoUrl))
 				.setTitle(videoTitle ?: "")
 				.build()
+			// Update download state if already downloaded
+			if (uri != null) {
+				_downloadState.value = DownloadState.Complete
+			} else {
+				checkIfDownloading(episodeId)
+			}
 		}
 	}
 
 	fun createPlayer(context: Context): Player {
-		val player = ExoPlayer.Builder(context).build().apply {
-			repeatMode = Player.REPEAT_MODE_OFF
-			playWhenReady = true
-		}
+		val cacheFactory = cacheManager.createCacheDataSourceFactory()
+		val mediaSourceFactory = DefaultMediaSourceFactory(cacheFactory)
+		val player = ExoPlayer.Builder(context)
+			.setMediaSourceFactory(mediaSourceFactory)
+			.build()
+			.apply {
+				repeatMode = Player.REPEAT_MODE_OFF
+				playWhenReady = true
+			}
 		playerRef = player
 		return player
+	}
+
+	/**
+	 * Download the currently playing episode for offline playback.
+	 */
+	fun downloadCurrentEpisode() {
+		val url = _currentVideoUrl
+		val episodeId = _currentEpisodeId
+		if (url.isBlank() || episodeId <= 0L) return
+		if (_downloadState.value is DownloadState.Downloading) return
+		if (cacheManager.isDownloaded(episodeId, url)) {
+			_downloadState.value = DownloadState.Complete
+			return
+		}
+		_downloadState.value = DownloadState.Downloading
+		viewModelScope.launch {
+			val task = VideoDownloadTask(
+				mediaId = _currentMediaId,
+				episodeId = episodeId,
+				episodeTitle = _title.value,
+				videoUrl = url,
+				sourceId = 0L,
+			)
+			videoScheduler.schedule(task)
+		}
+		// Note: actual progress updates come from WorkManager observation
+		// The download state transitions to Complete when the worker finishes
+		viewModelScope.launch {
+			videoScheduler.observeWorks().collect { works ->
+				val ourWork = works.firstOrNull { info ->
+					val task = videoScheduler.getTask(info.id) ?: return@firstOrNull false
+					task.episodeId == episodeId
+				}
+				when {
+					ourWork == null || ourWork.state.isFinished -> {
+						if (cacheManager.isDownloaded(episodeId, url)) {
+							_downloadState.value = DownloadState.Complete
+						} else if (_downloadState.value is DownloadState.Downloading) {
+							_downloadState.value = DownloadState.Idle
+						}
+					}
+					ourWork.progress.keyValueMap.isNotEmpty() -> {
+						val bytes = ourWork.progress.getLong("bytes_dl", 0L)
+						val total = ourWork.progress.getLong("bytes_total", 0L)
+						if (total > 0L) {
+							_downloadState.value = DownloadState.Progress(bytes, total)
+						}
+					}
+				}
+			}
+		}
+	}
+
+	/**
+	 * Delete the downloaded episode from local storage.
+	 */
+	fun deleteDownloadedEpisode() {
+		val episodeId = _currentEpisodeId
+		val url = _currentVideoUrl
+		if (episodeId > 0L && url.isNotBlank()) {
+			cacheManager.deleteDownload(episodeId, url)
+			_downloadState.value = DownloadState.Idle
+		}
+	}
+
+	/**
+	 * Check if the current episode is already in the download queue.
+	 */
+	private fun checkIfDownloading(episodeId: Long) {
+		if (episodeId <= 0L) return
+		viewModelScope.launch {
+			if (videoScheduler.isDownloading(episodeId)) {
+				_downloadState.value = DownloadState.Downloading
+			}
+		}
+	}
+
+	/**
+	 * Set episode metadata for download tracking.
+	 */
+	fun setEpisodeInfo(episodeId: Long, mediaId: Long, videoUrl: String) {
+		_currentEpisodeId = episodeId
+		_currentMediaId = mediaId
+		_currentVideoUrl = videoUrl
 	}
 
 	fun setPlaybackSpeed(speed: Float) {
