@@ -11,34 +11,34 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
 import org.draken.usanami.R
-import org.draken.usanami.core.db.MangaDatabase
+import org.draken.usanami.core.db.MediaDatabase
 import org.draken.usanami.core.db.TABLE_SOURCES
-import org.draken.usanami.core.model.MangaSourceInfo
+import org.draken.usanami.core.model.MediaSourceInfo
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.ui.BaseViewModel
 import org.draken.usanami.core.ui.util.ReversibleAction
 import org.draken.usanami.core.util.ext.MutableEventFlow
 import org.draken.usanami.core.util.ext.call
 import org.draken.usanami.core.util.ext.mapSortedByCount
-import org.draken.usanami.explore.data.MangaSourcesRepository
+import org.draken.usanami.explore.data.MediaSourcesRepository
 import org.draken.usanami.explore.data.SourcesSortOrder
 import org.draken.usanami.list.ui.model.ListModel
 import org.draken.usanami.list.ui.model.LoadingState
 import tsuki.model.ContentType
-import tsuki.model.MangaSource
+import tsuki.model.MediaSource
 import java.util.EnumSet
 import java.util.Locale
 import javax.inject.Inject
 
 @HiltViewModel
 class SourcesCatalogViewModel @Inject constructor(
-	private val repository: MangaSourcesRepository,
-	db: MangaDatabase,
+	private val repository: MediaSourcesRepository,
+	db: MediaDatabase,
 	settings: AppSettings,
 ) : BaseViewModel() {
 
 	val onActionDone = MutableEventFlow<ReversibleAction>()
-	val locales: Set<String?> = repository.allMangaSources.mapTo(HashSet<String?>()) { it.locale }.also {
+	val locales: Set<String?> = repository.allMediaSources.mapTo(HashSet<String?>()) { it.locale }.also {
 		it.add(null)
 	}
 
@@ -55,9 +55,9 @@ class SourcesCatalogViewModel @Inject constructor(
 	val hasNewSources = repository.observeHasNewSources()
 		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Lazily, false)
 
-	val plugins = repository.allMangaSources
-		.mapNotNullTo(HashSet()) { (it as? org.draken.usanami.core.model.PluginMangaSource
-			?: (it as? MangaSourceInfo)?.mangaSource as? org.draken.usanami.core.model.PluginMangaSource)?.jarName }
+	val plugins = repository.allMediaSources
+		.mapNotNullTo(HashSet()) { (it as? org.draken.usanami.core.model.PluginMediaSource
+			?: (it as? MediaSourceInfo)?.mangaSource as? org.draken.usanami.core.model.PluginMediaSource)?.jarName }
 		.sorted()
 
 	val contentTypes = MutableStateFlow<List<ContentType>>(emptyList())
@@ -85,7 +85,7 @@ class SourcesCatalogViewModel @Inject constructor(
 		appliedFilter.value = appliedFilter.value.copy(locale = value)
 	}
 
-	fun addSource(source: MangaSource) {
+	fun addSource(source: MediaSource) {
 		launchJob(Dispatchers.Default) {
 			val rollback = repository.setSourcesEnabled(setOf(source), true)
 			onActionDone.call(ReversibleAction(R.string.source_enabled, rollback))
@@ -148,7 +148,7 @@ class SourcesCatalogViewModel @Inject constructor(
 
 	@WorkerThread
 	private fun getContentTypes(isNsfwDisabled: Boolean): List<ContentType> {
-		val result = repository.allMangaSources.mapSortedByCount { it.contentType }
+		val result = repository.allMediaSources.mapSortedByCount { it.contentType }
 		return if (isNsfwDisabled) {
 			result.filterNot { it == ContentType.HENTAI }
 		} else {

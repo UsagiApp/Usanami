@@ -6,21 +6,21 @@ import org.draken.usanami.stats.data.StatsEntity
 
 @Serializable
 class StatisticBackup(
-	@SerialName("manga_id") val mangaId: Long,
+	@SerialName("manga_id") val mediaId: Long,
 	@SerialName("started_at") val startedAt: Long,
 	@SerialName("duration") val duration: Long,
 	@SerialName("pages") val pages: Int,
 ) {
 
 	constructor(entity: StatsEntity) : this(
-		mangaId = entity.mangaId,
+		mediaId = entity.mediaId,
 		startedAt = entity.startedAt,
 		duration = entity.duration,
 		pages = entity.pages,
 	)
 
 	fun toEntity() = StatsEntity(
-		mangaId = mangaId,
+		mediaId = mediaId,
 		startedAt = startedAt,
 		duration = duration,
 		pages = pages,

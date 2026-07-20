@@ -17,20 +17,20 @@ import org.draken.usanami.browser.BrowserCallback
 import org.draken.usanami.browser.BrowserClient
 import org.draken.usanami.core.model.getTitle
 import org.draken.usanami.core.nav.AppRouter
-import org.draken.usanami.core.parser.MangaParserRepository
+import org.draken.usanami.core.parser.MediaParserRepository
 import org.draken.usanami.core.util.ext.getDisplayMessage
-import tsuki.MangaParserAuthProvider
-import tsuki.model.MangaSource
+import tsuki.MediaParserAuthProvider
+import tsuki.model.MediaSource
 import tsuki.util.runCatchingCancellable
 
 @AndroidEntryPoint
 class SourceAuthActivity : BaseBrowserActivity(), BrowserCallback {
 
-	private lateinit var authProvider: MangaParserAuthProvider
+	private lateinit var authProvider: MediaParserAuthProvider
 
 	private var authCheckJob: Job? = null
 
-	override fun onCreate2(savedInstanceState: Bundle?, source: MangaSource, repository: MangaParserRepository?) {
+	override fun onCreate2(savedInstanceState: Bundle?, source: MediaSource, repository: MediaParserRepository?) {
 		if (repository == null) {
 			finishAfterTransition()
 			return
@@ -93,9 +93,9 @@ class SourceAuthActivity : BaseBrowserActivity(), BrowserCallback {
 		}
 	}
 
-	class Contract : ActivityResultContract<MangaSource, Boolean>() {
+	class Contract : ActivityResultContract<MediaSource, Boolean>() {
 
-		override fun createIntent(context: Context, input: MangaSource) = AppRouter.sourceAuthIntent(context, input)
+		override fun createIntent(context: Context, input: MediaSource) = AppRouter.sourceAuthIntent(context, input)
 
 		override fun parseResult(resultCode: Int, intent: Intent?) = resultCode == RESULT_OK
 	}

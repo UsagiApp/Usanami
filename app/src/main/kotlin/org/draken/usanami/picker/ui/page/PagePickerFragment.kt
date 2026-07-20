@@ -74,12 +74,12 @@ class PagePickerFragment :
 			}
 		}
 		viewModel.thumbnails.observe(viewLifecycleOwner, ::onThumbnailsChanged)
-		viewModel.isNoChapters.observe(viewLifecycleOwner, ::onNoChaptersChanged)
+		viewModel.isNoEpisodes.observe(viewLifecycleOwner, ::onNoEpisodesChanged)
 		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(binding.recyclerView, this))
 		viewModel.isLoading.observe(viewLifecycleOwner) { binding.progressBar.showOrHide(it) }
 		viewModel.isLoadingDown.observe(viewLifecycleOwner) { binding.progressBarBottom.showOrHide(it) }
 		viewModel.manga.observe(viewLifecycleOwner, Lifecycle.State.RESUMED) {
-			activity?.title = it?.toManga()?.title.ifNullOrEmpty { getString(R.string.pick_manga_page) }
+			activity?.title = it?.toMedia()?.title.ifNullOrEmpty { getString(R.string.pick_manga_page) }
 		}
 	}
 
@@ -104,7 +104,7 @@ class PagePickerFragment :
 	}
 
 	override fun onItemClick(item: PageThumbnail, view: View) {
-		val manga = viewModel.manga.value?.toManga() ?: return
+		val manga = viewModel.manga.value?.toMedia() ?: return
 		(activity as PageImagePickActivity).onPagePicked(manga, item.page)
 	}
 
@@ -126,10 +126,10 @@ class PagePickerFragment :
 		spanResolver?.setGridSize(scale, requireViewBinding().recyclerView)
 	}
 
-	private fun onNoChaptersChanged(isNoChapters: Boolean) {
+	private fun onNoEpisodesChanged(isNoEpisodes: Boolean) {
 		with(viewBinding ?: return) {
-			textViewHolder.isVisible = isNoChapters
-			recyclerView.isInvisible = isNoChapters
+			textViewHolder.isVisible = isNoEpisodes
+			recyclerView.isInvisible = isNoEpisodes
 		}
 	}
 
@@ -138,7 +138,7 @@ class PagePickerFragment :
 		override fun onScrolledToStart(recyclerView: RecyclerView) = Unit
 
 		override fun onScrolledToEnd(recyclerView: RecyclerView) {
-			viewModel.loadNextChapter()
+			viewModel.loadNextEpisode()
 		}
 	}
 

@@ -15,7 +15,7 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
 import org.draken.usanami.R
-import org.draken.usanami.core.model.LocalMangaSource
+import org.draken.usanami.core.model.LocalMediaSource
 import org.draken.usanami.core.nav.AppRouter
 import org.draken.usanami.core.nav.router
 import org.draken.usanami.core.os.AppShortcutManager
@@ -54,20 +54,20 @@ class DetailsMenuProvider(
 		if (activity is DetailsClassicActivity) {
 			itemSave?.isVisible = false
 		} else {
-			itemSave?.isVisible = manga?.source != null && manga.source != LocalMangaSource
+			itemSave?.isVisible = manga?.source != null && manga.source != LocalMediaSource
 		}
 
-		menu.findItem(R.id.action_delete)?.isVisible = manga?.source == LocalMangaSource
+		menu.findItem(R.id.action_delete)?.isVisible = manga?.source == LocalMediaSource
 		menu.findItem(R.id.action_browser)?.isVisible = manga?.publicUrl?.isHttpUrl() == true
-		menu.findItem(R.id.action_alternatives)?.isVisible = manga?.source != LocalMangaSource
+		menu.findItem(R.id.action_alternatives)?.isVisible = manga?.source != LocalMediaSource
 		menu.findItem(R.id.action_shortcut)?.isVisible = ShortcutManagerCompat.isRequestPinShortcutSupported(activity)
 		menu.findItem(R.id.action_scrobbling)?.isVisible = viewModel.isScrobblingAvailable
-		menu.findItem(R.id.action_online)?.isVisible = viewModel.remoteManga.value != null
+		menu.findItem(R.id.action_online)?.isVisible = viewModel.remoteMedia.value != null
 		menu.findItem(R.id.action_stats)?.isVisible = viewModel.isStatsAvailable.value
 	}
 
 	override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
-		val manga = viewModel.getMangaOrNull() ?: return false
+		val manga = viewModel.getMediaOrNull() ?: return false
 		when (menuItem.itemId) {
 			R.id.action_share -> {
 				router.showShareDialog(manga)
@@ -91,7 +91,7 @@ class DetailsMenuProvider(
 			}
 
 			R.id.action_online -> {
-				router.openDetails(viewModel.remoteManga.value ?: return false)
+				router.openDetails(viewModel.remoteMedia.value ?: return false)
 			}
 
 			R.id.action_related -> {

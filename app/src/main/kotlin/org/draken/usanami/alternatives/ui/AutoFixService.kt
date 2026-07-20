@@ -30,7 +30,7 @@ import org.draken.usanami.core.util.ext.powerManager
 import org.draken.usanami.core.util.ext.printStackTraceDebug
 import org.draken.usanami.core.util.ext.toBitmapOrNull
 import org.draken.usanami.core.util.ext.withPartialWakeLock
-import tsuki.model.Manga
+import tsuki.model.Media
 import tsuki.util.runCatchingCancellable
 import javax.inject.Inject
 import androidx.appcompat.R as appcompatR
@@ -54,10 +54,10 @@ class AutoFixService : CoroutineIntentService() {
 	override suspend fun IntentJobContext.processIntent(intent: Intent) {
 		val ids = requireNotNull(intent.getLongArrayExtra(DATA_IDS))
 		startForeground(this)
-		for (mangaId in ids) {
+		for (mediaId in ids) {
 			powerManager.withPartialWakeLock(TAG) {
 				val result = runCatchingCancellable {
-					autoFixUseCase.invoke(mangaId)
+					autoFixUseCase.invoke(mediaId)
 				}
 				if (checkNotificationPermission(CHANNEL_ID)) {
 					val notification = buildNotification(startId, result)
@@ -110,7 +110,7 @@ class AutoFixService : CoroutineIntentService() {
 		)
 	}
 
-	private suspend fun buildNotification(startId: Int, result: Result<Pair<Manga, Manga?>>): Notification {
+	private suspend fun buildNotification(startId: Int, result: Result<Pair<Media, Media?>>): Notification {
 		val notification = NotificationCompat.Builder(this, CHANNEL_ID)
 			.setPriority(NotificationCompat.PRIORITY_DEFAULT)
 			.setDefaults(0)

@@ -24,8 +24,8 @@ import org.draken.usanami.core.util.ext.checkNotificationPermission
 import org.draken.usanami.core.util.ext.getQuantityStringSafe
 import org.draken.usanami.core.util.ext.mangaSourceExtra
 import org.draken.usanami.core.util.ext.toBitmapOrNull
-import tsuki.model.Manga
-import tsuki.model.MangaChapter
+import tsuki.model.Media
+import tsuki.model.Episode
 import javax.inject.Inject
 
 class TrackerNotificationHelper @Inject constructor(
@@ -48,8 +48,8 @@ class TrackerNotificationHelper @Inject constructor(
 		}
 	}
 
-	suspend fun createNotification(manga: Manga, newChapters: List<MangaChapter>): NotificationInfo? {
-		if (newChapters.isEmpty() || !applicationContext.checkNotificationPermission(CHANNEL_ID)) {
+	suspend fun createNotification(manga: Media, newEpisodes: List<Episode>): NotificationInfo? {
+		if (newEpisodes.isEmpty() || !applicationContext.checkNotificationPermission(CHANNEL_ID)) {
 			return null
 		}
 		if (manga.isNsfw() && (settings.isTrackerNsfwDisabled || settings.isNsfwContentDisabled)) {
@@ -59,13 +59,13 @@ class TrackerNotificationHelper @Inject constructor(
 		val builder = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
 		val summary = applicationContext.resources.getQuantityStringSafe(
 			R.plurals.new_chapters,
-			newChapters.size,
-			newChapters.size,
+			newEpisodes.size,
+			newEpisodes.size,
 		)
 		with(builder) {
 			setContentText(summary)
 			setContentTitle(manga.title)
-			setNumber(newChapters.size)
+			setNumber(newEpisodes.size)
 			setLargeIcon(
 				coil.execute(
 					ImageRequest.Builder(applicationContext)
@@ -77,7 +77,7 @@ class TrackerNotificationHelper @Inject constructor(
 			setSmallIcon(R.drawable.ic_stat_book_plus)
 			setGroup(GROUP_NEW_CHAPTERS)
 			val style = NotificationCompat.InboxStyle(this)
-			for (chapter in newChapters) {
+			for (chapter in newEpisodes) {
 				style.addLine(chapter.getLocalizedTitle(applicationContext.resources))
 			}
 			style.setSummaryText(manga.title)
@@ -97,7 +97,7 @@ class TrackerNotificationHelper @Inject constructor(
 			setShortcutId(manga.id.toString())
 			applyCommonSettings(this)
 		}
-		return NotificationInfo(id, TAG, builder.build(), manga, newChapters.size)
+		return NotificationInfo(id, TAG, builder.build(), manga, newEpisodes.size)
 	}
 
 	fun createGroupNotification(
@@ -106,13 +106,13 @@ class TrackerNotificationHelper @Inject constructor(
 		if (notifications.size <= 1) {
 			return null
 		}
-		val newChaptersCount = notifications.sumOf { it.newChapters }
+		val newEpisodesCount = notifications.sumOf { it.newEpisodes }
 		val builder = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
 		with(builder) {
 			val title = applicationContext.resources.getQuantityStringSafe(
 				R.plurals.new_chapters,
-				newChaptersCount,
-				newChaptersCount,
+				newEpisodesCount,
+				newEpisodesCount,
 			)
 			setContentTitle(title)
 			setContentText(notifications.joinToString { it.manga.title })
@@ -120,12 +120,12 @@ class TrackerNotificationHelper @Inject constructor(
 			val style = NotificationCompat.InboxStyle(this)
 			for (item in notifications) {
 				style.addLine(
-					applicationContext.getString(R.string.new_episodes_pattern, item.manga.title, item.newChapters),
+					applicationContext.getString(R.string.new_episodes_pattern, item.manga.title, item.newEpisodes),
 				)
 			}
 			style.setBigContentTitle(title)
 			setStyle(style)
-			setNumber(newChaptersCount)
+			setNumber(newEpisodesCount)
 			setGroup(GROUP_NEW_CHAPTERS)
 			setGroupSummary(true)
 			setVisibility(
@@ -187,8 +187,8 @@ class TrackerNotificationHelper @Inject constructor(
 		val id: Int,
 		val tag: String,
 		val notification: Notification,
-		val manga: Manga,
-		val newChapters: Int,
+		val manga: Media,
+		val newEpisodes: Int,
 	)
 
 	companion object {

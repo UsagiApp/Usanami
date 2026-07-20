@@ -1,11 +1,11 @@
 package org.draken.usanami.core.db.entity
 
-import org.draken.usanami.core.model.MangaSource
+import org.draken.usanami.core.model.MediaSource
 import tsuki.model.ContentRating
-import tsuki.model.Manga
-import tsuki.model.MangaChapter
-import tsuki.model.MangaState
-import tsuki.model.MangaTag
+import tsuki.model.Media
+import tsuki.model.Episode
+import tsuki.model.MediaState
+import tsuki.model.MediaTag
 import tsuki.model.SortOrder
 import tsuki.util.longHashCode
 import tsuki.util.mapToSet
@@ -17,21 +17,21 @@ private const val VALUES_DIVIDER = '\n'
 
 // Entity to model
 
-fun TagEntity.toMangaTag() = MangaTag(
+fun TagEntity.toMediaTag() = MediaTag(
 	key = this.key,
 	title = this.title.toTitleCase(),
-	source = MangaSource(this.source),
+	source = MediaSource(this.source),
 )
 
-fun Collection<TagEntity>.toMangaTags() = mapToSet(TagEntity::toMangaTag)
+fun Collection<TagEntity>.toMediaTags() = mapToSet(TagEntity::toMediaTag)
 
-fun Collection<TagEntity>.toMangaTagsList() = map(TagEntity::toMangaTag)
+fun Collection<TagEntity>.toMediaTagsList() = map(TagEntity::toMediaTag)
 
-fun MangaEntity.toManga(tags: Set<MangaTag>, chapters: List<ChapterEntity>?) = Manga(
+fun MediaEntity.toMedia(tags: Set<MediaTag>, episodes: List<EpisodeEntity>?) = Media(
 	id = this.id,
 	title = this.title,
 	altTitles = this.altTitles?.split(VALUES_DIVIDER)?.toArraySet().orEmpty(),
-	state = this.state?.let { MangaState(it) },
+	state = this.state?.let { MediaState(it) },
 	rating = this.rating,
 	contentRating = ContentRating(this.contentRating)
 		?: if (isNsfw) ContentRating.ADULT else null,
@@ -40,17 +40,17 @@ fun MangaEntity.toManga(tags: Set<MangaTag>, chapters: List<ChapterEntity>?) = M
 	coverUrl = this.coverUrl,
 	largeCoverUrl = this.largeCoverUrl,
 	authors = this.authors?.split(VALUES_DIVIDER)?.toArraySet().orEmpty(),
-	source = MangaSource(this.source),
+	source = MediaSource(this.source),
 	tags = tags,
-	chapters = chapters?.toMangaChapters(),
+	episodes = episodes?.toMediaEpisodes(),
 )
 
-fun MangaWithTags.toManga(chapters: List<ChapterEntity>? = null) = manga.toManga(tags.toMangaTags(), chapters)
+fun MediaWithTags.toMedia(episodes: List<EpisodeEntity>? = null) = manga.toMedia(tags.toMediaTags(), episodes)
 
-fun Collection<MangaWithTags>.toMangaList() = map { it.toManga() }
+fun Collection<MediaWithTags>.toMediaList() = map { it.toMedia() }
 
-fun ChapterEntity.toMangaChapter() = MangaChapter(
-	id = chapterId,
+fun EpisodeEntity.toMediaEpisode() = Episode(
+	id = episodeId,
 	title = title.nullIfEmpty(),
 	number = number,
 	volume = volume,
@@ -58,14 +58,14 @@ fun ChapterEntity.toMangaChapter() = MangaChapter(
 	scanlator = scanlator,
 	uploadDate = uploadDate,
 	branch = branch,
-	source = MangaSource(source),
+	source = MediaSource(source),
 )
 
-fun Collection<ChapterEntity>.toMangaChapters() = map { it.toMangaChapter() }
+fun Collection<EpisodeEntity>.toMediaEpisodes() = map { it.toMediaEpisode() }
 
 // Model to entity
 @Suppress("DEPRECATION")
-fun Manga.toEntity() = MangaEntity(
+fun Media.toEntity() = MediaEntity(
 	id = id,
 	url = url,
 	publicUrl = publicUrl,
@@ -81,7 +81,7 @@ fun Manga.toEntity() = MangaEntity(
 	authors = authors.joinToString(VALUES_DIVIDER.toString()),
 )
 
-fun MangaTag.toEntity() = TagEntity(
+fun MediaTag.toEntity() = TagEntity(
 	title = title,
 	key = key,
 	source = source.name,
@@ -89,12 +89,12 @@ fun MangaTag.toEntity() = TagEntity(
 	isPinned = false, // for future use
 )
 
-fun Collection<MangaTag>.toEntities() = map(MangaTag::toEntity)
+fun Collection<MediaTag>.toEntities() = map(MediaTag::toEntity)
 
-fun Iterable<IndexedValue<MangaChapter>>.toEntities(mangaId: Long) = map { (index, chapter) ->
-	ChapterEntity(
-		chapterId = chapter.id,
-		mangaId = mangaId,
+fun Iterable<IndexedValue<Episode>>.toEntities(mediaId: Long) = map { (index, chapter) ->
+	EpisodeEntity(
+		episodeId = chapter.id,
+		mediaId = mediaId,
 		title = chapter.title.orEmpty(),
 		number = chapter.number,
 		volume = chapter.volume,
@@ -113,8 +113,8 @@ fun SortOrder(name: String, fallback: SortOrder): SortOrder = runCatching {
 	SortOrder.valueOf(name)
 }.getOrDefault(fallback)
 
-fun MangaState(name: String): MangaState? = runCatching {
-	MangaState.valueOf(name)
+fun MediaState(name: String): MediaState? = runCatching {
+	MediaState.valueOf(name)
 }.getOrNull()
 
 fun ContentRating(name: String?): ContentRating? = runCatching {

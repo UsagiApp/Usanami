@@ -2,13 +2,13 @@ package org.draken.usanami.suggestions.domain
 
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.list.domain.ListFilterOption
-import org.draken.usanami.list.domain.MangaListQuickFilter
+import org.draken.usanami.list.domain.MediaListQuickFilter
 import javax.inject.Inject
 
 class SuggestionsListQuickFilter @Inject constructor(
 	private val settings: AppSettings,
 	private val suggestionRepository: SuggestionRepository,
-) : MangaListQuickFilter(settings) {
+) : MediaListQuickFilter(settings) {
 
 	override suspend fun getAvailableFilterOptions(): List<ListFilterOption> = buildList(6) {
 		suggestionRepository.getTopTags(5).mapTo(this) {

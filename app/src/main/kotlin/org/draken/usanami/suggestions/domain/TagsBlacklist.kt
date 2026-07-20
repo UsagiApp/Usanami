@@ -1,7 +1,7 @@
 package org.draken.usanami.suggestions.domain
 
-import tsuki.model.Manga
-import tsuki.model.MangaTag
+import tsuki.model.Media
+import tsuki.model.MediaTag
 import tsuki.util.almostEquals
 
 class TagsBlacklist(
@@ -11,7 +11,7 @@ class TagsBlacklist(
 
 	fun isNotEmpty() = tags.isNotEmpty()
 
-	operator fun contains(manga: Manga): Boolean {
+	operator fun contains(manga: Media): Boolean {
 		if (tags.isEmpty()) {
 			return false
 		}
@@ -25,7 +25,7 @@ class TagsBlacklist(
 		return false
 	}
 
-	operator fun contains(tag: MangaTag): Boolean = tags.any {
+	operator fun contains(tag: MediaTag): Boolean = tags.any {
 		it.almostEquals(tag.title, threshold)
 	}
 }

@@ -2,39 +2,39 @@ package org.draken.usanami.download.domain
 
 import androidx.work.Data
 import org.draken.usanami.list.domain.ReadingProgress.Companion.PROGRESS_NONE
-import org.draken.usanami.local.domain.model.LocalManga
-import tsuki.model.Manga
+import org.draken.usanami.local.domain.model.LocalMedia
+import tsuki.model.Media
 import java.time.Instant
 
 data class DownloadState(
-	val manga: Manga,
+	val manga: Media,
 	val isIndeterminate: Boolean,
 	val isPaused: Boolean = false,
 	val isStopped: Boolean = false,
 	val error: Throwable? = null,
 	val errorMessage: String? = null,
-	val totalChapters: Int = 0,
-	val currentChapter: Int = 0,
+	val totalEpisodes: Int = 0,
+	val currentEpisode: Int = 0,
 	val totalPages: Int = 0,
 	val currentPage: Int = 0,
 	val eta: Long = -1L,
 	val isStuck: Boolean = false,
-	val localManga: LocalManga? = null,
-	val downloadedChapters: Int = 0,
+	val localMedia: LocalMedia? = null,
+	val downloadedEpisodes: Int = 0,
 	val timestamp: Long = System.currentTimeMillis(),
 ) {
 
-	val max: Int = totalChapters * totalPages
+	val max: Int = totalEpisodes * totalPages
 
-	val progress: Int = totalPages * currentChapter + currentPage + 1
+	val progress: Int = totalPages * currentEpisode + currentPage + 1
 
 	val percent: Float = if (max > 0) progress.toFloat() / max else PROGRESS_NONE
 
 	val isFinalState: Boolean
-		get() = localManga != null || (error != null && !isPaused)
+		get() = localMedia != null || (error != null && !isPaused)
 
 	val isParticularProgress: Boolean
-		get() = localManga == null && error == null && !isPaused && !isStopped && max > 0 && !isIndeterminate
+		get() = localMedia == null && error == null && !isPaused && !isStopped && max > 0 && !isIndeterminate
 
 	fun toWorkData() = Data.Builder()
 		.putLong(DATA_MANGA_ID, manga.id)
@@ -44,7 +44,7 @@ data class DownloadState(
 		.putBoolean(DATA_STUCK, isStuck)
 		.putLong(DATA_TIMESTAMP, timestamp)
 		.putString(DATA_ERROR, errorMessage)
-		.putInt(DATA_CHAPTERS, downloadedChapters)
+		.putInt(DATA_CHAPTERS, downloadedEpisodes)
 		.putBoolean(DATA_INDETERMINATE, isIndeterminate)
 		.putBoolean(DATA_PAUSED, isPaused)
 		.build()
@@ -62,7 +62,7 @@ data class DownloadState(
 		private const val DATA_INDETERMINATE = "indeterminate"
 		private const val DATA_PAUSED = "paused"
 
-		fun getMangaId(data: Data): Long = data.getLong(DATA_MANGA_ID, 0L)
+		fun getMediaId(data: Data): Long = data.getLong(DATA_MANGA_ID, 0L)
 
 		fun isIndeterminate(data: Data): Boolean = data.getBoolean(DATA_INDETERMINATE, false)
 
@@ -80,6 +80,6 @@ data class DownloadState(
 
 		fun getTimestamp(data: Data): Instant = Instant.ofEpochMilli(data.getLong(DATA_TIMESTAMP, 0L))
 
-		fun getDownloadedChapters(data: Data): Int = data.getInt(DATA_CHAPTERS, 0)
+		fun getDownloadedEpisodes(data: Data): Int = data.getInt(DATA_CHAPTERS, 0)
 	}
 }

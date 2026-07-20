@@ -10,7 +10,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okio.IOException
 import org.json.JSONObject
 import org.draken.usanami.R
-import org.draken.usanami.core.db.MangaDatabase
+import org.draken.usanami.core.db.MediaDatabase
 import org.draken.usanami.core.util.ext.parseJsonOrNull
 import tsuki.util.await
 import tsuki.util.json.getFloatOrDefault
@@ -22,8 +22,8 @@ import tsuki.util.urlEncoded
 import org.draken.usanami.scrobbling.common.data.ScrobblerRepository
 import org.draken.usanami.scrobbling.common.data.ScrobblerStorage
 import org.draken.usanami.scrobbling.common.data.ScrobblingEntity
-import org.draken.usanami.scrobbling.common.domain.model.ScrobblerManga
-import org.draken.usanami.scrobbling.common.domain.model.ScrobblerMangaInfo
+import org.draken.usanami.scrobbling.common.domain.model.ScrobblerMedia
+import org.draken.usanami.scrobbling.common.domain.model.ScrobblerMediaInfo
 import org.draken.usanami.scrobbling.common.domain.model.ScrobblerService
 import org.draken.usanami.scrobbling.common.domain.model.ScrobblerUser
 import org.draken.usanami.scrobbling.kitsu.data.KitsuInterceptor.Companion.VND_JSON
@@ -34,7 +34,7 @@ class KitsuRepository(
 	@ApplicationContext context: Context,
 	private val okHttp: OkHttpClient,
 	private val storage: ScrobblerStorage,
-	private val db: MangaDatabase,
+	private val db: MediaDatabase,
 ) : ScrobblerRepository {
 
 	// not in use yet
@@ -88,11 +88,11 @@ class KitsuRepository(
 		storage.clear()
 	}
 
-	override suspend fun unregister(mangaId: Long) {
-		return db.getScrobblingDao().delete(ScrobblerService.KITSU.id, mangaId)
+	override suspend fun unregister(mediaId: Long) {
+		return db.getScrobblingDao().delete(ScrobblerService.KITSU.id, mediaId)
 	}
 
-	override suspend fun findManga(query: String, offset: Int): List<ScrobblerManga> {
+	override suspend fun findMedia(query: String, offset: Int): List<ScrobblerMedia> {
 		val request = Request.Builder()
 			.get()
 			.url("$BASE_WEB_URL/api/edge/manga?page[limit]=20&page[offset]=$offset&filter[text]=${query.urlEncoded()}")
@@ -100,7 +100,7 @@ class KitsuRepository(
 		return response.getJSONArray("data").mapJSON { jo ->
 			val attrs = jo.getJSONObject("attributes")
 			val titles = attrs.getJSONObject("titles").valuesToStringList()
-			ScrobblerManga(
+			ScrobblerMedia(
 				id = jo.getAsLong("id"),
 				name = titles.first(),
 				altName = titles.drop(1).joinToString(),
@@ -113,13 +113,13 @@ class KitsuRepository(
 		}
 	}
 
-	override suspend fun getMangaInfo(id: Long): ScrobblerMangaInfo {
+	override suspend fun getMediaInfo(id: Long): ScrobblerMediaInfo {
 		val request = Request.Builder()
 			.get()
 			.url("$BASE_WEB_URL/api/edge/manga/$id")
 		val data = okHttp.newCall(request.build()).await().parseJson().ensureSuccess().getJSONObject("data")
 		val attrs = data.getJSONObject("attributes")
-		return ScrobblerMangaInfo(
+		return ScrobblerMediaInfo(
 			id = data.getAsLong("id"),
 			name = attrs.getString("canonicalTitle"),
 			cover = attrs.getJSONObject("posterImage").getString("medium"),
@@ -128,9 +128,9 @@ class KitsuRepository(
 		)
 	}
 
-	override suspend fun createRate(mangaId: Long, scrobblerMangaId: Long) {
-		findExistingRate(scrobblerMangaId)?.let {
-			saveRate(it, mangaId)
+	override suspend fun createRate(mediaId: Long, scrobblerMediaId: Long) {
+		findExistingRate(scrobblerMediaId)?.let {
+			saveRate(it, mediaId)
 			return
 		}
 		val user = cachedUser ?: loadUser()
@@ -145,7 +145,7 @@ class KitsuRepository(
 				putJO("manga") {
 					putJO("data") {
 						put("type", "manga")
-						put("id", scrobblerMangaId)
+						put("id", scrobblerMediaId)
 					}
 				}
 				putJO("user") {
@@ -160,10 +160,10 @@ class KitsuRepository(
 			.url("$BASE_WEB_URL/api/edge/library-entries?include=manga")
 			.post(payload.toKitsuRequestBody())
 		val response = okHttp.newCall(request.build()).await().parseJson().ensureSuccess().getJSONObject("data")
-		saveRate(response, mangaId)
+		saveRate(response, mediaId)
 	}
 
-	override suspend fun updateRate(rateId: Int, mangaId: Long, chapter: Int) {
+	override suspend fun updateRate(rateId: Int, mediaId: Long, chapter: Int) {
 		val payload = JSONObject()
 		payload.putJO("data") {
 			put("type", "libraryEntries")
@@ -176,10 +176,10 @@ class KitsuRepository(
 			.url("$BASE_WEB_URL/api/edge/library-entries/$rateId?include=manga")
 			.patch(payload.toKitsuRequestBody())
 		val response = okHttp.newCall(request.build()).await().parseJson().ensureSuccess().getJSONObject("data")
-		saveRate(response, mangaId)
+		saveRate(response, mediaId)
 	}
 
-	override suspend fun updateRate(rateId: Int, mangaId: Long, rating: Float, status: String?, comment: String?) {
+	override suspend fun updateRate(rateId: Int, mediaId: Long, rating: Float, status: String?, comment: String?) {
 		val payload = JSONObject()
 		payload.putJO("data") {
 			put("type", "libraryEntries")
@@ -194,7 +194,7 @@ class KitsuRepository(
 			.url("$BASE_WEB_URL/api/edge/library-entries/$rateId?include=manga")
 			.patch(payload.toKitsuRequestBody())
 		val response = okHttp.newCall(request.build()).await().parseJson().ensureSuccess().getJSONObject("data")
-		saveRate(response, mangaId)
+		saveRate(response, mediaId)
 	}
 
 	private fun JSONObject.valuesToStringList(): List<String> {
@@ -211,22 +211,22 @@ class KitsuRepository(
 
 	private fun JSONObject.toKitsuRequestBody() = toString().toRequestBody(VND_JSON.toMediaType())
 
-	private suspend fun findExistingRate(scrobblerMangaId: Long): JSONObject? {
+	private suspend fun findExistingRate(scrobblerMediaId: Long): JSONObject? {
 		val userId = (cachedUser ?: loadUser()).id
 		val request = Request.Builder()
 			.get()
-			.url("$BASE_WEB_URL/api/edge/library-entries?filter[manga_id]=$scrobblerMangaId&filter[userId]=$userId&include=manga")
+			.url("$BASE_WEB_URL/api/edge/library-entries?filter[manga_id]=$scrobblerMediaId&filter[userId]=$userId&include=manga")
 		val data = okHttp.newCall(request.build()).await().parseJsonOrNull()?.optJSONArray("data") ?: return null
 		return data.optJSONObject(0)
 	}
 
-	private suspend fun saveRate(json: JSONObject, mangaId: Long) {
+	private suspend fun saveRate(json: JSONObject, mediaId: Long) {
 		val attrs = json.getJSONObject("attributes")
 		val manga = json.getJSONObject("relationships").getJSONObject("manga").getJSONObject("data")
 		val entity = ScrobblingEntity(
 			scrobbler = ScrobblerService.KITSU.id,
 			id = json.getInt("id"),
-			mangaId = mangaId,
+			mediaId = mediaId,
 			targetId = manga.getAsLong("id"),
 			status = attrs.getString("status"),
 			chapter = attrs.getIntOrDefault("progress", 0),

@@ -10,7 +10,7 @@ import androidx.room.Entity
 class ScrobblingEntity(
 	@ColumnInfo(name = "scrobbler") val scrobbler: Int,
 	@ColumnInfo(name = "id") val id: Int,
-	@ColumnInfo(name = "manga_id") val mangaId: Long,
+	@ColumnInfo(name = "manga_id") val mediaId: Long,
 	@ColumnInfo(name = "target_id") val targetId: Long,
 	@ColumnInfo(name = "status") val status: String?,
 	@ColumnInfo(name = "chapter") val chapter: Int,
@@ -25,7 +25,7 @@ class ScrobblingEntity(
 	) = ScrobblingEntity(
 		scrobbler = scrobbler,
 		id = id,
-		mangaId = mangaId,
+		mediaId = mediaId,
 		targetId = targetId,
 		status = status,
 		chapter = chapter,

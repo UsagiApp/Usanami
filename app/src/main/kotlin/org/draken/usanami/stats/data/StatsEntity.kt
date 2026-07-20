@@ -18,7 +18,7 @@ import org.draken.usanami.history.data.HistoryEntity
 	],
 )
 data class StatsEntity(
-	@ColumnInfo(name = "manga_id") val mangaId: Long,
+	@ColumnInfo(name = "manga_id") val mediaId: Long,
 	@ColumnInfo(name = "started_at") val startedAt: Long,
 	@ColumnInfo(name = "duration") val duration: Long,
 	@ColumnInfo(name = "pages") val pages: Int,

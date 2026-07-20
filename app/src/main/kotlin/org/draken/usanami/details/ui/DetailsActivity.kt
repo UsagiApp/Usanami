@@ -55,8 +55,8 @@ import org.draken.usanami.R
 import org.draken.usanami.bookmarks.domain.Bookmark
 import org.draken.usanami.core.image.CoilMemoryCacheKey
 import org.draken.usanami.core.model.FavouriteCategory
-import org.draken.usanami.core.model.LocalMangaSource
-import org.draken.usanami.core.model.UnknownMangaSource
+import org.draken.usanami.core.model.LocalMediaSource
+import org.draken.usanami.core.model.UnknownMediaSource
 import org.draken.usanami.core.model.getSummary
 import org.draken.usanami.core.model.getTitle
 import org.draken.usanami.core.model.titleResId
@@ -97,10 +97,10 @@ import org.draken.usanami.core.util.ext.textAndVisible
 import org.draken.usanami.core.util.ext.toUriOrNull
 import org.draken.usanami.databinding.ActivityDetailsBinding
 import org.draken.usanami.databinding.LayoutDetailsTableBinding
-import org.draken.usanami.details.data.MangaDetails
+import org.draken.usanami.details.data.MediaDetails
 import org.draken.usanami.details.data.ReadingTime
-import org.draken.usanami.details.service.MangaPrefetchService
-import org.draken.usanami.details.ui.model.ChapterListItem
+import org.draken.usanami.details.service.MediaPrefetchService
+import org.draken.usanami.details.ui.model.EpisodeListItem
 import org.draken.usanami.details.ui.model.HistoryInfo
 import org.draken.usanami.details.ui.scrobbling.ScrobblingItemDecoration
 import org.draken.usanami.details.ui.scrobbling.ScrollingInfoAdapter
@@ -109,12 +109,12 @@ import org.draken.usanami.list.domain.ReadingProgress
 import org.draken.usanami.list.ui.adapter.ListItemType
 import org.draken.usanami.list.ui.adapter.mangaGridItemAD
 import org.draken.usanami.list.ui.model.ListModel
-import org.draken.usanami.list.ui.model.MangaListModel
+import org.draken.usanami.list.ui.model.MediaListModel
 import org.draken.usanami.list.ui.size.StaticItemSizeResolver
 import org.draken.usanami.main.ui.owners.BottomSheetOwner
 import tsuki.model.ContentRating
-import tsuki.model.Manga
-import tsuki.model.MangaTag
+import tsuki.model.Media
+import tsuki.model.MediaTag
 import tsuki.util.ifNullOrEmpty
 import tsuki.util.nullIfEmpty
 import tsuki.util.toTitleCase
@@ -209,12 +209,12 @@ class DetailsActivity :
 			)
 		}
 		val appRouter = router
-		viewModel.mangaDetails.filterNotNull().observe(this, ::onMangaUpdated)
+		viewModel.mangaDetails.filterNotNull().observe(this, ::onMediaUpdated)
 		viewModel.coverUrl.observe(this, ::loadCover)
 		viewModel.backdropUrl.observe(this, ::loadLargeCover)
-		viewModel.onMangaRemoved.observeEvent(this, ::onMangaRemoved)
+		viewModel.onMediaRemoved.observeEvent(this, ::onMediaRemoved)
 		viewModel.onError
-			.filterNot { appRouter.isChapterPagesSheetShown() }
+			.filterNot { appRouter.isEpisodePagesSheetShown() }
 			.observeEvent(
 				this,
 				DetailsErrorObserver(
@@ -226,7 +226,7 @@ class DetailsActivity :
 				),
 			)
 		viewModel.onActionDone
-			.filterNot { appRouter.isChapterPagesSheetShown() }
+			.filterNot { appRouter.isEpisodePagesSheetShown() }
 			.observeEvent(this, ReversibleActionObserver(viewBinding.scrollView))
 		combine(viewModel.historyInfo, viewModel.isLoading, ::Pair).observe(this) {
 			onHistoryChanged(it.first, it.second)
@@ -234,15 +234,15 @@ class DetailsActivity :
 		viewModel.isLoading.observe(this, ::onLoadingStateChanged)
 		viewModel.scrobblingInfo.observe(this, ::onScrobblingInfoChanged)
 		viewModel.localSize.observe(this, ::onLocalSizeChanged)
-		viewModel.relatedManga.observe(this, ::onRelatedMangaChanged)
+		viewModel.relatedMedia.observe(this, ::onRelatedMediaChanged)
 		viewModel.favouriteCategories.observe(this, ::onFavoritesChanged)
 		val menuInvalidator = MenuInvalidator(this)
 		viewModel.isStatsAvailable.observe(this, menuInvalidator)
-		viewModel.remoteManga.observe(this, menuInvalidator)
+		viewModel.remoteMedia.observe(this, menuInvalidator)
 		viewModel.tags.observe(this, ::onTagsChanged)
-		viewModel.chapters.observe(this, PrefetchObserver(this))
+		viewModel.episodes.observe(this, PrefetchObserver(this))
 		viewModel.onDownloadStarted
-			.filterNot { appRouter.isChapterPagesSheetShown() }
+			.filterNot { appRouter.isEpisodePagesSheetShown() }
 			.observeEvent(this, DownloadStartedObserver(viewBinding.scrollView))
 		menuProvider = DetailsMenuProvider(
 			activity = this,
@@ -256,7 +256,7 @@ class DetailsActivity :
 	override fun onProvideAssistContent(outContent: AssistContent) {
 		super.onProvideAssistContent(outContent)
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-			viewModel.getMangaOrNull()?.publicUrl?.toUriOrNull()?.let { outContent.webUri = it }
+			viewModel.getMediaOrNull()?.publicUrl?.toUriOrNull()?.let { outContent.webUri = it }
 		}
 	}
 
@@ -271,19 +271,19 @@ class DetailsActivity :
 	override fun onClick(v: View) {
 		when (v.id) {
 			R.id.textView_source -> {
-				val manga = viewModel.getMangaOrNull() ?: return
+				val manga = viewModel.getMediaOrNull() ?: return
 				router.openList(manga.source, null, null)
 			}
 			R.id.textView_local -> {
-				val manga = viewModel.getMangaOrNull() ?: return
+				val manga = viewModel.getMediaOrNull() ?: return
 				router.showLocalInfoDialog(manga)
 			}
 			R.id.chip_favorite -> {
-				val manga = viewModel.getMangaOrNull() ?: return
+				val manga = viewModel.getMediaOrNull() ?: return
 				router.showFavoriteDialog(manga)
 			}
 			R.id.imageView_cover -> {
-				val manga = viewModel.getMangaOrNull() ?: return
+				val manga = viewModel.getMediaOrNull() ?: return
 				router.openImage(
 					url = viewModel.coverUrl.value ?: return,
 					source = manga.source,
@@ -292,7 +292,7 @@ class DetailsActivity :
 				)
 			}
 			R.id.backdrop_click_area -> {
-				val manga = viewModel.getMangaOrNull() ?: return
+				val manga = viewModel.getMediaOrNull() ?: return
 				router.openImage(
 					url = viewModel.backdropUrl.value ?: return,
 					source = manga.source,
@@ -313,16 +313,16 @@ class DetailsActivity :
 			}
 			R.id.button_scrobbling_more -> {
 				router.showScrobblingSelectorSheet(
-					manga = viewModel.getMangaOrNull() ?: return,
+					manga = viewModel.getMediaOrNull() ?: return,
 					scrobblerService = viewModel.scrobblingInfo.value.firstOrNull()?.scrobbler,
 				)
 			}
 			R.id.button_related_more -> {
-				val manga = viewModel.getMangaOrNull() ?: return
+				val manga = viewModel.getMediaOrNull() ?: return
 				router.openRelated(manga)
 			}
 			R.id.textView_title -> {
-				val title = viewModel.getMangaOrNull()?.title?.nullIfEmpty() ?: return
+				val title = viewModel.getMediaOrNull()?.title?.nullIfEmpty() ?: return
 				buildAlertDialog(this) {
 					setMessage(title)
 					setNegativeButton(R.string.close, null)
@@ -335,11 +335,11 @@ class DetailsActivity :
 	}
 
 	override fun onAuthorClick(author: String) {
-		router.showAuthorDialog(author, viewModel.getMangaOrNull()?.source ?: return)
+		router.showAuthorDialog(author, viewModel.getMediaOrNull()?.source ?: return)
 	}
 
 	override fun onChipClick(chip: Chip, data: Any?) {
-		val tag = data as? MangaTag ?: return
+		val tag = data as? MediaTag ?: return
 		router.showTagDialog(tag)
 	}
 
@@ -371,9 +371,9 @@ class DetailsActivity :
 		val typeMask = WindowInsetsCompat.Type.systemBars()
 		val barsInsets = insets.getInsets(typeMask)
 		statusBarInset = barsInsets.top
-		if (viewBinding.cardChapters != null) {
+		if (viewBinding.cardEpisodes != null) {
 			viewBinding.appbar.updatePadding(top = barsInsets.top)
-			viewBinding.cardChapters?.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+			viewBinding.cardEpisodes?.updateLayoutParams<ViewGroup.MarginLayoutParams> {
 				marginEnd = barsInsets.end(v) + resources.getDimensionPixelOffset(R.dimen.side_card_offset)
 				bottomMargin = barsInsets.bottom + resources.getDimensionPixelOffset(R.dimen.side_card_offset)
 			}
@@ -430,7 +430,7 @@ class DetailsActivity :
 		if (visible) infoBinding.textViewLocal.text = FileSize.BYTES.format(this, size)
 	}
 
-	private fun onRelatedMangaChanged(related: List<MangaListModel>) {
+	private fun onRelatedMediaChanged(related: List<MediaListModel>) {
 		if (related.isEmpty()) {
 			viewBinding.groupRelated.isVisible = false
 			return
@@ -442,7 +442,7 @@ class DetailsActivity :
 				ListItemType.MANGA_GRID,
 				mangaGridItemAD(
 					sizeResolver = StaticItemSizeResolver(resources.getDimensionPixelSize(R.dimen.smaller_grid_width)),
-				) { item, _ -> router.openDetails(item.toMangaWithOverride()) },
+				) { item, _ -> router.openDetails(item.toMediaWithOverride()) },
 			).also { rv.adapter = it }
 		adapter.items = related
 		viewBinding.groupRelated.isVisible = true
@@ -462,8 +462,8 @@ class DetailsActivity :
 		adapter.items = scrobblings
 	}
 
-	private fun onMangaUpdated(details: MangaDetails) {
-		val manga = details.toManga()
+	private fun onMediaUpdated(details: MediaDetails) {
+		val manga = details.toMedia()
 		with(viewBinding) {
 			textViewTitle.text = manga.title
 			textViewSubtitle.textAndVisible = manga.altTitles.joinToString("\n")
@@ -494,7 +494,7 @@ class DetailsActivity :
 				textViewState.isVisible = false
 				textViewStateLabel.isVisible = false
 			}
-			if (manga.source == LocalMangaSource || manga.source == UnknownMangaSource) {
+			if (manga.source == LocalMediaSource || manga.source == UnknownMediaSource) {
 				textViewSource.isVisible = false
 				textViewSourceLabel.isVisible = false
 			} else {
@@ -523,22 +523,22 @@ class DetailsActivity :
 		invalidateOptionsMenu()
 	}
 
-	private fun onMangaRemoved(manga: Manga) {
+	private fun onMediaRemoved(manga: Media) {
 		Toast.makeText(this, getString(R.string._s_deleted_from_local_storage, manga.title), Toast.LENGTH_SHORT).show()
 		finishAfterTransition()
 	}
 
 	private fun onHistoryChanged(info: HistoryInfo, isLoading: Boolean) = with(infoBinding) {
-		textViewChapters.text = when {
+		textViewEpisodes.text = when {
 			isLoading -> getString(R.string.loading_)
-			info.currentChapter >= 0 -> getString(
+			info.currentEpisode >= 0 -> getString(
 				R.string.episode_d_of_d,
-				info.currentChapter + 1,
-				info.totalChapters,
+				info.currentEpisode + 1,
+				info.totalEpisodes,
 			).withEstimatedTime(info.estimatedTime)
-			info.totalChapters == 0 -> getString(R.string.no_chapters)
-			info.totalChapters == -1 -> getString(R.string.error_occurred)
-			else -> resources.getQuantityStringSafe(R.plurals.chapters, info.totalChapters, info.totalChapters)
+			info.totalEpisodes == 0 -> getString(R.string.no_chapters)
+			info.totalEpisodes == -1 -> getString(R.string.error_occurred)
+			else -> resources.getQuantityStringSafe(R.plurals.episodes, info.totalEpisodes, info.totalEpisodes)
 				.withEstimatedTime(info.estimatedTime)
 		}
 		textViewProgress.textAndVisible = if (info.percent <= 0f) {
@@ -560,15 +560,15 @@ class DetailsActivity :
 	}
 
 	private fun loadCover(imageUrl: String?) {
-		viewBinding.imageViewCover.setImageAsync(imageUrl, viewModel.getMangaOrNull())
+		viewBinding.imageViewCover.setImageAsync(imageUrl, viewModel.getMediaOrNull())
 	}
 
 	private fun loadLargeCover(imageUrl: String?) {
 		if (settings.isBackdropEnabled) {
-			backdropController.load(imageUrl, viewModel.getMangaOrNull()?.source)
+			backdropController.load(imageUrl, viewModel.getMediaOrNull()?.source)
 		} else {
 			viewBinding.backdropContainer.isGone = true
-			val isTablet = viewBinding.cardChapters != null
+			val isTablet = viewBinding.cardEpisodes != null
 			viewBinding.contentContainer.updateLayoutParams<ViewGroup.MarginLayoutParams> {
 				topMargin = if (isTablet) 0 else statusBarInset
 			}
@@ -597,7 +597,7 @@ class DetailsActivity :
 		else -> null
 	}
 
-	private fun Manga.getAuthorsString(): SpannedString? {
+	private fun Media.getAuthorsString(): SpannedString? {
 		if (authors.isEmpty()) return null
 		return buildSpannedString {
 			authors.forEach { a ->
@@ -609,13 +609,13 @@ class DetailsActivity :
 		}.nullIfEmpty()
 	}
 
-	private class PrefetchObserver(private val context: Context) : FlowCollector<List<ChapterListItem>?> {
+	private class PrefetchObserver(private val context: Context) : FlowCollector<List<EpisodeListItem>?> {
 		private var isCalled = false
-		override suspend fun emit(value: List<ChapterListItem>?) {
+		override suspend fun emit(value: List<EpisodeListItem>?) {
 			if (value.isNullOrEmpty() || isCalled) return
 			isCalled = true
 			val item = value.find { it.isCurrent } ?: value.first()
-			MangaPrefetchService.prefetchPages(context, item.chapter)
+			MediaPrefetchService.prefetchPages(context, item.chapter)
 		}
 	}
 

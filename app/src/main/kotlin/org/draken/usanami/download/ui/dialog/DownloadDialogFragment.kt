@@ -53,10 +53,10 @@ class DownloadDialogFragment : AlertDialogFragment<DialogDownloadBinding>(), Vie
 	override fun onViewBindingCreated(binding: DialogDownloadBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
 		optionViews = arrayOf(
-			binding.optionWholeManga,
+			binding.optionWholeMedia,
 			binding.optionWholeBranch,
-			binding.optionFirstChapters,
-			binding.optionUnreadChapters,
+			binding.optionFirstEpisodes,
+			binding.optionUnreadEpisodes,
 		).onEach {
 			it.setOnClickListener(this)
 			it.setOnButtonClickListener(this)
@@ -73,7 +73,7 @@ class DownloadDialogFragment : AlertDialogFragment<DialogDownloadBinding>(), Vie
 		viewModel.onError.observeEvent(viewLifecycleOwner, this::onError)
 		viewModel.defaultFormat.observe(viewLifecycleOwner, this::onDefaultFormatChanged)
 		viewModel.availableDestinations.observe(viewLifecycleOwner, this::onDestinationsChanged)
-		viewModel.chaptersSelectOptions.observe(viewLifecycleOwner, this::onChapterSelectOptionsChanged)
+		viewModel.chaptersSelectOptions.observe(viewLifecycleOwner, this::onEpisodeSelectOptionsChanged)
 		viewModel.isOptionsLoading.observe(viewLifecycleOwner, binding.progressBar::showOrHide)
 	}
 
@@ -110,8 +110,8 @@ class DownloadDialogFragment : AlertDialogFragment<DialogDownloadBinding>(), Vie
 
 			R.id.button -> when (v.parentView?.id ?: return) {
 				R.id.option_whole_branch -> showBranchSelection(v)
-				R.id.option_first_chapters -> showFirstChaptersCountSelection(v)
-				R.id.option_unread_chapters -> showUnreadChaptersCountSelection(v)
+				R.id.option_first_chapters -> showFirstEpisodesCountSelection(v)
+				R.id.option_unread_chapters -> showUnreadEpisodesCountSelection(v)
 			}
 
 			else -> if (v is TwoLinesItemView) {
@@ -126,10 +126,10 @@ class DownloadDialogFragment : AlertDialogFragment<DialogDownloadBinding>(), Vie
 			viewModel.confirm(
 				startNow = switchStart.isChecked,
 				chaptersMacro = when {
-					optionWholeManga.isChecked -> options.wholeManga
+					optionWholeMedia.isChecked -> options.wholeMedia
 					optionWholeBranch.isChecked -> options.wholeBranch ?: return@run
-					optionFirstChapters.isChecked -> options.firstChapters ?: return@run
-					optionUnreadChapters.isChecked -> options.unreadChapters ?: return@run
+					optionFirstEpisodes.isChecked -> options.firstEpisodes ?: return@run
+					optionUnreadEpisodes.isChecked -> options.unreadEpisodes ?: return@run
 					else -> return@run
 				},
 				format = DownloadFormat.entries.getOrNull(spinnerFormat.selectedItemPosition),
@@ -166,60 +166,60 @@ class DownloadDialogFragment : AlertDialogFragment<DialogDownloadBinding>(), Vie
 		}
 	}
 
-	private fun onChapterSelectOptionsChanged(options: ChapterSelectOptions) {
+	private fun onEpisodeSelectOptionsChanged(options: EpisodeSelectOptions) {
 		with(viewBinding ?: return) {
 			// Whole manga
-			optionWholeManga.subtitle = if (options.wholeManga.chaptersCount > 0) {
+			optionWholeMedia.subtitle = if (options.wholeMedia.episodesCount > 0) {
 				resources.getQuantityStringSafe(
-					R.plurals.chapters,
-					options.wholeManga.chaptersCount,
-					options.wholeManga.chaptersCount,
+					R.plurals.episodes,
+					options.wholeMedia.episodesCount,
+					options.wholeMedia.episodesCount,
 				)
 			} else {
 				null
 			}
-			// All chapters for branch
+			// All episodes for branch
 			optionWholeBranch.isVisible = options.wholeBranch != null
 			options.wholeBranch?.let {
 				optionWholeBranch.title = resources.getString(
 					R.string.download_option_all_chapters,
 					it.selectedBranch,
 				)
-				optionWholeBranch.subtitle = if (it.chaptersCount > 0) {
+				optionWholeBranch.subtitle = if (it.episodesCount > 0) {
 					resources.getQuantityStringSafe(
-						R.plurals.chapters,
-						it.chaptersCount,
-						it.chaptersCount,
+						R.plurals.episodes,
+						it.episodesCount,
+						it.episodesCount,
 					)
 				} else {
 					null
 				}
 			}
-			// First N chapters
-			optionFirstChapters.isVisible = options.firstChapters != null
-			options.firstChapters?.let {
-				optionFirstChapters.title = resources.getString(
+			// First N episodes
+			optionFirstEpisodes.isVisible = options.firstEpisodes != null
+			options.firstEpisodes?.let {
+				optionFirstEpisodes.title = resources.getString(
 					R.string.download_option_first_n_chapters,
 					resources.getQuantityStringSafe(
-						R.plurals.chapters,
-						it.chaptersCount,
-						it.chaptersCount,
+						R.plurals.episodes,
+						it.episodesCount,
+						it.episodesCount,
 					),
 				)
-				optionFirstChapters.subtitle = it.branch
+				optionFirstEpisodes.subtitle = it.branch
 			}
-			// Next N unread chapters
-			optionUnreadChapters.isVisible = options.unreadChapters != null
-			options.unreadChapters?.let {
-				optionUnreadChapters.title = if (it.chaptersCount == Int.MAX_VALUE) {
+			// Next N unread episodes
+			optionUnreadEpisodes.isVisible = options.unreadEpisodes != null
+			options.unreadEpisodes?.let {
+				optionUnreadEpisodes.title = if (it.episodesCount == Int.MAX_VALUE) {
 					resources.getString(R.string.download_option_all_unread)
 				} else {
 					resources.getString(
 						R.string.download_option_next_unread_n_chapters,
 						resources.getQuantityStringSafe(
-							R.plurals.chapters,
-							it.chaptersCount,
-							it.chaptersCount,
+							R.plurals.episodes,
+							it.episodesCount,
+							it.episodesCount,
 						),
 					)
 				}
@@ -265,14 +265,14 @@ class DownloadDialogFragment : AlertDialogFragment<DialogDownloadBinding>(), Vie
 		menu.show()
 	}
 
-	private fun showFirstChaptersCountSelection(v: View) {
-		val option = viewModel.chaptersSelectOptions.value.firstChapters ?: return
+	private fun showFirstEpisodesCountSelection(v: View) {
+		val option = viewModel.chaptersSelectOptions.value.firstEpisodes ?: return
 		val menu = PopupMenu(v.context, v)
-		chaptersCount(option.maxAvailableCount).forEach { i ->
+		episodesCount(option.maxAvailableCount).forEach { i ->
 			menu.menu.add(i.format())
 		}
 		menu.setOnMenuItemClickListener {
-			viewModel.setFirstChaptersCount(
+			viewModel.setFirstEpisodesCount(
 				it.title?.toString()?.toIntOrNull() ?: return@setOnMenuItemClickListener false,
 			)
 			true
@@ -280,21 +280,21 @@ class DownloadDialogFragment : AlertDialogFragment<DialogDownloadBinding>(), Vie
 		menu.show()
 	}
 
-	private fun showUnreadChaptersCountSelection(v: View) {
-		val option = viewModel.chaptersSelectOptions.value.unreadChapters ?: return
+	private fun showUnreadEpisodesCountSelection(v: View) {
+		val option = viewModel.chaptersSelectOptions.value.unreadEpisodes ?: return
 		val menu = PopupMenu(v.context, v)
-		chaptersCount(option.maxAvailableCount).forEach { i ->
+		episodesCount(option.maxAvailableCount).forEach { i ->
 			menu.menu.add(i.format())
 		}
 		menu.menu.add(getString(R.string.chapters_all))
 		menu.setOnMenuItemClickListener {
-			viewModel.setUnreadChaptersCount(it.title?.toString()?.toIntOrNull() ?: Int.MAX_VALUE)
+			viewModel.setUnreadEpisodesCount(it.title?.toString()?.toIntOrNull() ?: Int.MAX_VALUE)
 			true
 		}
 		menu.show()
 	}
 
-	private fun chaptersCount(max: Int) = sequence {
+	private fun episodesCount(max: Int) = sequence {
 		yield(1)
 		var seed = 5
 		var step = 5

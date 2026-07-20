@@ -77,7 +77,7 @@
 			tools:progress="25" />
 
 		<org.draken.usanami.core.ui.widgets.NestedRecyclerView
-			android:id="@+id/recyclerView_chapters"
+			android:id="@+id/recyclerView_episodes"
 			android:layout_width="0dp"
 			android:layout_height="wrap_content"
 			android:layout_marginStart="12dp"
@@ -99,7 +99,7 @@
 			app:layout_constraintStart_toStartOf="parent"
 			app:layout_constraintTop_toBottomOf="@id/progressBar"
 			app:maxHeight="240dp"
-			tools:listitem="@layout/item_chapter_download"
+			tools:listitem="@layout/item_episode_download"
 			tools:visibility="visible" />
 
 		<TextView
@@ -115,7 +115,7 @@
 			app:layout_constraintEnd_toStartOf="@id/textView_percent"
 			app:layout_constraintStart_toEndOf="@id/imageView_cover"
 			app:layout_constraintTop_toBottomOf="@id/textView_title"
-			tools:text="@string/manga_downloading_" />
+			tools:text="@string/media_downloading_" />
 
 		<TextView
 			android:id="@+id/textView_percent"
@@ -202,7 +202,7 @@
 			app:flow_wrapMode="chain"
 			app:layout_constraintEnd_toEndOf="parent"
 			app:layout_constraintStart_toStartOf="parent"
-			app:layout_constraintTop_toBottomOf="@id/recyclerView_chapters" />
+			app:layout_constraintTop_toBottomOf="@id/recyclerView_episodes" />
 
 	</androidx.constraintlayout.widget.ConstraintLayout>
 

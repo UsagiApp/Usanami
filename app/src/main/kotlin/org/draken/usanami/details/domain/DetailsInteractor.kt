@@ -11,12 +11,12 @@ import org.draken.usanami.core.model.isNsfw
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.prefs.TriStateOption
 import org.draken.usanami.core.prefs.observeAsFlow
-import org.draken.usanami.details.data.MangaDetails
+import org.draken.usanami.details.data.MediaDetails
 import org.draken.usanami.favourites.domain.FavouritesRepository
 import org.draken.usanami.history.data.HistoryRepository
-import org.draken.usanami.local.data.LocalMangaRepository
-import org.draken.usanami.local.domain.model.LocalManga
-import tsuki.model.Manga
+import org.draken.usanami.local.data.LocalMediaRepository
+import org.draken.usanami.local.domain.model.LocalMedia
+import tsuki.model.Media
 import tsuki.util.runCatchingCancellable
 import org.draken.usanami.scrobbling.common.domain.Scrobbler
 import org.draken.usanami.scrobbling.common.domain.model.ScrobblingInfo
@@ -27,36 +27,36 @@ import javax.inject.Inject
 class DetailsInteractor @Inject constructor(
 	private val historyRepository: HistoryRepository,
 	private val favouritesRepository: FavouritesRepository,
-	private val localMangaRepository: LocalMangaRepository,
+	private val localMediaRepository: LocalMediaRepository,
 	private val trackingRepository: TrackingRepository,
 	private val settings: AppSettings,
 	private val scrobblers: Set<@JvmSuppressWildcards Scrobbler>,
 ) {
 
-	fun observeFavourite(mangaId: Long): Flow<Set<FavouriteCategory>> {
-		return favouritesRepository.observeCategories(mangaId)
+	fun observeFavourite(mediaId: Long): Flow<Set<FavouriteCategory>> {
+		return favouritesRepository.observeCategories(mediaId)
 	}
 
-	fun observeNewChapters(mangaId: Long): Flow<Int> {
+	fun observeNewEpisodes(mediaId: Long): Flow<Int> {
 		return settings.observeAsFlow(AppSettings.KEY_TRACKER_ENABLED) { isTrackerEnabled }
 			.flatMapLatest { isEnabled ->
 				if (isEnabled) {
-					trackingRepository.observeNewChaptersCount(mangaId)
+					trackingRepository.observeNewEpisodesCount(mediaId)
 				} else {
 					flowOf(0)
 				}
 			}
 	}
 
-	fun observeScrobblingInfo(mangaId: Long): Flow<List<ScrobblingInfo>> {
+	fun observeScrobblingInfo(mediaId: Long): Flow<List<ScrobblingInfo>> {
 		return combine(
-			scrobblers.map { it.observeScrobblingInfo(mangaId) },
+			scrobblers.map { it.observeScrobblingInfo(mediaId) },
 		) { scrobblingInfo ->
 			scrobblingInfo.filterNotNull()
 		}
 	}
 
-	fun observeIncognitoMode(mangaFlow: Flow<Manga?>): Flow<TriStateOption> {
+	fun observeIncognitoMode(mangaFlow: Flow<Media?>): Flow<TriStateOption> {
 		return mangaFlow
 			.filterNotNull()
 			.distinctUntilChangedBy { it.isNsfw() }
@@ -69,18 +69,18 @@ class DetailsInteractor @Inject constructor(
 			}
 	}
 
-	suspend fun updateLocal(subject: MangaDetails?, localManga: LocalManga): MangaDetails? {
+	suspend fun updateLocal(subject: MediaDetails?, localMedia: LocalMedia): MediaDetails? {
 		subject ?: return null
-		return if (subject.id == localManga.manga.id) {
+		return if (subject.id == localMedia.manga.id) {
 			if (subject.isLocal) {
 				subject.copy(
-					manga = localManga.manga,
+					manga = localMedia.manga,
 				)
 			} else {
 				subject.copy(
-					localManga = runCatchingCancellable {
-						localManga.copy(
-							manga = localMangaRepository.getDetails(localManga.manga),
+					localMedia = runCatchingCancellable {
+						localMedia.copy(
+							manga = localMediaRepository.getDetails(localMedia.manga),
 						)
 					}.getOrNull() ?: subject.local,
 				)
@@ -90,7 +90,7 @@ class DetailsInteractor @Inject constructor(
 		}
 	}
 
-	suspend fun findRemote(seed: Manga) = localMangaRepository.getRemoteManga(seed)
+	suspend fun findRemote(seed: Media) = localMediaRepository.getRemoteMedia(seed)
 
 	private fun observeIncognitoMode() = settings.observeAsFlow(AppSettings.KEY_INCOGNITO_MODE) {
 		isIncognitoModeEnabled

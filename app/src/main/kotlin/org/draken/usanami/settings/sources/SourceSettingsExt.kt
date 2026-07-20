@@ -7,9 +7,9 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreferenceCompat
 import org.draken.usanami.R
-import org.draken.usanami.core.parser.EmptyMangaRepository
-import org.draken.usanami.core.parser.MangaRepository
-import org.draken.usanami.core.parser.MangaParserRepository
+import org.draken.usanami.core.parser.EmptyMediaRepository
+import org.draken.usanami.core.parser.MediaRepository
+import org.draken.usanami.core.parser.MediaParserRepository
 import tsuki.config.ConfigKey
 import tsuki.network.UserAgents
 import tsuki.util.mapToArray
@@ -19,13 +19,13 @@ import org.draken.usanami.settings.utils.EditTextDefaultSummaryProvider
 import org.draken.usanami.settings.utils.validation.DomainValidator
 import org.draken.usanami.settings.utils.validation.HeaderValidator
 
-fun PreferenceFragmentCompat.addPreferencesFromRepository(repository: MangaRepository) = when (repository) {
-	is MangaParserRepository -> addPreferencesFromParserRepository(repository)
-	is EmptyMangaRepository -> addPreferencesFromEmptyRepository()
+fun PreferenceFragmentCompat.addPreferencesFromRepository(repository: MediaRepository) = when (repository) {
+	is MediaParserRepository -> addPreferencesFromParserRepository(repository)
+	is EmptyMediaRepository -> addPreferencesFromEmptyRepository()
 	else -> Unit
 }
 
-private fun PreferenceFragmentCompat.addPreferencesFromParserRepository(repository: MangaParserRepository) {
+private fun PreferenceFragmentCompat.addPreferencesFromParserRepository(repository: MediaParserRepository) {
 	addPreferencesFromResource(R.xml.pref_source_parser)
 	val configKeys = repository.getConfigKeys()
 	val screen = preferenceScreen

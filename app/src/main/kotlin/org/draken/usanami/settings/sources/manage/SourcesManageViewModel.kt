@@ -5,24 +5,24 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import org.draken.usanami.R
-import org.draken.usanami.core.db.MangaDatabase
+import org.draken.usanami.core.db.MediaDatabase
 import org.draken.usanami.core.db.removeObserverAsync
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.ui.BaseViewModel
 import org.draken.usanami.core.ui.util.ReversibleAction
 import org.draken.usanami.core.util.ext.MutableEventFlow
 import org.draken.usanami.core.util.ext.call
-import org.draken.usanami.explore.data.MangaSourcesRepository
-import tsuki.model.MangaSource
+import org.draken.usanami.explore.data.MediaSourcesRepository
+import tsuki.model.MediaSource
 import tsuki.util.move
 import org.draken.usanami.settings.sources.model.SourceConfigItem
 import javax.inject.Inject
 
 @HiltViewModel
 class SourcesManageViewModel @Inject constructor(
-	private val database: MangaDatabase,
+	private val database: MediaDatabase,
 	private val settings: AppSettings,
-	private val repository: MangaSourcesRepository,
+	private val repository: MediaSourcesRepository,
 	private val listProducer: SourcesListProducer,
 ) : BaseViewModel() {
 
@@ -63,7 +63,7 @@ class SourcesManageViewModel @Inject constructor(
 		return oldPosItem.isEnabled && newPosItem.isEnabled && oldPosItem.isPinned == newPosItem.isPinned
 	}
 
-	fun setEnabled(source: MangaSource, isEnabled: Boolean) {
+	fun setEnabled(source: MediaSource, isEnabled: Boolean) {
 		launchJob(Dispatchers.Default) {
 			val rollback = repository.setSourcesEnabled(setOf(source), isEnabled)
 			if (!isEnabled) {
@@ -72,7 +72,7 @@ class SourcesManageViewModel @Inject constructor(
 		}
 	}
 
-	fun setPinned(source: MangaSource, isPinned: Boolean) {
+	fun setPinned(source: MediaSource, isPinned: Boolean) {
 		launchJob(Dispatchers.Default) {
 			val rollback = repository.setIsPinned(setOf(source), isPinned)
 			val message = if (isPinned) R.string.source_pinned else R.string.source_unpinned
@@ -80,7 +80,7 @@ class SourcesManageViewModel @Inject constructor(
 		}
 	}
 
-	fun bringToTop(source: MangaSource) {
+	fun bringToTop(source: MediaSource) {
 		val snapshot = content.value
 		launchJob(Dispatchers.Default) {
 			var oldPos = -1

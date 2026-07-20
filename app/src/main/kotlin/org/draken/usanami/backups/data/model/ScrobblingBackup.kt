@@ -8,7 +8,7 @@ import org.draken.usanami.scrobbling.common.data.ScrobblingEntity
 class ScrobblingBackup(
 	@SerialName("scrobbler") val scrobbler: Int,
 	@SerialName("id") val id: Int,
-	@SerialName("manga_id") val mangaId: Long,
+	@SerialName("manga_id") val mediaId: Long,
 	@SerialName("target_id") val targetId: Long,
 	@SerialName("status") val status: String?,
 	@SerialName("chapter") val chapter: Int,
@@ -19,7 +19,7 @@ class ScrobblingBackup(
 	constructor(entity: ScrobblingEntity) : this(
 		scrobbler = entity.scrobbler,
 		id = entity.id,
-		mangaId = entity.mangaId,
+		mediaId = entity.mediaId,
 		targetId = entity.targetId,
 		status = entity.status,
 		chapter = entity.chapter,
@@ -30,7 +30,7 @@ class ScrobblingBackup(
 	fun toEntity() = ScrobblingEntity(
 		scrobbler = scrobbler,
 		id = id,
-		mangaId = mangaId,
+		mediaId = mediaId,
 		targetId = targetId,
 		status = status,
 		chapter = chapter,

@@ -1,15 +1,15 @@
 package org.draken.usanami.explore.domain
 
 import org.draken.usanami.core.model.isNsfw
-import org.draken.usanami.core.parser.MangaRepository
+import org.draken.usanami.core.parser.MediaRepository
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.util.ext.asArrayList
 import org.draken.usanami.core.util.ext.printStackTraceDebug
-import org.draken.usanami.explore.data.MangaSourcesRepository
+import org.draken.usanami.explore.data.MediaSourcesRepository
 import org.draken.usanami.history.data.HistoryRepository
-import tsuki.model.Manga
-import tsuki.model.MangaListFilter
-import tsuki.model.MangaSource
+import tsuki.model.Media
+import tsuki.model.MediaListFilter
+import tsuki.model.MediaSource
 import tsuki.util.almostEquals
 import tsuki.util.runCatchingCancellable
 import org.draken.usanami.suggestions.domain.TagsBlacklist
@@ -17,12 +17,12 @@ import javax.inject.Inject
 
 class ExploreRepository @Inject constructor(
 	private val settings: AppSettings,
-	private val sourcesRepository: MangaSourcesRepository,
+	private val sourcesRepository: MediaSourcesRepository,
 	private val historyRepository: HistoryRepository,
-	private val mangaRepositoryFactory: MangaRepository.Factory,
+	private val mediaRepositoryFactory: MediaRepository.Factory,
 ) {
 
-	suspend fun findRandomManga(tagsLimit: Int): Manga {
+	suspend fun findRandomMedia(tagsLimit: Int): Media {
 		val tagsBlacklist = TagsBlacklist(settings.suggestionsTagsBlacklist, 0.4f)
 		val tags = historyRepository.getPopularTags(tagsLimit).mapNotNull {
 			if (it in tagsBlacklist) null else it.title
@@ -33,7 +33,7 @@ class ExploreRepository @Inject constructor(
 			val list = getList(sources.random(), tags, tagsBlacklist)
 			val manga = list.randomOrNull() ?: continue
 			val details = runCatchingCancellable {
-				mangaRepositoryFactory.create(manga.source).getDetails(manga)
+				mediaRepositoryFactory.create(manga.source).getDetails(manga)
 			}.getOrNull() ?: continue
 			if ((settings.isSuggestionsExcludeNsfw && details.isNsfw()) || details in tagsBlacklist) {
 				continue
@@ -43,7 +43,7 @@ class ExploreRepository @Inject constructor(
 		throw NoSuchElementException()
 	}
 
-	suspend fun findRandomManga(source: MangaSource, tagsLimit: Int): Manga {
+	suspend fun findRandomMedia(source: MediaSource, tagsLimit: Int): Media {
 		val tagsBlacklist = TagsBlacklist(settings.suggestionsTagsBlacklist, 0.4f)
 		val skipNsfw = settings.isSuggestionsExcludeNsfw && !source.isNsfw()
 		val tags = historyRepository.getPopularTags(tagsLimit).mapNotNull {
@@ -53,7 +53,7 @@ class ExploreRepository @Inject constructor(
 			val list = getList(source, tags, tagsBlacklist)
 			val manga = list.randomOrNull() ?: continue
 			val details = runCatchingCancellable {
-				mangaRepositoryFactory.create(manga.source).getDetails(manga)
+				mediaRepositoryFactory.create(manga.source).getDetails(manga)
 			}.getOrNull() ?: continue
 			if ((skipNsfw && details.isNsfw()) || details in tagsBlacklist) {
 				continue
@@ -64,11 +64,11 @@ class ExploreRepository @Inject constructor(
 	}
 
 	private suspend fun getList(
-		source: MangaSource,
+		source: MediaSource,
 		tags: List<String>,
 		blacklist: TagsBlacklist,
-	): List<Manga> = runCatchingCancellable {
-		val repository = mangaRepositoryFactory.create(source)
+	): List<Media> = runCatchingCancellable {
+		val repository = mediaRepositoryFactory.create(source)
 		val order = repository.sortOrders.random()
 		val availableTags = repository.getFilterOptions().availableTags
 		val tag = tags.firstNotNullOfOrNull { title ->
@@ -77,7 +77,7 @@ class ExploreRepository @Inject constructor(
 		val list = repository.getList(
 			offset = 0,
 			order = order,
-			filter = MangaListFilter(tags = setOfNotNull(tag)),
+			filter = MediaListFilter(tags = setOfNotNull(tag)),
 		).asArrayList()
 		if (settings.isSuggestionsExcludeNsfw) {
 			list.removeAll { it.isNsfw() }

@@ -5,13 +5,13 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.PrimaryKey
 import org.draken.usanami.core.db.TABLE_HISTORY
-import org.draken.usanami.core.db.entity.MangaEntity
+import org.draken.usanami.core.db.entity.MediaEntity
 
 @Entity(
 	tableName = TABLE_HISTORY,
 	foreignKeys = [
 		ForeignKey(
-			entity = MangaEntity::class,
+			entity = MediaEntity::class,
 			parentColumns = ["manga_id"],
 			childColumns = ["manga_id"],
 			onDelete = ForeignKey.CASCADE,
@@ -20,13 +20,13 @@ import org.draken.usanami.core.db.entity.MangaEntity
 )
 data class HistoryEntity(
 	@PrimaryKey(autoGenerate = false)
-	@ColumnInfo(name = "manga_id") val mangaId: Long,
+	@ColumnInfo(name = "manga_id") val mediaId: Long,
 	@ColumnInfo(name = "created_at") val createdAt: Long,
 	@ColumnInfo(name = "updated_at") val updatedAt: Long,
-	@ColumnInfo(name = "chapter_id") val chapterId: Long,
+	@ColumnInfo(name = "chapter_id") val episodeId: Long,
 	@ColumnInfo(name = "page") val page: Int,
 	@ColumnInfo(name = "scroll") val scroll: Float,
 	@ColumnInfo(name = "percent") val percent: Float,
 	@ColumnInfo(name = "deleted_at") val deletedAt: Long,
-	@ColumnInfo(name = "chapters") val chaptersCount: Int,
+	@ColumnInfo(name = "episodes") val episodesCount: Int,
 )

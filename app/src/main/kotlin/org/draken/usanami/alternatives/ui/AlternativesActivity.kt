@@ -29,13 +29,13 @@ import org.draken.usanami.list.ui.adapter.emptyStateListAD
 import org.draken.usanami.list.ui.adapter.loadingFooterAD
 import org.draken.usanami.list.ui.adapter.loadingStateAD
 import org.draken.usanami.list.ui.model.ListModel
-import tsuki.model.Manga
+import tsuki.model.Media
 import javax.inject.Inject
 
 @AndroidEntryPoint
 class AlternativesActivity : BaseActivity<ActivityAlternativesBinding>(),
 	ListStateHolderListener,
-	OnListItemClickListener<MangaAlternativeModel> {
+	OnListItemClickListener<MediaAlternativeModel> {
 
 	@Inject
 	lateinit var coil: ImageLoader
@@ -88,7 +88,7 @@ class AlternativesActivity : BaseActivity<ActivityAlternativesBinding>(),
 		return insets.consumeAllSystemBarsInsets()
 	}
 
-	override fun onItemClick(item: MangaAlternativeModel, view: View) {
+	override fun onItemClick(item: MediaAlternativeModel, view: View) {
 		when (view.id) {
 			R.id.chip_source -> router.openSearch(item.manga.source, viewModel.manga.title)
 			R.id.button_migrate -> confirmMigration(item.manga)
@@ -102,7 +102,7 @@ class AlternativesActivity : BaseActivity<ActivityAlternativesBinding>(),
 
 	override fun onFooterButtonClick() = viewModel.continueSearch()
 
-	private fun confirmMigration(target: Manga) {
+	private fun confirmMigration(target: Media) {
 		buildAlertDialog(this, isCentered = true) {
 			setIcon(R.drawable.ic_replace)
 			setTitle(R.string.media_migration)

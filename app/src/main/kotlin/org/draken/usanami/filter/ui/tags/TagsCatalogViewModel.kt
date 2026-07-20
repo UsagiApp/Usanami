@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
-import org.draken.usanami.core.parser.MangaDataRepository
+import org.draken.usanami.core.parser.MediaDataRepository
 import org.draken.usanami.core.ui.BaseViewModel
 import org.draken.usanami.filter.ui.FilterCoordinator
 import org.draken.usanami.filter.ui.model.FilterProperty
@@ -23,24 +23,24 @@ import org.draken.usanami.list.ui.model.ListModel
 import org.draken.usanami.list.ui.model.LoadingState
 import org.draken.usanami.list.ui.model.toErrorFooter
 import org.draken.usanami.list.ui.model.toErrorState
-import tsuki.model.MangaTag
+import tsuki.model.MediaTag
 
 @HiltViewModel(assistedFactory = TagsCatalogViewModel.Factory::class)
 class TagsCatalogViewModel @AssistedInject constructor(
 	@Assisted private val filter: FilterCoordinator,
 	@Assisted private val isExcluded: Boolean,
-	private val mangaDataRepository: MangaDataRepository,
+	private val mediaDataRepository: MediaDataRepository,
 ) : BaseViewModel() {
 
 	val searchQuery = MutableStateFlow("")
 
-	private val filterProperty: StateFlow<FilterProperty<MangaTag>>
+	private val filterProperty: StateFlow<FilterProperty<MediaTag>>
 		get() = if (isExcluded) filter.tagsExcluded else filter.tags
 
 	@Suppress("RemoveExplicitTypeArguments")
 	private val tags: StateFlow<List<ListModel>> = combine(
 		filter.getAllTags(),
-		flow<Collection<MangaTag>> { emit(emptyList()); emit(mangaDataRepository.findTags(filter.mangaSource)) },
+		flow<Collection<MediaTag>> { emit(emptyList()); emit(mediaDataRepository.findTags(filter.mangaSource)) },
 		filterProperty.map { it.selectedItems },
 	) { available, cached, selected ->
 		buildList(available, cached, selected)
@@ -52,7 +52,7 @@ class TagsCatalogViewModel @AssistedInject constructor(
 		}
 	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Lazily, listOf(LoadingState))
 
-	fun handleTagClick(tag: MangaTag, isChecked: Boolean) {
+	fun handleTagClick(tag: MediaTag, isChecked: Boolean) {
 		if (isExcluded) {
 			filter.toggleTagExclude(tag, !isChecked)
 		} else {
@@ -61,9 +61,9 @@ class TagsCatalogViewModel @AssistedInject constructor(
 	}
 
 	private fun buildList(
-		available: Result<List<MangaTag>>,
-		cached: Collection<MangaTag>,
-		selected: Set<MangaTag>,
+		available: Result<List<MediaTag>>,
+		cached: Collection<MediaTag>,
+		selected: Set<MediaTag>,
 	): List<ListModel> {
 		val capacity = (available.getOrNull()?.size ?: 1) + cached.size
 		val result = ArrayList<ListModel>(capacity)

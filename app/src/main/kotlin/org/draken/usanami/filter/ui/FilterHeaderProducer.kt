@@ -8,17 +8,17 @@ import org.draken.usanami.core.ui.widgets.ChipsView
 import org.draken.usanami.filter.data.PersistableFilter
 import org.draken.usanami.filter.ui.model.FilterHeaderModel
 import org.draken.usanami.filter.ui.model.FilterProperty
-import tsuki.model.MangaListFilter
-import tsuki.model.MangaListFilterCapabilities
-import tsuki.model.MangaSource
-import tsuki.model.MangaTag
+import tsuki.model.MediaListFilter
+import tsuki.model.MediaListFilterCapabilities
+import tsuki.model.MediaSource
+import tsuki.model.MediaTag
 import tsuki.util.toTitleCase
-import org.draken.usanami.search.domain.MangaSearchRepository
+import org.draken.usanami.search.domain.MediaSearchRepository
 import javax.inject.Inject
 import androidx.appcompat.R as appcompatR
 
 class FilterHeaderProducer @Inject constructor(
-    private val searchRepository: MangaSearchRepository,
+    private val searchRepository: MediaSearchRepository,
 ) {
 
     fun observeHeader(filterCoordinator: FilterCoordinator): Flow<FilterHeaderModel> {
@@ -44,11 +44,11 @@ class FilterHeaderProducer @Inject constructor(
     }
 
     private suspend fun createChipsList(
-        source: MangaSource,
-        capabilities: MangaListFilterCapabilities,
+        source: MediaSource,
+        capabilities: MediaListFilterCapabilities,
         savedFilters: FilterProperty<PersistableFilter>,
-        tagsProperty: FilterProperty<MangaTag>,
-        snapshot: MangaListFilter,
+        tagsProperty: FilterProperty<MediaTag>,
+        snapshot: MediaListFilter,
         limit: Int,
     ): List<ChipsView.ChipModel> {
         val result = ArrayDeque<ChipsView.ChipModel>(savedFilters.availableItems.size + limit + 3)
@@ -165,7 +165,7 @@ class FilterHeaderProducer @Inject constructor(
                 ),
             )
         }
-        val hasTags = result.any { it.data is MangaTag }
+        val hasTags = result.any { it.data is MediaTag }
         if (hasTags) {
             result.addFirst(moreTagsChip())
         }

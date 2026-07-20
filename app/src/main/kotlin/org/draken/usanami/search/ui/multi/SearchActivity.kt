@@ -26,14 +26,14 @@ import org.draken.usanami.core.util.ext.observeEvent
 import org.draken.usanami.core.util.ext.systemBarsInsets
 import org.draken.usanami.databinding.ActivitySearchBinding
 import org.draken.usanami.list.domain.ListFilterOption
-import org.draken.usanami.list.ui.MangaSelectionDecoration
-import org.draken.usanami.list.ui.adapter.MangaListListener
+import org.draken.usanami.list.ui.MediaSelectionDecoration
+import org.draken.usanami.list.ui.adapter.MediaListListener
 import org.draken.usanami.list.ui.adapter.TypedListSpacingDecoration
 import org.draken.usanami.list.ui.model.ListHeader
-import org.draken.usanami.list.ui.model.MangaListModel
+import org.draken.usanami.list.ui.model.MediaListModel
 import org.draken.usanami.list.ui.size.DynamicItemSizeResolver
-import tsuki.model.Manga
-import tsuki.model.MangaTag
+import tsuki.model.Media
+import tsuki.model.MediaTag
 import org.draken.usanami.search.domain.SearchKind
 import org.draken.usanami.search.ui.multi.adapter.SearchAdapter
 import javax.inject.Inject
@@ -41,7 +41,7 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class SearchActivity :
 	BaseActivity<ActivitySearchBinding>(),
-	MangaListListener,
+	MediaListListener,
 	ListSelectionController.Callback {
 
 	@Inject
@@ -74,7 +74,7 @@ class SearchActivity :
 			}
 		}
 		val sizeResolver = DynamicItemSizeResolver(resources, this, settings, adjustWidth = true)
-		val selectionDecoration = MangaSelectionDecoration(this)
+		val selectionDecoration = MediaSelectionDecoration(this)
 		selectionController = ListSelectionController(
 			appCompatDelegate = delegate,
 			decoration = selectionDecoration,
@@ -116,27 +116,27 @@ class SearchActivity :
 		return insets.consumeAllSystemBarsInsets()
 	}
 
-	override fun onItemClick(item: MangaListModel, view: View) {
+	override fun onItemClick(item: MediaListModel, view: View) {
 		if (!selectionController.onItemClick(item.id)) {
-			router.openDetails(item.toMangaWithOverride())
+			router.openDetails(item.toMediaWithOverride())
 		}
 	}
 
-	override fun onItemLongClick(item: MangaListModel, view: View): Boolean {
+	override fun onItemLongClick(item: MediaListModel, view: View): Boolean {
 		return selectionController.onItemLongClick(view, item.id)
 	}
 
-	override fun onItemContextClick(item: MangaListModel, view: View): Boolean {
+	override fun onItemContextClick(item: MediaListModel, view: View): Boolean {
 		return selectionController.onItemContextClick(view, item.id)
 	}
 
-	override fun onReadClick(manga: Manga, view: View) {
+	override fun onReadClick(manga: Media, view: View) {
 		if (!selectionController.onItemClick(manga.id)) {
 			router.openReader(manga)
 		}
 	}
 
-	override fun onTagClick(manga: Manga, tag: MangaTag, view: View) {
+	override fun onTagClick(manga: Media, tag: MediaTag, view: View) {
 		if (!selectionController.onItemClick(manga.id)) {
 			router.openList(tag)
 		}
@@ -176,7 +176,7 @@ class SearchActivity :
 	override fun onActionItemClicked(controller: ListSelectionController, mode: ActionMode?, item: MenuItem): Boolean {
 		return when (item.itemId) {
 			R.id.action_share -> {
-				ShareHelper(this).shareMangaLinks(collectSelectedItems())
+				ShareHelper(this).shareMediaLinks(collectSelectedItems())
 				mode?.finish()
 				true
 			}
@@ -197,7 +197,7 @@ class SearchActivity :
 		}
 	}
 
-	private fun collectSelectedItems(): Set<Manga> {
+	private fun collectSelectedItems(): Set<Media> {
 		return viewModel.getItems(selectionController.peekCheckedIds())
 	}
 }

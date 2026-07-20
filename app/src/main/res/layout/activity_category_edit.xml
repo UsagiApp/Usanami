@@ -73,7 +73,7 @@
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
 				android:layout_marginTop="16dp"
-				android:text="@string/check_for_new_chapters"
+				android:text="@string/check_for_new_episodes"
 				android:visibility="gone"
 				tools:visibility="visible" />
 

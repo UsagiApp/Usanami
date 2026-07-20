@@ -8,7 +8,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 import org.draken.usanami.R
-import org.draken.usanami.core.db.MangaDatabase
+import org.draken.usanami.core.db.MediaDatabase
 import org.draken.usanami.core.util.ext.toRequestBody
 import tsuki.util.await
 import tsuki.util.json.getStringOrNull
@@ -19,8 +19,8 @@ import tsuki.util.toAbsoluteUrl
 import org.draken.usanami.scrobbling.common.data.ScrobblerRepository
 import org.draken.usanami.scrobbling.common.data.ScrobblerStorage
 import org.draken.usanami.scrobbling.common.data.ScrobblingEntity
-import org.draken.usanami.scrobbling.common.domain.model.ScrobblerManga
-import org.draken.usanami.scrobbling.common.domain.model.ScrobblerMangaInfo
+import org.draken.usanami.scrobbling.common.domain.model.ScrobblerMedia
+import org.draken.usanami.scrobbling.common.domain.model.ScrobblerMediaInfo
 import org.draken.usanami.scrobbling.common.domain.model.ScrobblerService
 import org.draken.usanami.scrobbling.common.domain.model.ScrobblerType
 import org.draken.usanami.scrobbling.common.domain.model.ScrobblerUser
@@ -37,7 +37,7 @@ class ShikimoriRepository @Inject constructor(
 	@ApplicationContext context: Context,
 	@ScrobblerType(ScrobblerService.SHIKIMORI) private val okHttp: OkHttpClient,
 	@ScrobblerType(ScrobblerService.SHIKIMORI) private val storage: ScrobblerStorage,
-	private val db: MangaDatabase,
+	private val db: MediaDatabase,
 ) : ScrobblerRepository {
 
 	private val clientId = context.getString(R.string.shikimori_clientId)
@@ -83,15 +83,15 @@ class ShikimoriRepository @Inject constructor(
 			return storage.user
 		}
 
-	override suspend fun unregister(mangaId: Long) {
-		return db.getScrobblingDao().delete(ScrobblerService.SHIKIMORI.id, mangaId)
+	override suspend fun unregister(mediaId: Long) {
+		return db.getScrobblingDao().delete(ScrobblerService.SHIKIMORI.id, mediaId)
 	}
 
 	override fun logout() {
 		storage.clear()
 	}
 
-	override suspend fun findManga(query: String, offset: Int): List<ScrobblerManga> {
+	override suspend fun findMedia(query: String, offset: Int): List<ScrobblerMedia> {
 		val page = offset / MANGA_PAGE_SIZE
 		val pageOffset = offset % MANGA_PAGE_SIZE
 		val url = BASE_URL.toHttpUrl().newBuilder()
@@ -104,18 +104,18 @@ class ShikimoriRepository @Inject constructor(
 			.build()
 		val request = Request.Builder().url(url).get().build()
 		val response = okHttp.newCall(request).await().parseJsonArray()
-		val list = response.mapJSON { ScrobblerManga(it, query) }
+		val list = response.mapJSON { ScrobblerMedia(it, query) }
 		return if (pageOffset != 0) list.drop(pageOffset) else list
 	}
 
-	override suspend fun createRate(mangaId: Long, scrobblerMangaId: Long) {
+	override suspend fun createRate(mediaId: Long, scrobblerMediaId: Long) {
 		val user = cachedUser ?: loadUser()
 		val payload = JSONObject()
 		payload.put(
 			"user_rate",
 			JSONObject().apply {
-				put("target_id", scrobblerMangaId)
-				put("target_type", "Manga")
+				put("target_id", scrobblerMediaId)
+				put("target_type", "Media")
 				put("user_id", user.id)
 			},
 		)
@@ -126,15 +126,15 @@ class ShikimoriRepository @Inject constructor(
 			.build()
 		val request = Request.Builder().url(url).post(payload.toRequestBody()).build()
 		val response = okHttp.newCall(request).await().parseJson()
-		saveRate(response, mangaId)
+		saveRate(response, mediaId)
 	}
 
-	override suspend fun updateRate(rateId: Int, mangaId: Long, chapter: Int) {
+	override suspend fun updateRate(rateId: Int, mediaId: Long, chapter: Int) {
 		val payload = JSONObject()
 		payload.put(
 			"user_rate",
 			JSONObject().apply {
-				put("chapters", chapter)
+				put("episodes", chapter)
 			},
 		)
 		val url = BASE_URL.toHttpUrl().newBuilder()
@@ -145,10 +145,10 @@ class ShikimoriRepository @Inject constructor(
 			.build()
 		val request = Request.Builder().url(url).patch(payload.toRequestBody()).build()
 		val response = okHttp.newCall(request).await().parseJson()
-		saveRate(response, mangaId)
+		saveRate(response, mediaId)
 	}
 
-	override suspend fun updateRate(rateId: Int, mangaId: Long, rating: Float, status: String?, comment: String?) {
+	override suspend fun updateRate(rateId: Int, mediaId: Long, rating: Float, status: String?, comment: String?) {
 		val payload = JSONObject()
 		payload.put(
 			"user_rate",
@@ -170,32 +170,32 @@ class ShikimoriRepository @Inject constructor(
 			.build()
 		val request = Request.Builder().url(url).patch(payload.toRequestBody()).build()
 		val response = okHttp.newCall(request).await().parseJson()
-		saveRate(response, mangaId)
+		saveRate(response, mediaId)
 	}
 
-	override suspend fun getMangaInfo(id: Long): ScrobblerMangaInfo {
+	override suspend fun getMediaInfo(id: Long): ScrobblerMediaInfo {
 		val request = Request.Builder()
 			.get()
 			.url("${BASE_URL}api/mangas/$id")
 		val response = okHttp.newCall(request.build()).await().parseJson()
-		return ScrobblerMangaInfo(response)
+		return ScrobblerMediaInfo(response)
 	}
 
-	private suspend fun saveRate(json: JSONObject, mangaId: Long) {
+	private suspend fun saveRate(json: JSONObject, mediaId: Long) {
 		val entity = ScrobblingEntity(
 			scrobbler = ScrobblerService.SHIKIMORI.id,
 			id = json.getInt("id"),
-			mangaId = mangaId,
+			mediaId = mediaId,
 			targetId = json.getLong("target_id"),
 			status = json.getString("status"),
-			chapter = json.getInt("chapters"),
+			chapter = json.getInt("episodes"),
 			comment = json.getString("text"),
 			rating = (json.getDouble("score").toFloat() / 10f).coerceIn(0f, 1f),
 		)
 		db.getScrobblingDao().upsert(entity)
 	}
 
-	private fun ScrobblerManga(json: JSONObject, sourceTitle: String) = ScrobblerManga(
+	private fun ScrobblerMedia(json: JSONObject, sourceTitle: String) = ScrobblerMedia(
 		id = json.getLong("id"),
 		name = json.getString("name"),
 		altName = json.getStringOrNull("russian"),
@@ -205,7 +205,7 @@ class ShikimoriRepository @Inject constructor(
 			|| json.getStringOrNull("russian")?.equals(sourceTitle, ignoreCase = true) == true
 	)
 
-	private fun ScrobblerMangaInfo(json: JSONObject) = ScrobblerMangaInfo(
+	private fun ScrobblerMediaInfo(json: JSONObject) = ScrobblerMediaInfo(
 		id = json.getLong("id"),
 		name = json.getString("name"),
 		cover = json.getJSONObject("image").getString("preview").toAbsoluteUrl(DOMAIN),

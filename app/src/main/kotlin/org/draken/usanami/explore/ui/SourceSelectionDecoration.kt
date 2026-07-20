@@ -13,7 +13,7 @@ import org.draken.usanami.R
 import org.draken.usanami.core.ui.list.decor.AbstractSelectionItemDecoration
 import org.draken.usanami.core.util.ext.getItem
 import org.draken.usanami.core.util.ext.getThemeColor
-import org.draken.usanami.explore.ui.model.MangaSourceItem
+import org.draken.usanami.explore.ui.model.MediaSourceItem
 import androidx.appcompat.R as appcompatR
 import com.google.android.material.R as materialR
 
@@ -36,7 +36,7 @@ class SourceSelectionDecoration(context: Context) : AbstractSelectionItemDecorat
 
 	override fun getItemId(parent: RecyclerView, child: View): Long {
 		val holder = parent.getChildViewHolder(child) ?: return NO_ID
-		val item = holder.getItem(MangaSourceItem::class.java) ?: return NO_ID
+		val item = holder.getItem(MediaSourceItem::class.java) ?: return NO_ID
 		return item.id
 	}
 

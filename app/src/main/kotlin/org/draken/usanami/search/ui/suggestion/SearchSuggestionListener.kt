@@ -2,20 +2,20 @@ package org.draken.usanami.search.ui.suggestion
 
 import android.text.TextWatcher
 import android.widget.TextView
-import tsuki.model.Manga
-import tsuki.model.MangaSource
-import tsuki.model.MangaTag
+import tsuki.model.Media
+import tsuki.model.MediaSource
+import tsuki.model.MediaTag
 import org.draken.usanami.search.domain.SearchKind
 
 interface SearchSuggestionListener : TextWatcher, TextView.OnEditorActionListener {
 
-	fun onMangaClick(manga: Manga)
+	fun onMediaClick(manga: Media)
 
 	fun onQueryClick(query: String, kind: SearchKind, submit: Boolean)
 
-	fun onSourceToggle(source: MangaSource, isEnabled: Boolean)
+	fun onSourceToggle(source: MediaSource, isEnabled: Boolean)
 
-	fun onSourceClick(source: MangaSource)
+	fun onSourceClick(source: MediaSource)
 
-	fun onTagClick(tag: MangaTag)
+	fun onTagClick(tag: MediaTag)
 }

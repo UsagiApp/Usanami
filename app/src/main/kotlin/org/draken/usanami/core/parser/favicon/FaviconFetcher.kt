@@ -27,17 +27,17 @@ import okio.IOException
 import okio.Path.Companion.toOkioPath
 import org.draken.usanami.R
 import org.draken.usanami.core.exceptions.CloudFlareProtectedException
-import org.draken.usanami.core.model.MangaSource
-import org.draken.usanami.core.parser.EmptyMangaRepository
-import org.draken.usanami.core.parser.MangaRepository
-import org.draken.usanami.core.parser.MangaParserRepository
-import org.draken.usanami.core.parser.external.ExternalMangaRepository
+import org.draken.usanami.core.model.MediaSource
+import org.draken.usanami.core.parser.EmptyMediaRepository
+import org.draken.usanami.core.parser.MediaRepository
+import org.draken.usanami.core.parser.MediaParserRepository
+import org.draken.usanami.core.parser.external.ExternalMediaRepository
 import org.draken.usanami.core.util.MimeTypes
 import org.draken.usanami.core.util.ext.fetch
 import org.draken.usanami.core.util.ext.printStackTraceDebug
 import org.draken.usanami.core.util.ext.toMimeTypeOrNull
 import org.draken.usanami.local.data.FaviconCache
-import org.draken.usanami.local.data.LocalMangaRepository
+import org.draken.usanami.local.data.LocalMediaRepository
 import org.draken.usanami.local.data.LocalStorageCache
 import tsuki.util.runCatchingCancellable
 import java.io.File
@@ -48,29 +48,29 @@ class FaviconFetcher(
 	private val uri: Uri,
 	private val options: Options,
 	private val imageLoader: ImageLoader,
-	private val mangaRepositoryFactory: MangaRepository.Factory,
+	private val mediaRepositoryFactory: MediaRepository.Factory,
 	private val localStorageCache: LocalStorageCache,
 ) : Fetcher {
 
 	override suspend fun fetch(): FetchResult? {
-		val mangaSource = MangaSource(uri.schemeSpecificPart)
+		val mangaSource = MediaSource(uri.schemeSpecificPart)
 
-		return when (val repo = mangaRepositoryFactory.create(mangaSource)) {
-			is MangaParserRepository -> fetchParserFavicon(repo)
-			is ExternalMangaRepository -> fetchPluginIcon(repo)
-			is EmptyMangaRepository -> ImageFetchResult(
+		return when (val repo = mediaRepositoryFactory.create(mangaSource)) {
+			is MediaParserRepository -> fetchParserFavicon(repo)
+			is ExternalMediaRepository -> fetchPluginIcon(repo)
+			is EmptyMediaRepository -> ImageFetchResult(
 				image = ColorImage(Color.WHITE),
 				isSampled = false,
 				dataSource = DataSource.MEMORY,
 			)
 
-			is LocalMangaRepository -> imageLoader.fetch(R.drawable.ic_storage, options)
+			is LocalMediaRepository -> imageLoader.fetch(R.drawable.ic_storage, options)
 
 			else -> throw IllegalArgumentException("Unsupported repo ${repo.javaClass.simpleName}")
 		}
 	}
 
-	private suspend fun fetchParserFavicon(repository: MangaParserRepository): FetchResult {
+	private suspend fun fetchParserFavicon(repository: MediaParserRepository): FetchResult {
 		val sizePx = maxOf(
 			options.size.width.pxOrElse { FALLBACK_SIZE },
 			options.size.height.pxOrElse { FALLBACK_SIZE },
@@ -111,7 +111,7 @@ class FaviconFetcher(
 		throwNSEE(lastError)
 	}
 
-	private suspend fun fetchPluginIcon(repository: ExternalMangaRepository): FetchResult {
+	private suspend fun fetchPluginIcon(repository: ExternalMediaRepository): FetchResult {
 		val source = repository.source
 		val pm = options.context.packageManager
 		val icon = runInterruptible {
@@ -156,7 +156,7 @@ class FaviconFetcher(
 	)
 
 	class Factory @Inject constructor(
-		private val mangaRepositoryFactory: MangaRepository.Factory,
+		private val mediaRepositoryFactory: MediaRepository.Factory,
 		@FaviconCache private val faviconCache: LocalStorageCache,
 	) : Fetcher.Factory<CoilUri> {
 
@@ -165,7 +165,7 @@ class FaviconFetcher(
 			options: Options,
 			imageLoader: ImageLoader
 		): Fetcher? = if (data.scheme == URI_SCHEME_FAVICON) {
-			FaviconFetcher(data.toAndroidUri(), options, imageLoader, mangaRepositoryFactory, faviconCache)
+			FaviconFetcher(data.toAndroidUri(), options, imageLoader, mediaRepositoryFactory, faviconCache)
 		} else {
 			null
 		}

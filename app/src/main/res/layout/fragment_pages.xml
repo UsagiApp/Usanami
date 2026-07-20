@@ -37,7 +37,7 @@
 		android:layout_marginEnd="@dimen/margin_normal"
 		android:layout_marginBottom="@dimen/margin_normal"
 		android:gravity="center"
-		android:text="@string/chapters_empty"
+		android:text="@string/episodes_empty"
 		android:textAlignment="center"
 		android:textAppearance="?attr/textAppearanceBodyLarge"
 		android:visibility="gone"

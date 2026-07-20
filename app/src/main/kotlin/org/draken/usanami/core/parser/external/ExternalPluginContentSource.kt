@@ -10,14 +10,14 @@ import org.draken.usanami.core.exceptions.IncompatiblePluginException
 import tsuki.model.ContentRating
 import tsuki.model.ContentType
 import tsuki.model.Demographic
-import tsuki.model.Manga
-import tsuki.model.MangaChapter
-import tsuki.model.MangaListFilter
-import tsuki.model.MangaListFilterCapabilities
-import tsuki.model.MangaListFilterOptions
-import tsuki.model.MangaPage
-import tsuki.model.MangaState
-import tsuki.model.MangaTag
+import tsuki.model.Media
+import tsuki.model.Episode
+import tsuki.model.MediaListFilter
+import tsuki.model.MediaListFilterCapabilities
+import tsuki.model.MediaListFilterOptions
+import tsuki.model.MediaPage
+import tsuki.model.MediaState
+import tsuki.model.MediaTag
 import tsuki.model.SortOrder
 import tsuki.util.find
 import tsuki.util.ifNullOrEmpty
@@ -29,14 +29,14 @@ import java.util.Locale
 
 class ExternalPluginContentSource(
 	private val contentResolver: ContentResolver,
-	private val source: ExternalMangaSource,
+	private val source: ExternalMediaSource,
 ) {
 
 	@Blocking
 	@WorkerThread
-	fun getListFilterOptions() = MangaListFilterOptions(
+	fun getListFilterOptions() = MediaListFilterOptions(
 		availableTags = fetchTags(),
-		availableStates = fetchEnumSet(MangaState::class.java, "filter/states"),
+		availableStates = fetchEnumSet(MediaState::class.java, "filter/states"),
 		availableContentRating = fetchEnumSet(ContentRating::class.java, "filter/content_ratings"),
 		availableContentTypes = fetchEnumSet(ContentType::class.java, "filter/content_types"),
 		availableDemographics = fetchEnumSet(Demographic::class.java, "filter/demographics"),
@@ -45,7 +45,7 @@ class ExternalPluginContentSource(
 
 	@Blocking
 	@WorkerThread
-	fun getList(offset: Int, order: SortOrder, filter: MangaListFilter): List<Manga> {
+	fun getList(offset: Int, order: SortOrder, filter: MediaListFilter): List<Media> {
 		val uri = "content://${source.authority}/manga".toUri().buildUpon()
 		uri.appendQueryParameter("offset", offset.toString())
 		filter.tags.forEach { uri.appendQueryParameter("tags_include", "${it.key}=${it.title}") }
@@ -62,10 +62,10 @@ class ExternalPluginContentSource(
 		return contentResolver.query(uri.build(), null, null, null, order.name)
 			.safe()
 			.use { cursor ->
-				val result = ArrayList<Manga>(cursor.count)
+				val result = ArrayList<Media>(cursor.count)
 				if (cursor.moveToFirst()) {
 					do {
-						result += cursor.getManga()
+						result += cursor.getMedia()
 					} while (cursor.moveToNext())
 				}
 				result
@@ -74,10 +74,10 @@ class ExternalPluginContentSource(
 
 	@Blocking
 	@WorkerThread
-	fun getDetails(manga: Manga): Manga {
-		val chapters = queryChapters(manga.url)
+	fun getDetails(manga: Media): Media {
+		val episodes = queryEpisodes(manga.url)
 		val details = queryDetails(manga.url)
-		return Manga(
+		return Media(
 			id = manga.id,
 			title = details.title.ifBlank { manga.title },
 			altTitles = details.altTitles.ifEmpty { manga.altTitles },
@@ -91,25 +91,25 @@ class ExternalPluginContentSource(
 			authors = details.authors.ifEmpty { manga.authors },
 			largeCoverUrl = details.largeCoverUrl.ifNullOrEmpty { manga.largeCoverUrl },
 			description = details.description.ifNullOrEmpty { manga.description },
-			chapters = chapters,
+			episodes = episodes,
 			source = source,
 		)
 	}
 
 	@Blocking
 	@WorkerThread
-	fun getPages(chapter: MangaChapter): List<MangaPage> {
-		val uri = "content://${source.authority}/chapters".toUri()
+	fun getPages(chapter: Episode): List<MediaPage> {
+		val uri = "content://${source.authority}/episodes".toUri()
 			.buildUpon()
 			.appendPath(chapter.url)
 			.build()
 		return contentResolver.query(uri, null, null, null, null)
 			.safe()
 			.use { cursor ->
-				val result = ArrayList<MangaPage>(cursor.count)
+				val result = ArrayList<MediaPage>(cursor.count)
 				if (cursor.moveToFirst()) {
 					do {
-						result += MangaPage(
+						result += MediaPage(
 							id = cursor.getLong(COLUMN_ID),
 							url = cursor.getString(COLUMN_URL),
 							preview = cursor.getStringOrNull(COLUMN_PREVIEW),
@@ -123,15 +123,15 @@ class ExternalPluginContentSource(
 
 	@Blocking
 	@WorkerThread
-	private fun fetchTags(): Set<MangaTag> {
+	private fun fetchTags(): Set<MediaTag> {
 		val uri = "content://${source.authority}/filter/tags".toUri()
 		return contentResolver.query(uri, null, null, null, null)
 			.safe()
 			.use { cursor ->
-				val result = ArraySet<MangaTag>(cursor.count)
+				val result = ArraySet<MediaTag>(cursor.count)
 				if (cursor.moveToFirst()) {
 					do {
-						result += MangaTag(
+						result += MediaTag(
 							key = cursor.getString(COLUMN_KEY),
 							title = cursor.getString(COLUMN_TITLE),
 							source = source,
@@ -176,19 +176,19 @@ class ExternalPluginContentSource(
 			}
 	}
 
-	fun getCapabilities(): MangaSourceCapabilities? {
+	fun getCapabilities(): MediaSourceCapabilities? {
 		val uri = "content://${source.authority}/capabilities".toUri()
 		return contentResolver.query(uri, null, null, null, null)
 			.safe()
 			.use { cursor ->
 				if (cursor.moveToFirst()) {
-					MangaSourceCapabilities(
+					MediaSourceCapabilities(
 						availableSortOrders = cursor.getStringOrNull(COLUMN_SORT_ORDERS)
 							?.split(',')
 							?.mapNotNullTo(EnumSet.noneOf(SortOrder::class.java)) {
 								SortOrder.entries.find(it)
 							}.orEmpty(),
-						listFilterCapabilities = MangaListFilterCapabilities(
+						listFilterCapabilities = MediaListFilterCapabilities(
 							isMultipleTagsSupported = cursor.getBooleanOrDefault(COLUMN_MULTIPLE_TAGS, false),
 							isTagsExclusionSupported = cursor.getBooleanOrDefault(COLUMN_TAGS_EXCLUSION, false),
 							isSearchSupported = cursor.getBooleanOrDefault(COLUMN_SEARCH, false),
@@ -208,7 +208,7 @@ class ExternalPluginContentSource(
 			}
 	}
 
-	private fun queryDetails(url: String): Manga {
+	private fun queryDetails(url: String): Media {
 		val uri = "content://${source.authority}/manga".toUri()
 			.buildUpon()
 			.appendPath(url)
@@ -217,22 +217,22 @@ class ExternalPluginContentSource(
 			.safe()
 			.use { cursor ->
 				cursor.moveToFirst()
-				cursor.getManga()
+				cursor.getMedia()
 			}
 	}
 
-	private fun queryChapters(url: String): List<MangaChapter> {
-		val uri = "content://${source.authority}/manga/chapters".toUri()
+	private fun queryEpisodes(url: String): List<Episode> {
+		val uri = "content://${source.authority}/manga/episodes".toUri()
 			.buildUpon()
 			.appendPath(url)
 			.build()
 		return contentResolver.query(uri, null, null, null, null)
 			.safe()
 			.use { cursor ->
-				val result = ArrayList<MangaChapter>(cursor.count)
+				val result = ArrayList<Episode>(cursor.count)
 				if (cursor.moveToFirst()) {
 					do {
-						result += MangaChapter(
+						result += Episode(
 							id = cursor.getLong(COLUMN_ID),
 							title = cursor.getStringOrNull(COLUMN_NAME),
 							number = cursor.getFloatOrDefault(COLUMN_NUMBER, 0f),
@@ -249,7 +249,7 @@ class ExternalPluginContentSource(
 			}
 	}
 
-	private fun ExternalPluginCursor.getManga() = Manga(
+	private fun ExternalPluginCursor.getMedia() = Media(
 		id = getLong(COLUMN_ID),
 		title = getString(COLUMN_TITLE),
 		altTitles = setOfNotNull(getStringOrNull(COLUMN_ALT_TITLE)),
@@ -264,15 +264,15 @@ class ExternalPluginContentSource(
 		coverUrl = getStringOrNull(COLUMN_COVER_URL),
 		tags = getStringOrNull(COLUMN_TAGS)?.split(':')?.mapNotNullToSet {
 			val parts = it.splitTwoParts('=') ?: return@mapNotNullToSet null
-			MangaTag(key = parts.first, title = parts.second, source = source)
+			MediaTag(key = parts.first, title = parts.second, source = source)
 		}.orEmpty(),
-		state = getStringOrNull(COLUMN_STATE)?.let { MangaState.entries.find(it) },
+		state = getStringOrNull(COLUMN_STATE)?.let { MediaState.entries.find(it) },
 		authors = getStringOrNull(COLUMN_AUTHOR)?.split(',')?.mapNotNullToSet {
 			it.trim().nullIfEmpty()
 		}.orEmpty(),
 		largeCoverUrl = getStringOrNull(COLUMN_LARGE_COVER_URL),
 		description = getStringOrNull(COLUMN_DESCRIPTION),
-		chapters = emptyList(),
+		episodes = emptyList(),
 		source = source,
 	)
 
@@ -301,9 +301,9 @@ class ExternalPluginContentSource(
 		cursor = this ?: throw IncompatiblePluginException(source.name, null),
 	)
 
-	class MangaSourceCapabilities(
+	class MediaSourceCapabilities(
 		val availableSortOrders: Set<SortOrder>,
-		val listFilterCapabilities: MangaListFilterCapabilities,
+		val listFilterCapabilities: MediaListFilterCapabilities,
 	)
 
 	private companion object {

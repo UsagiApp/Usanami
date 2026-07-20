@@ -20,25 +20,25 @@ import kotlinx.coroutines.plus
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import org.draken.usanami.R
-import org.draken.usanami.core.model.LocalMangaSource
-import org.draken.usanami.core.model.UnknownMangaSource
+import org.draken.usanami.core.model.LocalMediaSource
+import org.draken.usanami.core.model.UnknownMediaSource
 import org.draken.usanami.core.nav.AppRouter
 import org.draken.usanami.core.prefs.ListMode
 import org.draken.usanami.core.ui.BaseViewModel
 import org.draken.usanami.core.util.ext.append
 import org.draken.usanami.core.util.ext.printStackTraceDebug
 import org.draken.usanami.core.util.ext.toLocale
-import org.draken.usanami.explore.data.MangaSourcesRepository
+import org.draken.usanami.explore.data.MediaSourcesRepository
 import org.draken.usanami.favourites.domain.FavouritesRepository
 import org.draken.usanami.history.data.HistoryRepository
-import org.draken.usanami.list.domain.MangaListMapper
+import org.draken.usanami.list.domain.MediaListMapper
 import org.draken.usanami.list.ui.model.ButtonFooter
 import org.draken.usanami.list.ui.model.EmptyState
 import org.draken.usanami.list.ui.model.ListModel
 import org.draken.usanami.list.ui.model.LoadingFooter
 import org.draken.usanami.list.ui.model.LoadingState
-import tsuki.model.Manga
-import tsuki.model.MangaSource
+import tsuki.model.Media
+import tsuki.model.MediaSource
 import tsuki.util.runCatchingCancellable
 import org.draken.usanami.search.domain.SearchKind
 import org.draken.usanami.search.domain.SearchV2Helper
@@ -50,9 +50,9 @@ private const val MAX_PARALLELISM = 4
 @HiltViewModel
 class SearchViewModel @Inject constructor(
 	savedStateHandle: SavedStateHandle,
-	private val mangaListMapper: MangaListMapper,
+	private val mangaListMapper: MediaListMapper,
 	private val searchHelperFactory: SearchV2Helper.Factory,
-	private val sourcesRepository: MangaSourcesRepository,
+	private val sourcesRepository: MediaSourcesRepository,
 	private val historyRepository: HistoryRepository,
 	private val favouritesRepository: FavouritesRepository,
 ) : BaseViewModel() {
@@ -101,9 +101,9 @@ class SearchViewModel @Inject constructor(
 		doSearch()
 	}
 
-	fun getItems(ids: LongSet): Set<Manga> {
+	fun getItems(ids: LongSet): Set<Media> {
 		val snapshot = results.value
-		val result = ArraySet<Manga>(ids.size)
+		val result = ArraySet<Media>(ids.size)
 		snapshot.forEach { x ->
 			for (item in x.list) {
 				if (item.id in ids) {
@@ -182,7 +182,7 @@ class SearchViewModel @Inject constructor(
 
 	// impl
 
-	private suspend fun searchSource(source: MangaSource): SearchResultsListModel? = runCatchingCancellable {
+	private suspend fun searchSource(source: MediaSource): SearchResultsListModel? = runCatchingCancellable {
 		val searchHelper = searchHelperFactory.create(source)
 		searchHelper(query, kind)
 	}.fold(
@@ -221,7 +221,7 @@ class SearchViewModel @Inject constructor(
 			if (result.isNotEmpty()) {
 				SearchResultsListModel(
 					titleResId = R.string.history,
-					source = UnknownMangaSource,
+					source = UnknownMediaSource,
 					list = mangaListMapper.toListModelList(manga = result, mode = ListMode.GRID),
 					error = null,
 					listFilter = null,
@@ -234,7 +234,7 @@ class SearchViewModel @Inject constructor(
 		onFailure = { error ->
 			SearchResultsListModel(
 				titleResId = R.string.history,
-				source = UnknownMangaSource,
+				source = UnknownMediaSource,
 				list = emptyList(),
 				error = error,
 				listFilter = null,
@@ -250,11 +250,11 @@ class SearchViewModel @Inject constructor(
 			if (result.isNotEmpty()) {
 				SearchResultsListModel(
 					titleResId = R.string.favourites,
-					source = UnknownMangaSource,
+					source = UnknownMediaSource,
 					list = mangaListMapper.toListModelList(
 						manga = result,
 						mode = ListMode.GRID,
-						flags = MangaListMapper.NO_FAVORITE,
+						flags = MediaListMapper.NO_FAVORITE,
 					),
 					error = null,
 					listFilter = null,
@@ -267,7 +267,7 @@ class SearchViewModel @Inject constructor(
 		onFailure = { error ->
 			SearchResultsListModel(
 				titleResId = R.string.favourites,
-				source = UnknownMangaSource,
+				source = UnknownMediaSource,
 				list = emptyList(),
 				error = error,
 				listFilter = null,
@@ -277,17 +277,17 @@ class SearchViewModel @Inject constructor(
 	)
 
 	private suspend fun searchLocal(): SearchResultsListModel? = runCatchingCancellable {
-		searchHelperFactory.create(LocalMangaSource).invoke(query, kind)
+		searchHelperFactory.create(LocalMediaSource).invoke(query, kind)
 	}.fold(
 		onSuccess = { result ->
 			if (!result?.manga.isNullOrEmpty()) {
 				SearchResultsListModel(
 					titleResId = 0,
-					source = LocalMangaSource,
+					source = LocalMediaSource,
 					list = mangaListMapper.toListModelList(
 						manga = result.manga,
 						mode = ListMode.GRID,
-						flags = MangaListMapper.NO_SAVED,
+						flags = MediaListMapper.NO_SAVED,
 					),
 					error = null,
 					listFilter = result.listFilter,
@@ -300,7 +300,7 @@ class SearchViewModel @Inject constructor(
 		onFailure = { error ->
 			SearchResultsListModel(
 				titleResId = 0,
-				source = LocalMangaSource,
+				source = LocalMediaSource,
 				list = emptyList(),
 				error = error,
 				listFilter = null,
@@ -315,7 +315,7 @@ class SearchViewModel @Inject constructor(
 		}
 	}
 
-	private fun MangaSource.priority(): Int {
+	private fun MediaSource.priority(): Int {
 		var res = 0
 		if (locale.toLocale() == Locale.getDefault()) res += 2
 		return res

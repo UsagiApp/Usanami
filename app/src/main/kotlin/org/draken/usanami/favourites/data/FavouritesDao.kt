@@ -15,48 +15,48 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.isActive
 import org.intellij.lang.annotations.Language
-import org.draken.usanami.core.db.MangaQueryBuilder
+import org.draken.usanami.core.db.MediaQueryBuilder
 import org.draken.usanami.core.db.TABLE_FAVOURITES
-import org.draken.usanami.core.db.entity.MangaWithTags
+import org.draken.usanami.core.db.entity.MediaWithTags
 import org.draken.usanami.favourites.domain.model.Cover
 import org.draken.usanami.list.domain.ListFilterOption
 import org.draken.usanami.list.domain.ListSortOrder
 import org.draken.usanami.list.domain.ReadingProgress.Companion.PROGRESS_COMPLETED
 
 @Dao
-abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
+abstract class FavouritesDao : MediaQueryBuilder.ConditionCallback {
 
 	/** SELECT **/
 
 	@Transaction
 	@Query("SELECT * FROM favourites WHERE deleted_at = 0 GROUP BY manga_id ORDER BY created_at DESC")
-	abstract suspend fun findAll(): List<FavouriteManga>
+	abstract suspend fun findAll(): List<FavouriteMedia>
 
 	@Transaction
 	@Query("SELECT * FROM favourites WHERE deleted_at = 0 GROUP BY manga_id ORDER BY created_at DESC LIMIT :limit")
-	abstract suspend fun findLast(limit: Int): List<FavouriteManga>
+	abstract suspend fun findLast(limit: Int): List<FavouriteMedia>
 
 	@Transaction
 	@Query("SELECT manga.* FROM favourites LEFT JOIN manga ON manga.manga_id = favourites.manga_id WHERE favourites.deleted_at = 0 AND (manga.title LIKE :query OR manga.alt_title LIKE :query) LIMIT :limit")
-	abstract suspend fun searchByTitle(query: String, limit: Int): List<MangaWithTags>
+	abstract suspend fun searchByTitle(query: String, limit: Int): List<MediaWithTags>
 
 	@Transaction
 	@Query("SELECT manga.* FROM favourites LEFT JOIN manga ON manga.manga_id = favourites.manga_id WHERE favourites.deleted_at = 0 AND (manga.author LIKE :query) LIMIT :limit")
-	abstract suspend fun searchByAuthor(query: String, limit: Int): List<MangaWithTags>
+	abstract suspend fun searchByAuthor(query: String, limit: Int): List<MediaWithTags>
 
 	@Transaction
 	@Query("SELECT manga.* FROM favourites LEFT JOIN manga ON manga.manga_id = favourites.manga_id WHERE favourites.deleted_at = 0 AND EXISTS(SELECT 1 FROM tags LEFT JOIN manga_tags ON manga_tags.tag_id = tags.tag_id WHERE manga_tags.manga_id = manga.manga_id AND tags.title LIKE :query) LIMIT :limit")
-	abstract suspend fun searchByTag(query: String, limit: Int): List<MangaWithTags>
+	abstract suspend fun searchByTag(query: String, limit: Int): List<MediaWithTags>
 
 	fun observeAll(
 		order: ListSortOrder,
 		filterOptions: Set<ListFilterOption>,
 		limit: Int
-	): Flow<List<FavouriteManga>> = observeAll(0L, order, filterOptions, limit)
+	): Flow<List<FavouriteMedia>> = observeAll(0L, order, filterOptions, limit)
 
 	@Transaction
 	@Query("SELECT * FROM favourites WHERE deleted_at = 0 ORDER BY created_at DESC LIMIT :limit OFFSET :offset")
-	abstract suspend fun findAllRaw(offset: Int, limit: Int): List<FavouriteManga>
+	abstract suspend fun findAllRaw(offset: Int, limit: Int): List<FavouriteMedia>
 
 	@Query("SELECT DISTINCT manga_id FROM favourites WHERE deleted_at = 0 AND category_id IN (SELECT category_id FROM favourite_categories WHERE track = 1 AND deleted_at = 0)")
 	abstract suspend fun findIdsWithTrack(): LongArray
@@ -66,7 +66,7 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 		"SELECT * FROM favourites WHERE category_id = :categoryId AND deleted_at = 0 " +
 			"GROUP BY manga_id ORDER BY created_at DESC",
 	)
-	abstract suspend fun findAll(categoryId: Long): List<FavouriteManga>
+	abstract suspend fun findAll(categoryId: Long): List<FavouriteMedia>
 
 	@Query("SELECT manga_id FROM favourites WHERE category_id = :categoryId AND deleted_at = 0 ORDER BY sort_key ASC, created_at DESC")
 	abstract suspend fun findAllIds(categoryId: Long): LongArray
@@ -76,8 +76,8 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 		order: ListSortOrder,
 		filterOptions: Set<ListFilterOption>,
 		limit: Int
-	): Flow<List<FavouriteManga>> = observeAllImpl(
-		MangaQueryBuilder(TABLE_FAVOURITES, this)
+	): Flow<List<FavouriteMedia>> = observeAllImpl(
+		MediaQueryBuilder(TABLE_FAVOURITES, this)
 			.join("LEFT JOIN manga ON favourites.manga_id = manga.manga_id")
 			.where("deleted_at = 0")
 			.where(
@@ -123,22 +123,22 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 	}
 
 	@Query("SELECT COUNT(DISTINCT manga_id) FROM favourites WHERE deleted_at = 0")
-	abstract fun observeMangaCount(): Flow<Int>
+	abstract fun observeMediaCount(): Flow<Int>
 
-	@Query("SELECT * FROM favourites WHERE manga_id = :mangaId AND deleted_at = 0")
-	abstract suspend fun findAllRaw(mangaId: Long): List<FavouriteEntity>
+	@Query("SELECT * FROM favourites WHERE manga_id = :mediaId AND deleted_at = 0")
+	abstract suspend fun findAllRaw(mediaId: Long): List<FavouriteEntity>
 
 	@Query("SELECT DISTINCT category_id FROM favourites WHERE manga_id = :id AND deleted_at = 0")
 	abstract fun observeIds(id: Long): Flow<List<Long>>
 
-	@Query("SELECT favourite_categories.* FROM favourites LEFT JOIN favourite_categories ON favourite_categories.category_id = favourites.category_id WHERE favourites.manga_id = :mangaId AND favourites.deleted_at = 0")
-	abstract fun observeCategories(mangaId: Long): Flow<List<FavouriteCategoryEntity>>
+	@Query("SELECT favourite_categories.* FROM favourites LEFT JOIN favourite_categories ON favourite_categories.category_id = favourites.category_id WHERE favourites.manga_id = :mediaId AND favourites.deleted_at = 0")
+	abstract fun observeCategories(mediaId: Long): Flow<List<FavouriteCategoryEntity>>
 
-	@Query("SELECT DISTINCT category_id FROM favourites WHERE manga_id = :mangaId AND deleted_at = 0 ORDER BY favourites.created_at ASC")
-	abstract suspend fun findCategoriesIds(mangaId: Long): List<Long>
+	@Query("SELECT DISTINCT category_id FROM favourites WHERE manga_id = :mediaId AND deleted_at = 0 ORDER BY favourites.created_at ASC")
+	abstract suspend fun findCategoriesIds(mediaId: Long): List<Long>
 
-	@Query("SELECT COUNT(category_id) FROM favourites WHERE manga_id = :mangaId AND deleted_at = 0")
-	abstract suspend fun findCategoriesCount(mangaId: Long): Int
+	@Query("SELECT COUNT(category_id) FROM favourites WHERE manga_id = :mediaId AND deleted_at = 0")
+	abstract suspend fun findCategoriesCount(mediaId: Long): Int
 
 	@Query("SELECT manga.source AS count FROM favourites LEFT JOIN manga ON manga.manga_id = favourites.manga_id GROUP BY manga.source ORDER BY COUNT(manga.source) DESC LIMIT :limit")
 	abstract suspend fun findPopularSources(limit: Int): List<String>
@@ -146,7 +146,7 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 	@Query("SELECT manga.source AS count FROM favourites LEFT JOIN manga ON manga.manga_id = favourites.manga_id WHERE favourites.category_id = :categoryId GROUP BY manga.source ORDER BY COUNT(manga.source) DESC LIMIT :limit")
 	abstract suspend fun findPopularSources(categoryId: Long, limit: Int): List<String>
 
-	fun dump(): Flow<FavouriteManga> = flow {
+	fun dump(): Flow<FavouriteMedia> = flow {
 		val window = 10
 		var offset = 0
 		while (currentCoroutineContext().isActive) {
@@ -166,14 +166,14 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 
 	/** DELETE **/
 
-	suspend fun delete(mangaId: Long) = setDeletedAt(
-		mangaId = mangaId,
+	suspend fun delete(mediaId: Long) = setDeletedAt(
+		mediaId = mediaId,
 		deletedAt = System.currentTimeMillis(),
 	)
 
-	suspend fun delete(mangaId: Long, categoryId: Long) = setDeletedAt(
+	suspend fun delete(mediaId: Long, categoryId: Long) = setDeletedAt(
 		categoryId = categoryId,
-		mangaId = mangaId,
+		mediaId = mediaId,
 		deletedAt = System.currentTimeMillis(),
 	)
 
@@ -182,14 +182,14 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 		deletedAt = System.currentTimeMillis(),
 	)
 
-	suspend fun recover(mangaId: Long) = setDeletedAt(
-		mangaId = mangaId,
+	suspend fun recover(mediaId: Long) = setDeletedAt(
+		mediaId = mediaId,
 		deletedAt = 0L,
 	)
 
-	suspend fun recover(categoryId: Long, mangaId: Long) = setDeletedAt(
+	suspend fun recover(categoryId: Long, mediaId: Long) = setDeletedAt(
 		categoryId = categoryId,
-		mangaId = mangaId,
+		mediaId = mediaId,
 		deletedAt = 0L,
 	)
 
@@ -203,22 +203,22 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 
 	@Transaction
 	@RawQuery(observedEntities = [FavouriteEntity::class])
-	protected abstract fun observeAllImpl(query: SupportSQLiteQuery): Flow<List<FavouriteManga>>
+	protected abstract fun observeAllImpl(query: SupportSQLiteQuery): Flow<List<FavouriteMedia>>
 
 	@RawQuery
 	protected abstract suspend fun findCoversImpl(query: SupportSQLiteQuery): List<Cover>
 
-	@Query("UPDATE favourites SET deleted_at = :deletedAt WHERE manga_id = :mangaId")
-	protected abstract suspend fun setDeletedAt(mangaId: Long, deletedAt: Long)
+	@Query("UPDATE favourites SET deleted_at = :deletedAt WHERE manga_id = :mediaId")
+	protected abstract suspend fun setDeletedAt(mediaId: Long, deletedAt: Long)
 
-	@Query("UPDATE favourites SET deleted_at = :deletedAt WHERE manga_id = :mangaId AND category_id = :categoryId")
-	protected abstract suspend fun setDeletedAt(categoryId: Long, mangaId: Long, deletedAt: Long)
+	@Query("UPDATE favourites SET deleted_at = :deletedAt WHERE manga_id = :mediaId AND category_id = :categoryId")
+	protected abstract suspend fun setDeletedAt(categoryId: Long, mediaId: Long, deletedAt: Long)
 
 	@Query("UPDATE favourites SET deleted_at = :deletedAt WHERE category_id = :categoryId AND deleted_at = 0")
 	protected abstract suspend fun setDeletedAtAll(categoryId: Long, deletedAt: Long)
 
-	@Query("UPDATE favourites SET sort_key = :sortKey WHERE category_id = :categoryId AND manga_id = :mangaId")
-	abstract suspend fun setSortKey(categoryId: Long, mangaId: Long, sortKey: Int)
+	@Query("UPDATE favourites SET sort_key = :sortKey WHERE category_id = :categoryId AND manga_id = :mediaId")
+	abstract suspend fun setSortKey(categoryId: Long, mediaId: Long, sortKey: Int)
 
 	private fun getOrderBy(sortOrder: ListSortOrder) = when (sortOrder) {
 		ListSortOrder.RATING -> "manga.rating DESC"

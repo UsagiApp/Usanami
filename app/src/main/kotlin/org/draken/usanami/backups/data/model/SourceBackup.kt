@@ -2,7 +2,7 @@ package org.draken.usanami.backups.data.model
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import org.draken.usanami.core.db.entity.MangaSourceEntity
+import org.draken.usanami.core.db.entity.MediaSourceEntity
 import org.draken.usanami.core.model.toBackupSourceName
 
 @Serializable
@@ -15,7 +15,7 @@ class SourceBackup(
 	@SerialName("enabled") val isEnabled: Boolean = true, // for compatibility purposes, should be only true
 ) {
 
-	constructor(entity: MangaSourceEntity) : this(
+	constructor(entity: MediaSourceEntity) : this(
 		source = entity.source.toBackupSourceName(),
 		sortKey = entity.sortKey,
 		lastUsedAt = entity.lastUsedAt,
@@ -24,7 +24,7 @@ class SourceBackup(
 		isEnabled = entity.isEnabled,
 	)
 
-	fun toEntity() = MangaSourceEntity(
+	fun toEntity() = MediaSourceEntity(
 		source = source,
 		isEnabled = isEnabled,
 		sortKey = sortKey,

@@ -41,6 +41,6 @@
 		android:scrollbars="vertical"
 		app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
 		app:layout_behavior="com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior"
-		tools:listitem="@layout/item_manga_alternative" />
+		tools:listitem="@layout/item_media_alternative" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

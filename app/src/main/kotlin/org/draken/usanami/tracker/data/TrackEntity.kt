@@ -5,13 +5,13 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.PrimaryKey
-import org.draken.usanami.core.db.entity.MangaEntity
+import org.draken.usanami.core.db.entity.MediaEntity
 
 @Entity(
 	tableName = "tracks",
 	foreignKeys = [
 		ForeignKey(
-			entity = MangaEntity::class,
+			entity = MediaEntity::class,
 			parentColumns = ["manga_id"],
 			childColumns = ["manga_id"],
 			onDelete = ForeignKey.CASCADE,
@@ -20,11 +20,11 @@ import org.draken.usanami.core.db.entity.MangaEntity
 )
 data class TrackEntity(
 	@PrimaryKey(autoGenerate = false)
-	@ColumnInfo(name = "manga_id") val mangaId: Long,
-	@ColumnInfo(name = "last_chapter_id") val lastChapterId: Long,
-	@ColumnInfo(name = "chapters_new") val newChapters: Int,
+	@ColumnInfo(name = "manga_id") val mediaId: Long,
+	@ColumnInfo(name = "last_chapter_id") val lastEpisodeId: Long,
+	@ColumnInfo(name = "chapters_new") val newEpisodes: Int,
 	@ColumnInfo(name = "last_check_time") val lastCheckTime: Long,
-	@ColumnInfo(name = "last_chapter_date") val lastChapterDate: Long,
+	@ColumnInfo(name = "last_chapter_date") val lastEpisodeDate: Long,
 	@TrackerResult
 	@ColumnInfo(name = "last_result") val lastResult: Int,
 	@ColumnInfo(name = "last_error") val lastError: String?,
@@ -42,12 +42,12 @@ data class TrackEntity(
 		const val RESULT_FAILED = 3
 		const val RESULT_EXTERNAL_MODIFICATION = 4
 
-		fun create(mangaId: Long) = TrackEntity(
-			mangaId = mangaId,
-			lastChapterId = 0L,
-			newChapters = 0,
+		fun create(mediaId: Long) = TrackEntity(
+			mediaId = mediaId,
+			lastEpisodeId = 0L,
+			newEpisodes = 0,
 			lastCheckTime = 0L,
-			lastChapterDate = 0,
+			lastEpisodeDate = 0,
 			lastResult = RESULT_NONE,
 			lastError = null,
 		)

@@ -15,12 +15,12 @@ class PluginClassLoader(
 		}
 
 		// Old org.koitharu.kotatsu.parsers.* shared classes — delegate to app's Tsuki-provided classes
-		if (name == "org.koitharu.kotatsu.parsers.MangaLoaderContext" ||
-			name == "org.koitharu.kotatsu.parsers.MangaParserAuthProvider" ||
+		if (name == "org.koitharu.kotatsu.parsers.MediaLoaderContext" ||
+			name == "org.koitharu.kotatsu.parsers.MediaParserAuthProvider" ||
 			name.startsWith("org.koitharu.kotatsu.parsers.config.") ||
 			name.startsWith("org.koitharu.kotatsu.parsers.exception.") ||
 			(name.startsWith("org.koitharu.kotatsu.parsers.model.") &&
-				name != "org.koitharu.kotatsu.parsers.model.MangaParserSource")
+				name != "org.koitharu.kotatsu.parsers.model.MediaParserSource")
 		) { return super.loadClass(name, resolve) }
 
 		// Old plugin-local classes — try plugin's own dex first, then fall back to parent

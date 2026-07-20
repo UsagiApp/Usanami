@@ -12,47 +12,47 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.isActive
-import org.draken.usanami.core.db.MangaQueryBuilder
+import org.draken.usanami.core.db.MediaQueryBuilder
 import org.draken.usanami.core.db.TABLE_HISTORY
-import org.draken.usanami.core.db.entity.MangaWithTags
+import org.draken.usanami.core.db.entity.MediaWithTags
 import org.draken.usanami.core.db.entity.TagEntity
 import org.draken.usanami.list.domain.ListFilterOption
 import org.draken.usanami.list.domain.ListSortOrder
 import org.draken.usanami.list.domain.ReadingProgress.Companion.PROGRESS_COMPLETED
 
 @Dao
-abstract class HistoryDao : MangaQueryBuilder.ConditionCallback {
+abstract class HistoryDao : MediaQueryBuilder.ConditionCallback {
 
 	@Transaction
 	@Query("SELECT * FROM history WHERE deleted_at = 0 ORDER BY updated_at DESC LIMIT :limit OFFSET :offset")
-	abstract suspend fun findAll(offset: Int, limit: Int): List<HistoryWithManga>
+	abstract suspend fun findAll(offset: Int, limit: Int): List<HistoryWithMedia>
 
 	@Transaction
 	@Query("SELECT manga.* FROM history LEFT JOIN manga ON manga.manga_id = history.manga_id WHERE history.deleted_at = 0 AND (manga.title LIKE :query OR manga.alt_title LIKE :query) LIMIT :limit")
-	abstract suspend fun searchByTitle(query: String, limit: Int): List<MangaWithTags>
+	abstract suspend fun searchByTitle(query: String, limit: Int): List<MediaWithTags>
 
 	@Transaction
 	@Query("SELECT manga.* FROM history LEFT JOIN manga ON manga.manga_id = history.manga_id WHERE history.deleted_at = 0 AND (manga.author LIKE :query) LIMIT :limit")
-	abstract suspend fun searchByAuthor(query: String, limit: Int): List<MangaWithTags>
+	abstract suspend fun searchByAuthor(query: String, limit: Int): List<MediaWithTags>
 
 	@Transaction
 	@Query("SELECT manga.* FROM history LEFT JOIN manga ON manga.manga_id = history.manga_id WHERE history.deleted_at = 0 AND EXISTS(SELECT 1 FROM tags LEFT JOIN manga_tags ON manga_tags.tag_id = tags.tag_id WHERE manga_tags.manga_id = manga.manga_id AND tags.title LIKE :query) LIMIT :limit")
-	abstract suspend fun searchByTag(query: String, limit: Int): List<MangaWithTags>
+	abstract suspend fun searchByTag(query: String, limit: Int): List<MediaWithTags>
 
 	@Transaction
 	@Query("SELECT * FROM history WHERE deleted_at = 0 ORDER BY updated_at DESC")
-	abstract fun observeAll(): Flow<List<HistoryWithManga>>
+	abstract fun observeAll(): Flow<List<HistoryWithMedia>>
 
 	@Transaction
 	@Query("SELECT * FROM history WHERE deleted_at = 0 ORDER BY updated_at DESC LIMIT :limit")
-	abstract fun observeAll(limit: Int): Flow<List<HistoryWithManga>>
+	abstract fun observeAll(limit: Int): Flow<List<HistoryWithMedia>>
 
 	fun observeAll(
 		order: ListSortOrder,
 		filterOptions: Set<ListFilterOption>,
 		limit: Int
-	): Flow<List<HistoryWithManga>> = observeAllImpl(
-		MangaQueryBuilder(TABLE_HISTORY, this)
+	): Flow<List<HistoryWithMedia>> = observeAllImpl(
+		MediaQueryBuilder(TABLE_HISTORY, this)
 			.join("LEFT JOIN manga ON history.manga_id = manga.manga_id")
 			.where("history.deleted_at = 0")
 			.filters(filterOptions)
@@ -108,7 +108,7 @@ abstract class HistoryDao : MangaQueryBuilder.ConditionCallback {
 	@Query("SELECT percent FROM history WHERE manga_id = :id AND deleted_at = 0")
 	abstract suspend fun findProgress(id: Long): Float?
 
-	fun dump(): Flow<HistoryWithManga> = flow {
+	fun dump(): Flow<HistoryWithMedia> = flow {
 		val window = 10
 		var offset = 0
 		while (currentCoroutineContext().isActive) {
@@ -125,21 +125,21 @@ abstract class HistoryDao : MangaQueryBuilder.ConditionCallback {
 	abstract suspend fun insert(entity: HistoryEntity): Long
 
 	@Query(
-		"UPDATE history SET page = :page, chapter_id = :chapterId, scroll = :scroll, percent = :percent, updated_at = :updatedAt, chapters = :chapters, deleted_at = 0 WHERE manga_id = :mangaId",
+		"UPDATE history SET page = :page, chapter_id = :episodeId, scroll = :scroll, percent = :percent, updated_at = :updatedAt, episodes = :episodes, deleted_at = 0 WHERE manga_id = :mediaId",
 	)
 	abstract suspend fun update(
-		mangaId: Long,
+		mediaId: Long,
 		page: Int,
-		chapterId: Long,
+		episodeId: Long,
 		scroll: Float,
 		percent: Float,
-		chapters: Int,
+		episodes: Int,
 		updatedAt: Long,
 	): Int
 
-	suspend fun delete(mangaId: Long) = setDeletedAt(mangaId, System.currentTimeMillis())
+	suspend fun delete(mediaId: Long) = setDeletedAt(mediaId, System.currentTimeMillis())
 
-	suspend fun recover(mangaId: Long) = setDeletedAt(mangaId, 0L)
+	suspend fun recover(mediaId: Long) = setDeletedAt(mediaId, 0L)
 
 	@Query("DELETE FROM history WHERE deleted_at != 0 AND deleted_at < :maxDeletionTime")
 	abstract suspend fun gc(maxDeletionTime: Long)
@@ -151,12 +151,12 @@ abstract class HistoryDao : MangaQueryBuilder.ConditionCallback {
 	suspend fun clear() = setDeletedAtAfter(0L, System.currentTimeMillis())
 
 	suspend fun update(entity: HistoryEntity) = update(
-		mangaId = entity.mangaId,
+		mediaId = entity.mediaId,
 		page = entity.page,
-		chapterId = entity.chapterId,
+		episodeId = entity.episodeId,
 		scroll = entity.scroll,
 		percent = entity.percent,
-		chapters = entity.chaptersCount,
+		episodes = entity.episodesCount,
 		updatedAt = entity.updatedAt,
 	)
 
@@ -177,8 +177,8 @@ abstract class HistoryDao : MangaQueryBuilder.ConditionCallback {
 		}
 	}
 
-	@Query("UPDATE history SET deleted_at = :deletedAt WHERE manga_id = :mangaId")
-	protected abstract suspend fun setDeletedAt(mangaId: Long, deletedAt: Long)
+	@Query("UPDATE history SET deleted_at = :deletedAt WHERE manga_id = :mediaId")
+	protected abstract suspend fun setDeletedAt(mediaId: Long, deletedAt: Long)
 
 	@Query("UPDATE history SET deleted_at = :deletedAt WHERE created_at >= :minDate AND deleted_at = 0")
 	protected abstract suspend fun setDeletedAtAfter(minDate: Long, deletedAt: Long)
@@ -188,7 +188,7 @@ abstract class HistoryDao : MangaQueryBuilder.ConditionCallback {
 
 	@Transaction
 	@RawQuery(observedEntities = [HistoryEntity::class])
-	protected abstract fun observeAllImpl(query: SupportSQLiteQuery): Flow<List<HistoryWithManga>>
+	protected abstract fun observeAllImpl(query: SupportSQLiteQuery): Flow<List<HistoryWithMedia>>
 
 	override fun getCondition(option: ListFilterOption): String? = when (option) {
 		is ListFilterOption.Favorite -> "EXISTS(SELECT * FROM favourites WHERE history.manga_id = favourites.manga_id AND category_id = ${option.category.id})"

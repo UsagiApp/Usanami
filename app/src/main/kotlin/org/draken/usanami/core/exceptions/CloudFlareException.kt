@@ -1,7 +1,7 @@
 package org.draken.usanami.core.exceptions
 
 import okio.IOException
-import tsuki.model.MangaSource
+import tsuki.model.MediaSource
 
 abstract class CloudFlareException(
 	message: String,
@@ -10,5 +10,5 @@ abstract class CloudFlareException(
 
 	abstract val url: String
 
-	abstract val source: MangaSource
+	abstract val source: MediaSource
 }

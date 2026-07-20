@@ -49,7 +49,7 @@ fun sourceConfigItemDelegate2(
 		binding.textViewTitle.drawableStart = if (item.isPinned) iconPinned else null
 		
 		val summary = item.source.getSummary(context)
-		val pluginSource = item.source as? org.draken.usanami.core.model.PluginMangaSource
+		val pluginSource = item.source as? org.draken.usanami.core.model.PluginMediaSource
 		if (pluginSource != null) {
 			binding.textViewDescription.text = if (summary == null) pluginSource.jarName else "$summary • ${pluginSource.jarName}"
 		} else {

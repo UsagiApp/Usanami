@@ -7,16 +7,16 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
 import org.draken.usanami.core.ui.BaseViewModel
-import org.draken.usanami.explore.data.MangaSourcesRepository
+import org.draken.usanami.explore.data.MediaSourcesRepository
 import javax.inject.Inject
 
 @HiltViewModel
 class RootSettingsViewModel @Inject constructor(
-	private val sourcesRepository: MangaSourcesRepository,
+	private val sourcesRepository: MediaSourcesRepository,
 ) : BaseViewModel() {
 
 	val totalSourcesCount: Int
-		get() = sourcesRepository.allMangaSources.size
+		get() = sourcesRepository.allMediaSources.size
 
 	val enabledSourcesCount = sourcesRepository.observeEnabledSourcesCount()
 		.withErrorHandling()

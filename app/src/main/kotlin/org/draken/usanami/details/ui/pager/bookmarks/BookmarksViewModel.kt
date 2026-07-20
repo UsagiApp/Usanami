@@ -22,12 +22,12 @@ import org.draken.usanami.core.ui.util.ReversibleAction
 import org.draken.usanami.core.util.ext.MutableEventFlow
 import org.draken.usanami.core.util.ext.call
 import org.draken.usanami.core.util.ext.requireValue
-import org.draken.usanami.details.data.MangaDetails
+import org.draken.usanami.details.data.MediaDetails
 import org.draken.usanami.list.ui.model.EmptyState
 import org.draken.usanami.list.ui.model.ListHeader
 import org.draken.usanami.list.ui.model.ListModel
 import org.draken.usanami.list.ui.model.LoadingState
-import tsuki.model.Manga
+import tsuki.model.Media
 import org.draken.usanami.reader.ui.PageSaveHelper
 import javax.inject.Inject
 
@@ -35,9 +35,9 @@ import javax.inject.Inject
 class BookmarksViewModel @Inject constructor(
 	private val bookmarksRepository: BookmarksRepository,
 	settings: AppSettings,
-) : BaseViewModel(), FlowCollector<MangaDetails?> {
+) : BaseViewModel(), FlowCollector<MediaDetails?> {
 
-	private val manga = MutableStateFlow<Manga?>(null)
+	private val manga = MutableStateFlow<Media?>(null)
 	val onActionDone = MutableEventFlow<ReversibleAction>()
 
 	val gridScale = settings.observeAsStateFlow(
@@ -53,8 +53,8 @@ class BookmarksViewModel @Inject constructor(
 		.filterNotNull()
 		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Lazily, listOf(LoadingState))
 
-	override suspend fun emit(value: MangaDetails?) {
-		manga.value = value?.toManga()
+	override suspend fun emit(value: MediaDetails?) {
+		manga.value = value?.toMedia()
 	}
 
 	fun removeBookmarks(ids: Set<Long>) {
@@ -71,9 +71,9 @@ class BookmarksViewModel @Inject constructor(
 				if (it !is Bookmark || it.pageId !in ids) return@mapNotNull null
 				PageSaveHelper.Task(
 					manga = m,
-					chapterId = it.chapterId,
+					episodeId = it.episodeId,
 					pageNumber = it.page + 1,
-					page = it.toMangaPage(),
+					page = it.toMediaPage(),
 				)
 			}
 			val dest = pageSaveHelper.save(tasks)
@@ -82,11 +82,11 @@ class BookmarksViewModel @Inject constructor(
 		}
 	}
 
-	private fun mapList(manga: Manga, bookmarks: List<Bookmark>): List<ListModel>? {
-		val chapters = manga.chapters ?: return null
-		val bookmarksMap = bookmarks.groupBy { it.chapterId }
+	private fun mapList(manga: Media, bookmarks: List<Bookmark>): List<ListModel>? {
+		val episodes = manga.episodes ?: return null
+		val bookmarksMap = bookmarks.groupBy { it.episodeId }
 		val result = ArrayList<ListModel>(bookmarks.size + bookmarksMap.size)
-		for (chapter in chapters) {
+		for (chapter in episodes) {
 			val b = bookmarksMap[chapter.id]
 			if (b.isNullOrEmpty()) {
 				continue

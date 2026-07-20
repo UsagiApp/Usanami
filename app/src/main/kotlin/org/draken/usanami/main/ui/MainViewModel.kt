@@ -15,10 +15,10 @@ import org.draken.usanami.core.prefs.observeAsStateFlow
 import org.draken.usanami.core.ui.BaseViewModel
 import org.draken.usanami.core.util.ext.MutableEventFlow
 import org.draken.usanami.core.util.ext.call
-import org.draken.usanami.explore.data.MangaSourcesRepository
+import org.draken.usanami.explore.data.MediaSourcesRepository
 import org.draken.usanami.history.data.HistoryRepository
 import org.draken.usanami.main.domain.ReadingResumeEnabledUseCase
-import tsuki.model.Manga
+import tsuki.model.Media
 import org.draken.usanami.tracker.domain.TrackingRepository
 import org.draken.usanami.settings.sources.manage.plugins.UpdatePluginsProvider
 import javax.inject.Inject
@@ -29,14 +29,14 @@ class MainViewModel @Inject constructor(
 	private val appUpdateRepository: AppUpdateRepository,
 	trackingRepository: TrackingRepository,
 	private val settings: AppSettings,
-	private val sourcesRepository: MangaSourcesRepository,
+	private val sourcesRepository: MediaSourcesRepository,
 	private val updatePluginsProvider: UpdatePluginsProvider,
 	readingResumeEnabledUseCase: ReadingResumeEnabledUseCase,
 ) : BaseViewModel() {
 
 	var isUpdateDialogShown = false // alway shows at startup
 
-	val onOpenReader = MutableEventFlow<Manga>()
+	val onOpenReader = MutableEventFlow<Media>()
 	val onFirstStart = MutableEventFlow<Unit>()
 
 	val isResumeEnabled = readingResumeEnabledUseCase()

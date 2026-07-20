@@ -11,10 +11,10 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 import org.draken.usanami.R
-import org.draken.usanami.core.db.MangaDatabase
+import org.draken.usanami.core.db.MediaDatabase
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.model.PluginKeyResolver
-import org.draken.usanami.core.parser.MangaDynamicRepository
+import org.draken.usanami.core.parser.MediaDynamicRepository
 import org.draken.usanami.core.parser.PluginFileLoader
 import org.draken.usanami.core.ui.BaseViewModel
 import org.draken.usanami.filter.data.SavedFiltersRepository
@@ -26,11 +26,11 @@ import javax.inject.Inject
 @HiltViewModel
 class PluginsManageViewModel @Inject constructor(
 	@param:ApplicationContext private val context: Context,
-	private val database: MangaDatabase,
+	private val database: MediaDatabase,
 	private val savedFiltersRepository: SavedFiltersRepository,
 	private val updatePluginsProvider: UpdatePluginsProvider,
 	private val settings: AppSettings,
-	private val mangaDynamicRepository: MangaDynamicRepository,
+	private val mangaDynamicRepository: MediaDynamicRepository,
 	private val pluginKeyResolver: PluginKeyResolver,
 ) : BaseViewModel() {
 

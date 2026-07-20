@@ -5,7 +5,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import okio.Closeable
-import org.draken.usanami.core.db.MangaDatabase
+import org.draken.usanami.core.db.MediaDatabase
 import org.draken.usanami.core.db.TABLE_FAVOURITE_CATEGORIES
 import org.draken.usanami.core.db.removeObserverAsync
 import org.draken.usanami.core.ui.BaseViewModel
@@ -15,7 +15,7 @@ import javax.inject.Inject
 @HiltViewModel
 class TrackerSettingsViewModel @Inject constructor(
 	private val repository: TrackingRepository,
-	private val database: MangaDatabase,
+	private val database: MediaDatabase,
 ) : BaseViewModel() {
 
 	val categoriesCount = MutableStateFlow<IntArray?>(null)

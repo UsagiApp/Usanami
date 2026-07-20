@@ -39,7 +39,7 @@
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
 		android:layout_marginTop="@dimen/margin_normal"
-		android:text="@string/this_manga"
+		android:text="@string/this_media"
 		app:drawableStartCompat="@drawable/bg_rounded_square"
 		tools:drawableTint="?colorPrimary" />
 
@@ -59,7 +59,7 @@
 		android:layout_width="wrap_content"
 		android:layout_height="wrap_content"
 		android:layout_marginTop="12dp"
-		android:text="@string/delete_read_chapters"
+		android:text="@string/delete_read_episodes"
 		app:chipIcon="@drawable/ic_delete" />
 
 </LinearLayout>

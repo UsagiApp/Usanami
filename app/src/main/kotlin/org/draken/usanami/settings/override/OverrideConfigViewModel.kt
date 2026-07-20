@@ -10,11 +10,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 import okio.buffer
 import okio.sink
-import org.draken.usanami.core.model.parcelable.ParcelableManga
+import org.draken.usanami.core.model.parcelable.ParcelableMedia
 import org.draken.usanami.core.nav.AppRouter
-import org.draken.usanami.core.parser.MangaDataRepository
+import org.draken.usanami.core.parser.MediaDataRepository
 import org.draken.usanami.core.ui.BaseViewModel
-import org.draken.usanami.core.ui.model.MangaOverride
+import org.draken.usanami.core.ui.model.MediaOverride
 import org.draken.usanami.core.util.MimeTypes
 import org.draken.usanami.core.util.ext.MutableEventFlow
 import org.draken.usanami.core.util.ext.call
@@ -23,7 +23,7 @@ import org.draken.usanami.core.util.ext.openSource
 import org.draken.usanami.core.util.ext.require
 import org.draken.usanami.core.util.ext.toMimeTypeOrNull
 import org.draken.usanami.core.util.ext.toUriOrNull
-import tsuki.model.Manga
+import tsuki.model.Media
 import tsuki.util.md5
 import java.io.File
 import javax.inject.Inject
@@ -34,12 +34,12 @@ private const val DIR_COVERS = "covers"
 class OverrideConfigViewModel @Inject constructor(
 	savedStateHandle: SavedStateHandle,
 	@ApplicationContext private val context: Context,
-	private val dataRepository: MangaDataRepository,
+	private val dataRepository: MediaDataRepository,
 ) : BaseViewModel() {
 
-	private val manga = savedStateHandle.require<ParcelableManga>(AppRouter.KEY_MANGA).manga
+	private val manga = savedStateHandle.require<ParcelableMedia>(AppRouter.KEY_MANGA).manga
 
-	val data = MutableStateFlow<Pair<Manga, MangaOverride>?>(null)
+	val data = MutableStateFlow<Pair<Media, MediaOverride>?>(null)
 	val onSaved = MutableEventFlow<Unit>()
 
 	init {
@@ -96,5 +96,5 @@ class OverrideConfigViewModel @Inject constructor(
 		}.toUri().toString()
 	}
 
-	private fun emptyOverride() = MangaOverride(null, null, null)
+	private fun emptyOverride() = MediaOverride(null, null, null)
 }

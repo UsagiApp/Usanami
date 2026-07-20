@@ -7,7 +7,7 @@ import androidx.core.graphics.ColorUtils
 import com.google.android.material.R
 import com.google.android.material.color.MaterialColors
 import org.draken.usanami.core.util.ext.getThemeColor
-import tsuki.model.Manga
+import tsuki.model.Media
 import kotlin.math.absoluteValue
 
 object UsagiColors {
@@ -36,7 +36,7 @@ object UsagiColors {
 	}
 
 	@ColorInt
-	fun ofManga(context: Context, manga: Manga?): Int {
+	fun ofMedia(context: Context, manga: Media?): Int {
 		val color = if (manga != null) {
 			val hue = (manga.id.absoluteValue % 360).toFloat()
 			ColorUtils.HSLToColor(floatArrayOf(hue, 0.5f, 0.5f))

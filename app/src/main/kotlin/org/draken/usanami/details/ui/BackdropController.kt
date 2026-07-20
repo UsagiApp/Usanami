@@ -26,7 +26,7 @@ import coil3.size.Precision
 import org.draken.usanami.core.image.CoilImageView
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.util.ext.mangaSourceExtra
-import tsuki.model.MangaSource
+import tsuki.model.MediaSource
 
 class BackdropController(
 	private var backdrop: ImageView?,
@@ -56,7 +56,7 @@ class BackdropController(
 		lifecycle.lifecycle.addObserver(this)
 	}
 
-	fun load(imageUrl: String?, source: MangaSource? = null) {
+	fun load(imageUrl: String?, source: MediaSource? = null) {
 		val view = backdrop ?: return
 		currentDisposable?.dispose()
 		val request = ImageRequest.Builder(view.context)

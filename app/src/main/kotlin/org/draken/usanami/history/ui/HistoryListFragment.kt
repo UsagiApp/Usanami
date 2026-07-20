@@ -16,11 +16,11 @@ import org.draken.usanami.core.ui.util.MenuInvalidator
 import org.draken.usanami.core.util.ext.addMenuProvider
 import org.draken.usanami.core.util.ext.observe
 import org.draken.usanami.databinding.FragmentListBinding
-import org.draken.usanami.list.ui.MangaListFragment
+import org.draken.usanami.list.ui.MediaListFragment
 import org.draken.usanami.list.ui.size.DynamicItemSizeResolver
 
 @AndroidEntryPoint
-class HistoryListFragment : MangaListFragment() {
+class HistoryListFragment : MediaListFragment() {
 
 	override val viewModel by viewModels<HistoryListViewModel>()
 	override val isSwipeRefreshEnabled = false

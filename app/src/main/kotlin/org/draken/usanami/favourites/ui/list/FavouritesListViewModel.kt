@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
 import org.draken.usanami.R
 import org.draken.usanami.core.nav.AppRouter
-import org.draken.usanami.core.parser.MangaDataRepository
+import org.draken.usanami.core.parser.MediaDataRepository
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.prefs.ListMode
 import org.draken.usanami.core.prefs.observeAsFlow
@@ -31,17 +31,17 @@ import org.draken.usanami.favourites.ui.list.FavouritesListFragment.Companion.NO
 import org.draken.usanami.history.domain.MarkAsReadUseCase
 import org.draken.usanami.list.domain.ListFilterOption
 import org.draken.usanami.list.domain.ListSortOrder
-import org.draken.usanami.list.domain.MangaListMapper
+import org.draken.usanami.list.domain.MediaListMapper
 import org.draken.usanami.list.domain.QuickFilterListener
-import org.draken.usanami.list.ui.MangaListViewModel
+import org.draken.usanami.list.ui.MediaListViewModel
 import org.draken.usanami.list.ui.model.EmptyState
 import org.draken.usanami.list.ui.model.ListModel
 import org.draken.usanami.list.ui.model.LoadingState
-import org.draken.usanami.list.ui.model.MangaListModel
+import org.draken.usanami.list.ui.model.MediaListModel
 import org.draken.usanami.list.ui.model.toErrorState
 import org.draken.usanami.local.data.LocalStorageChanges
-import org.draken.usanami.local.domain.model.LocalManga
-import tsuki.model.Manga
+import org.draken.usanami.local.domain.model.LocalMedia
+import tsuki.model.Media
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 
@@ -51,13 +51,13 @@ private const val PAGE_SIZE = 16
 class FavouritesListViewModel @Inject constructor(
 	savedStateHandle: SavedStateHandle,
 	private val repository: FavouritesRepository,
-	private val mangaListMapper: MangaListMapper,
+	private val mangaListMapper: MediaListMapper,
 	private val markAsReadUseCase: MarkAsReadUseCase,
 	quickFilterFactory: FavoritesListQuickFilter.Factory,
 	settings: AppSettings,
-	mangaDataRepository: MangaDataRepository,
-	@LocalStorageChanges localStorageChanges: SharedFlow<LocalManga?>,
-) : MangaListViewModel(settings, mangaDataRepository, localStorageChanges), QuickFilterListener {
+	mediaDataRepository: MediaDataRepository,
+	@LocalStorageChanges localStorageChanges: SharedFlow<LocalMedia?>,
+) : MediaListViewModel(settings, mediaDataRepository, localStorageChanges), QuickFilterListener {
 
 	val categoryId: Long = savedStateHandle[AppRouter.KEY_ID] ?: NO_ID
 	private val quickFilter = quickFilterFactory.create(categoryId)
@@ -104,7 +104,7 @@ class FavouritesListViewModel @Inject constructor(
 
 	override fun clearFilter() = quickFilter.clearFilter()
 
-	fun markAsRead(items: Set<Manga>) {
+	fun markAsRead(items: Set<Media>) {
 		launchLoadingJob(Dispatchers.Default) {
 			markAsReadUseCase(items)
 			onRefresh()
@@ -134,12 +134,12 @@ class FavouritesListViewModel @Inject constructor(
 		}
 	}
 
-	fun saveMangaOrder(items: List<ListModel>) {
+	fun saveMediaOrder(items: List<ListModel>) {
 		if (categoryId == NO_ID) return
-		val mangaIds = items.mapNotNull { (it as? MangaListModel)?.id }
+		val mangaIds = items.mapNotNull { (it as? MediaListModel)?.id }
 		launchJob(Dispatchers.IO) {
 			kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
-				repository.reorderManga(categoryId, mangaIds)
+				repository.reorderMedia(categoryId, mangaIds)
 			}
 		}
 	}
@@ -150,7 +150,7 @@ class FavouritesListViewModel @Inject constructor(
 		}
 	}
 
-	private suspend fun List<Manga>.mapList(mode: ListMode, filters: Set<ListFilterOption>): List<ListModel> {
+	private suspend fun List<Media>.mapList(mode: ListMode, filters: Set<ListFilterOption>): List<ListModel> {
 		if (isEmpty()) {
 			return if (filters.isEmpty()) {
 				listOf(getEmptyState(hasFilters = false))
@@ -160,7 +160,7 @@ class FavouritesListViewModel @Inject constructor(
 		}
 		val result = ArrayList<ListModel>(size + 1)
 		quickFilter.filterItem(filters)?.let(result::add)
-		mangaListMapper.toListModelList(result, this, mode, MangaListMapper.NO_FAVORITE)
+		mangaListMapper.toListModelList(result, this, mode, MediaListMapper.NO_FAVORITE)
 		return result
 	}
 

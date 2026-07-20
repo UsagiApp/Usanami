@@ -1,16 +1,16 @@
 package org.draken.usanami.tracker.ui.feed.model
 
 import org.draken.usanami.core.model.withOverride
-import org.draken.usanami.core.ui.model.MangaOverride
+import org.draken.usanami.core.ui.model.MediaOverride
 import org.draken.usanami.list.ui.ListModelDiffCallback
 import org.draken.usanami.list.ui.model.ListModel
-import tsuki.model.Manga
+import tsuki.model.Media
 import tsuki.util.ifNullOrEmpty
 
 data class FeedItem(
 	val id: Long,
-	private val override: MangaOverride?,
-	val manga: Manga,
+	private val override: MediaOverride?,
+	val manga: Media,
 	val count: Int,
 	val isNew: Boolean,
 ) : ListModel {
@@ -21,7 +21,7 @@ data class FeedItem(
 	val title: String
 		get() = override?.title.ifNullOrEmpty { manga.title }
 
-	fun toMangaWithOverride() = manga.withOverride(override)
+	fun toMediaWithOverride() = manga.withOverride(override)
 
 	override fun areItemsTheSame(other: ListModel): Boolean {
 		return other is FeedItem && other.id == id

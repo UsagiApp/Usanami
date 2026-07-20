@@ -1,10 +1,10 @@
 package org.draken.usanami.settings.utils
 
 import javax.inject.Inject
-import org.draken.usanami.core.db.MangaDatabase
+import org.draken.usanami.core.db.MediaDatabase
 
 class TagsAutoCompleteProvider @Inject constructor(
-	private val db: MangaDatabase,
+	private val db: MediaDatabase,
 ) : MultiAutoCompleteTextViewPreference.AutoCompleteProvider {
 
 	override suspend fun getSuggestions(query: String): List<String> {

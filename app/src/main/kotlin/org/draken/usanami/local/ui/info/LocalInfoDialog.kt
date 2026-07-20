@@ -74,7 +74,7 @@ class LocalInfoDialog : AlertDialogFragment<DialogLocalInfoBinding>(), View.OnCl
 		} else {
 			c.getString(
 				R.string.chapters_deleted_pattern,
-				c.resources.getQuantityStringSafe(R.plurals.chapters, result.first, result.first),
+				c.resources.getQuantityStringSafe(R.plurals.episodes, result.first, result.first),
 				FileSize.BYTES.format(c, result.second),
 			)
 		}

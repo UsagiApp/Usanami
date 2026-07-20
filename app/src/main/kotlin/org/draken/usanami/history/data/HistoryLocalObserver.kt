@@ -1,22 +1,22 @@
 package org.draken.usanami.history.data
 
 import dagger.Reusable
-import org.draken.usanami.core.db.MangaDatabase
-import org.draken.usanami.core.db.entity.toManga
-import org.draken.usanami.core.db.entity.toMangaTags
-import org.draken.usanami.history.domain.model.MangaWithHistory
+import org.draken.usanami.core.db.MediaDatabase
+import org.draken.usanami.core.db.entity.toMedia
+import org.draken.usanami.core.db.entity.toMediaTags
+import org.draken.usanami.history.domain.model.MediaWithHistory
 import org.draken.usanami.list.domain.ListFilterOption
 import org.draken.usanami.list.domain.ListSortOrder
-import org.draken.usanami.local.data.index.LocalMangaIndex
+import org.draken.usanami.local.data.index.LocalMediaIndex
 import org.draken.usanami.local.domain.LocalObserveMapper
-import tsuki.model.Manga
+import tsuki.model.Media
 import javax.inject.Inject
 
 @Reusable
 class HistoryLocalObserver @Inject constructor(
-	localMangaIndex: LocalMangaIndex,
-	private val db: MangaDatabase,
-) : LocalObserveMapper<HistoryWithManga, MangaWithHistory>(localMangaIndex) {
+	localMediaIndex: LocalMediaIndex,
+	private val db: MediaDatabase,
+) : LocalObserveMapper<HistoryWithMedia, MediaWithHistory>(localMediaIndex) {
 
 	fun observeAll(
 		order: ListSortOrder,
@@ -24,10 +24,10 @@ class HistoryLocalObserver @Inject constructor(
 		limit: Int
 	) = db.getHistoryDao().observeAll(order, filterOptions, limit).mapToLocal()
 
-	override fun toManga(e: HistoryWithManga) = e.manga.toManga(e.tags.toMangaTags(), null)
+	override fun toMedia(e: HistoryWithMedia) = e.manga.toMedia(e.tags.toMediaTags(), null)
 
-	override fun toResult(e: HistoryWithManga, manga: Manga) = MangaWithHistory(
+	override fun toResult(e: HistoryWithMedia, manga: Media) = MediaWithHistory(
 		manga = manga,
-		history = e.history.toMangaHistory(),
+		history = e.history.toMediaHistory(),
 	)
 }

@@ -34,7 +34,7 @@ import okio.IOException
 import okio.buffer
 import okio.sink
 import okio.source
-import org.draken.usanami.core.network.MangaHttpClient
+import org.draken.usanami.core.network.MediaHttpClient
 import org.draken.usanami.core.util.Throttler
 import org.draken.usanami.core.util.ext.awaitFinishedWorkInfosByTag
 import org.draken.usanami.core.util.ext.awaitWorkInfosByTag
@@ -64,7 +64,7 @@ import javax.inject.Inject
 class VideoDownloadWorker @AssistedInject constructor(
 	@Assisted appContext: Context,
 	@Assisted params: WorkerParameters,
-	@MangaHttpClient private val okHttp: OkHttpClient,
+	@MediaHttpClient private val okHttp: OkHttpClient,
 	private val cacheManager: VideoCacheManager,
 	private val notificationFactoryFactory: VideoDownloadNotificationFactory.Factory,
 ) : CoroutineWorker(appContext, params) {

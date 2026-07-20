@@ -11,20 +11,20 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.isActive
-import org.draken.usanami.core.db.entity.MangaEntity
+import org.draken.usanami.core.db.entity.MediaEntity
 import kotlin.collections.forEach
 
 @Dao
 abstract class StatsDao {
 
-	@Query("SELECT * FROM stats WHERE manga_id = :mangaId ORDER BY started_at")
-	abstract suspend fun findAll(mangaId: Long): List<StatsEntity>
+	@Query("SELECT * FROM stats WHERE manga_id = :mediaId ORDER BY started_at")
+	abstract suspend fun findAll(mediaId: Long): List<StatsEntity>
 
-	@Query("SELECT IFNULL(SUM(pages),0) FROM stats WHERE manga_id = :mangaId")
-	abstract suspend fun getReadPagesCount(mangaId: Long): Int
+	@Query("SELECT IFNULL(SUM(pages),0) FROM stats WHERE manga_id = :mediaId")
+	abstract suspend fun getReadPagesCount(mediaId: Long): Int
 
-	@Query("SELECT IFNULL(SUM(duration)/SUM(pages), 0) FROM stats WHERE manga_id = :mangaId")
-	abstract suspend fun getAverageTimePerPage(mangaId: Long): Long
+	@Query("SELECT IFNULL(SUM(duration)/SUM(pages), 0) FROM stats WHERE manga_id = :mediaId")
+	abstract suspend fun getAverageTimePerPage(mediaId: Long): Long
 
 	@Query("SELECT IFNULL(SUM(duration)/SUM(pages), 0) FROM stats")
 	abstract suspend fun getAverageTimePerPage(): Long
@@ -32,8 +32,8 @@ abstract class StatsDao {
 	@Query("DELETE FROM stats")
 	abstract suspend fun clear()
 
-	@Query("SELECT COUNT(*) FROM stats WHERE manga_id = :mangaId")
-	abstract fun observeRowCount(mangaId: Long): Flow<Int>
+	@Query("SELECT COUNT(*) FROM stats WHERE manga_id = :mediaId")
+	abstract fun observeRowCount(mediaId: Long): Flow<Int>
 
 	@Upsert
 	abstract suspend fun upsert(entity: StatsEntity)
@@ -42,7 +42,7 @@ abstract class StatsDao {
 		fromDate: Long,
 		isNsfw: Boolean?,
 		favouriteCategories: Set<Long>
-	): Map<MangaEntity, Long> {
+	): Map<MediaEntity, Long> {
 		val conditions = ArrayList<String>()
 		conditions.add("(SELECT deleted_at FROM history WHERE history.manga_id = stats.manga_id) = 0")
 		conditions.add("stats.started_at >= $fromDate")
@@ -64,7 +64,7 @@ abstract class StatsDao {
 	@RawQuery
 	protected abstract suspend fun getDurationStatsImpl(
 		query: SupportSQLiteQuery
-	): Map<@MapColumn("manga") MangaEntity, @MapColumn("d") Long>
+	): Map<@MapColumn("manga") MediaEntity, @MapColumn("d") Long>
 
 	@Query("SELECT * FROM stats ORDER BY started_at LIMIT :limit OFFSET :offset")
 	protected abstract suspend fun findAll(offset: Int, limit: Int): List<StatsEntity>

@@ -5,9 +5,9 @@ import androidx.recyclerview.widget.RecyclerView.RecycledViewPool
 import org.draken.usanami.core.ui.BaseListAdapter
 import org.draken.usanami.core.ui.list.OnListItemClickListener
 import org.draken.usanami.core.ui.list.fastscroll.FastScroller
-import org.draken.usanami.list.ui.MangaSelectionDecoration
+import org.draken.usanami.list.ui.MediaSelectionDecoration
 import org.draken.usanami.list.ui.adapter.ListItemType
-import org.draken.usanami.list.ui.adapter.MangaListListener
+import org.draken.usanami.list.ui.adapter.MediaListListener
 import org.draken.usanami.list.ui.adapter.buttonFooterAD
 import org.draken.usanami.list.ui.adapter.emptyStateListAD
 import org.draken.usanami.list.ui.adapter.errorStateListAD
@@ -18,10 +18,10 @@ import org.draken.usanami.list.ui.size.ItemSizeResolver
 import org.draken.usanami.search.ui.multi.SearchResultsListModel
 
 class SearchAdapter(
-	listener: MangaListListener,
+	listener: MediaListListener,
 	itemClickListener: OnListItemClickListener<SearchResultsListModel>,
 	sizeResolver: ItemSizeResolver,
-	selectionDecoration: MangaSelectionDecoration,
+	selectionDecoration: MediaSelectionDecoration,
 ) : BaseListAdapter<ListModel>(), FastScroller.SectionIndexer {
 
 	init {

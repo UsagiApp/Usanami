@@ -10,18 +10,18 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import org.draken.usanami.core.db.MangaDatabase
-import org.draken.usanami.core.parser.MangaRepository
+import org.draken.usanami.core.db.MediaDatabase
+import org.draken.usanami.core.parser.MediaRepository
 import org.draken.usanami.core.util.ext.findKeyByValue
 import org.draken.usanami.core.util.ext.printStackTraceDebug
 import org.draken.usanami.core.util.ext.sanitize
-import tsuki.model.Manga
+import tsuki.model.Media
 import tsuki.util.findById
 import tsuki.util.runCatchingCancellable
 import org.draken.usanami.scrobbling.common.data.ScrobblerRepository
 import org.draken.usanami.scrobbling.common.data.ScrobblingEntity
-import org.draken.usanami.scrobbling.common.domain.model.ScrobblerManga
-import org.draken.usanami.scrobbling.common.domain.model.ScrobblerMangaInfo
+import org.draken.usanami.scrobbling.common.domain.model.ScrobblerMedia
+import org.draken.usanami.scrobbling.common.domain.model.ScrobblerMediaInfo
 import org.draken.usanami.scrobbling.common.domain.model.ScrobblerService
 import org.draken.usanami.scrobbling.common.domain.model.ScrobblerUser
 import org.draken.usanami.scrobbling.common.domain.model.ScrobblingInfo
@@ -29,13 +29,13 @@ import org.draken.usanami.scrobbling.common.domain.model.ScrobblingStatus
 import java.util.EnumMap
 
 abstract class Scrobbler(
-	protected val db: MangaDatabase,
+	protected val db: MediaDatabase,
 	val scrobblerService: ScrobblerService,
 	private val repository: ScrobblerRepository,
-	private val mangaRepositoryFactory: MangaRepository.Factory,
+	private val mediaRepositoryFactory: MediaRepository.Factory,
 ) {
 
-	private val infoCache = LongSparseArray<ScrobblerMangaInfo>()
+	private val infoCache = LongSparseArray<ScrobblerMediaInfo>()
 	protected val statuses = EnumMap<ScrobblingStatus, String>(ScrobblingStatus::class.java)
 
 	val user: Flow<ScrobblerUser> = flow {
@@ -63,47 +63,47 @@ abstract class Scrobbler(
 		repository.logout()
 	}
 
-	suspend fun findManga(query: String, offset: Int): List<ScrobblerManga> {
-		return repository.findManga(query, offset)
+	suspend fun findMedia(query: String, offset: Int): List<ScrobblerMedia> {
+		return repository.findMedia(query, offset)
 	}
 
-	suspend fun linkManga(mangaId: Long, targetId: Long) {
-		repository.createRate(mangaId, targetId)
+	suspend fun linkMedia(mediaId: Long, targetId: Long) {
+		repository.createRate(mediaId, targetId)
 	}
 
-	suspend fun scrobble(manga: Manga, chapterId: Long) {
-		var chapters = manga.chapters
-		if (chapters.isNullOrEmpty()) {
-			chapters = mangaRepositoryFactory.create(manga.source).getDetails(manga).chapters
+	suspend fun scrobble(manga: Media, episodeId: Long) {
+		var episodes = manga.episodes
+		if (episodes.isNullOrEmpty()) {
+			episodes = mediaRepositoryFactory.create(manga.source).getDetails(manga).episodes
 		}
-		requireNotNull(chapters)
-		val chapter = checkNotNull(chapters.findById(chapterId)) {
-			"Chapter $chapterId not found in this manga"
+		requireNotNull(episodes)
+		val chapter = checkNotNull(episodes.findById(episodeId)) {
+			"Episode $episodeId not found in this media"
 		}
 		val number = if (chapter.number > 0f) {
 			chapter.number.toInt()
 		} else {
-			chapters = chapters.filter { x -> x.branch == chapter.branch }
-			chapters.indexOf(chapter) + 1
+			episodes = episodes.filter { x -> x.branch == chapter.branch }
+			episodes.indexOf(chapter) + 1
 		}
 		val entity = db.getScrobblingDao().find(scrobblerService.id, manga.id) ?: return
-		repository.updateRate(entity.id, entity.mangaId, number)
+		repository.updateRate(entity.id, entity.mediaId, number)
 	}
 
-	suspend fun getScrobblingInfoOrNull(mangaId: Long): ScrobblingInfo? {
-		val entity = db.getScrobblingDao().find(scrobblerService.id, mangaId) ?: return null
+	suspend fun getScrobblingInfoOrNull(mediaId: Long): ScrobblingInfo? {
+		val entity = db.getScrobblingDao().find(scrobblerService.id, mediaId) ?: return null
 		return entity.toScrobblingInfo()
 	}
 
 	abstract suspend fun updateScrobblingInfo(
-		mangaId: Long,
+		mediaId: Long,
 		@FloatRange(from = 0.0, to = 1.0) rating: Float,
 		status: ScrobblingStatus?,
 		comment: String?,
 	)
 
-	fun observeScrobblingInfo(mangaId: Long): Flow<ScrobblingInfo?> {
-		return db.getScrobblingDao().observe(scrobblerService.id, mangaId)
+	fun observeScrobblingInfo(mediaId: Long): Flow<ScrobblingInfo?> {
+		return db.getScrobblingDao().observe(scrobblerService.id, mediaId)
 			.map { it?.toScrobblingInfo() }
 	}
 
@@ -120,18 +120,18 @@ abstract class Scrobbler(
 			}
 	}
 
-	suspend fun unregisterScrobbling(mangaId: Long) {
-		repository.unregister(mangaId)
+	suspend fun unregisterScrobbling(mediaId: Long) {
+		repository.unregister(mediaId)
 	}
 
-	protected suspend fun getMangaInfo(id: Long): ScrobblerMangaInfo {
-		return repository.getMangaInfo(id)
+	protected suspend fun getMediaInfo(id: Long): ScrobblerMediaInfo {
+		return repository.getMediaInfo(id)
 	}
 
 	private suspend fun ScrobblingEntity.toScrobblingInfo(): ScrobblingInfo? {
 		val mangaInfo = infoCache.getOrElse(targetId) {
 			runCatchingCancellable {
-				getMangaInfo(targetId)
+				getMediaInfo(targetId)
 			}.onFailure {
 				it.printStackTraceDebug()
 			}.onSuccess {
@@ -140,7 +140,7 @@ abstract class Scrobbler(
 		}
 		return ScrobblingInfo(
 			scrobbler = scrobblerService,
-			mangaId = mangaId,
+			mediaId = mediaId,
 			targetId = targetId,
 			status = statuses.findKeyByValue(status),
 			chapter = chapter,
@@ -154,9 +154,9 @@ abstract class Scrobbler(
 	}
 }
 
-suspend fun Scrobbler.tryScrobble(manga: Manga, chapterId: Long): Boolean {
+suspend fun Scrobbler.tryScrobble(manga: Media, episodeId: Long): Boolean {
 	return runCatchingCancellable {
-		scrobble(manga, chapterId)
+		scrobble(manga, episodeId)
 	}.onFailure {
 		it.printStackTraceDebug()
 	}.isSuccess

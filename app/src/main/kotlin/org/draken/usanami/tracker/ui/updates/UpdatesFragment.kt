@@ -8,10 +8,10 @@ import androidx.fragment.app.viewModels
 import dagger.hilt.android.AndroidEntryPoint
 import org.draken.usanami.R
 import org.draken.usanami.core.ui.list.ListSelectionController
-import org.draken.usanami.list.ui.MangaListFragment
+import org.draken.usanami.list.ui.MediaListFragment
 
 @AndroidEntryPoint
-class UpdatesFragment : MangaListFragment() {
+class UpdatesFragment : MediaListFragment() {
 
 	override val viewModel by viewModels<UpdatesViewModel>()
 	override val isSwipeRefreshEnabled = false

@@ -9,18 +9,18 @@ import org.draken.usanami.core.prefs.ProgressIndicatorMode.PERCENT_READ
 
 data class ReadingProgress(
 	val percent: Float,
-	val totalChapters: Int,
+	val totalEpisodes: Int,
 	val mode: ProgressIndicatorMode,
 ) {
 
 	val percentLeft: Float
 		get() = 1f - percent
 
-	val chapters: Int
-		get() = (totalChapters * percent).toInt()
+	val episodes: Int
+		get() = (totalEpisodes * percent).toInt()
 
 	val chaptersLeft: Int
-		get() = (totalChapters * percentLeft).toInt()
+		get() = (totalEpisodes * percentLeft).toInt()
 
 	fun isValid() = when (mode) {
 		NONE -> false
@@ -28,7 +28,7 @@ data class ReadingProgress(
 		PERCENT_LEFT -> percent in 0f..1f
 
 		CHAPTERS_READ,
-		CHAPTERS_LEFT -> totalChapters > 0 && percent in 0f..1f
+		CHAPTERS_LEFT -> totalEpisodes > 0 && percent in 0f..1f
 	}
 
 	fun isCompleted() = isCompleted(percent)

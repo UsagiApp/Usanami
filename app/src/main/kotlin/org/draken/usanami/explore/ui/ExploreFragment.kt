@@ -23,9 +23,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.draken.usanami.R
 import org.draken.usanami.core.exceptions.resolve.SnackbarErrorObserver
-import org.draken.usanami.core.model.LocalMangaSource
+import org.draken.usanami.core.model.LocalMediaSource
 import org.draken.usanami.core.nav.router
-import org.draken.usanami.core.parser.external.ExternalMangaSource
+import org.draken.usanami.core.parser.external.ExternalMediaSource
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.ui.BaseFragment
 import org.draken.usanami.core.ui.dialog.BigButtonsAlertDialog
@@ -43,10 +43,10 @@ import org.draken.usanami.core.util.ext.systemBarsInsets
 import org.draken.usanami.databinding.FragmentExploreBinding
 import org.draken.usanami.explore.ui.adapter.ExploreAdapter
 import org.draken.usanami.explore.ui.adapter.ExploreListEventListener
-import org.draken.usanami.explore.ui.model.MangaSourceItem
+import org.draken.usanami.explore.ui.model.MediaSourceItem
 import org.draken.usanami.list.ui.adapter.TypedListSpacingDecoration
 import org.draken.usanami.list.ui.model.ListHeader
-import tsuki.model.Manga
+import tsuki.model.Media
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -54,7 +54,7 @@ class ExploreFragment :
 	BaseFragment<FragmentExploreBinding>(),
 	RecyclerViewOwner,
 	ExploreListEventListener,
-	OnListItemClickListener<MangaSourceItem>, ListSelectionController.Callback {
+	OnListItemClickListener<MediaSourceItem>, ListSelectionController.Callback {
 
 	private val viewModel by viewModels<ExploreViewModel>()
 	private var exploreAdapter: ExploreAdapter? = null
@@ -91,7 +91,7 @@ class ExploreFragment :
 		addMenuProvider(ExploreMenuProvider(router))
 		viewModel.content.observe(viewLifecycleOwner, checkNotNull(exploreAdapter))
 		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(binding.recyclerView, this))
-		viewModel.onOpenManga.observeEvent(viewLifecycleOwner, ::onOpenManga)
+		viewModel.onOpenMedia.observeEvent(viewLifecycleOwner, ::onOpenMedia)
 		viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(binding.recyclerView))
 		viewModel.isGrid.observe(viewLifecycleOwner, ::onGridModeChanged)
 		viewModel.onShowSuggestionsTip.observeEvent(viewLifecycleOwner) {
@@ -134,7 +134,7 @@ class ExploreFragment :
 
 	override fun onClick(v: View) {
 		when (v.id) {
-			R.id.button_local -> router.openList(LocalMangaSource, null, null)
+			R.id.button_local -> router.openList(LocalMediaSource, null, null)
 			R.id.button_bookmarks -> router.openBookmarks()
 			R.id.button_more -> router.openSuggestions()
 			R.id.button_downloads -> router.openDownloads()
@@ -142,18 +142,18 @@ class ExploreFragment :
 		}
 	}
 
-	override fun onItemClick(item: MangaSourceItem, view: View) {
+	override fun onItemClick(item: MediaSourceItem, view: View) {
 		if (sourceSelectionController?.onItemClick(item.id) == true) {
 			return
 		}
 		router.openList(item.source, null, null)
 	}
 
-	override fun onItemLongClick(item: MangaSourceItem, view: View): Boolean {
+	override fun onItemLongClick(item: MediaSourceItem, view: View): Boolean {
 		return sourceSelectionController?.onItemLongClick(view, item.id) == true
 	}
 
-	override fun onItemContextClick(item: MangaSourceItem, view: View): Boolean {
+	override fun onItemContextClick(item: MediaSourceItem, view: View): Boolean {
 		return sourceSelectionController?.onItemContextClick(view, item.id) == true
 	}
 
@@ -182,12 +182,12 @@ class ExploreFragment :
 		menu.findItem(R.id.action_pin).isVisible = selectedSources.all { !it.isPinned }
 		menu.findItem(R.id.action_unpin).isVisible = selectedSources.all { it.isPinned }
 		menu.findItem(R.id.action_disable)?.isVisible = !viewModel.isAllSourcesEnabled.value &&
-			selectedSources.all { it.mangaSource !is ExternalMangaSource
-				&& it.mangaSource !is LocalMangaSource
-				&& it.mangaSource !is org.draken.usanami.core.model.TestMangaSource
-				&& it.mangaSource !is org.draken.usanami.core.model.UnknownMangaSource
+			selectedSources.all { it.mangaSource !is ExternalMediaSource
+				&& it.mangaSource !is LocalMediaSource
+				&& it.mangaSource !is org.draken.usanami.core.model.TestMediaSource
+				&& it.mangaSource !is org.draken.usanami.core.model.UnknownMediaSource
 			}
-		menu.findItem(R.id.action_delete)?.isVisible = selectedSources.all { it.mangaSource is ExternalMangaSource }
+		menu.findItem(R.id.action_delete)?.isVisible = selectedSources.all { it.mangaSource is ExternalMediaSource }
 		return super.onPrepareActionMode(controller, mode, menu)
 	}
 
@@ -210,7 +210,7 @@ class ExploreFragment :
 
 			R.id.action_delete -> {
 				selectedSources.forEach {
-					(it.mangaSource as? ExternalMangaSource)?.let { e -> uninstallExternalSource(e) }
+					(it.mangaSource as? ExternalMediaSource)?.let { e -> uninstallExternalSource(e) }
 				}
 				mode?.finish()
 			}
@@ -236,7 +236,7 @@ class ExploreFragment :
 		return true
 	}
 
-	private fun onOpenManga(manga: Manga) {
+	private fun onOpenMedia(manga: Media) {
 		router.openDetails(manga)
 	}
 
@@ -263,7 +263,7 @@ class ExploreFragment :
 			.show()
 	}
 
-	private fun uninstallExternalSource(source: ExternalMangaSource) {
+	private fun uninstallExternalSource(source: ExternalMediaSource) {
 		val uri = Uri.fromParts("package", source.packageName, null)
 		val action = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
 			Intent.ACTION_DELETE

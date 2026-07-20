@@ -4,14 +4,14 @@ import org.draken.usanami.core.os.NetworkState
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.history.data.HistoryRepository
 import org.draken.usanami.list.domain.ListFilterOption
-import org.draken.usanami.list.domain.MangaListQuickFilter
+import org.draken.usanami.list.domain.MediaListQuickFilter
 import javax.inject.Inject
 
 class HistoryListQuickFilter @Inject constructor(
 	private val settings: AppSettings,
 	private val repository: HistoryRepository,
 	networkState: NetworkState,
-) : MangaListQuickFilter(settings) {
+) : MediaListQuickFilter(settings) {
 
 	init {
 		setFilterOption(ListFilterOption.Downloaded, !networkState.value)

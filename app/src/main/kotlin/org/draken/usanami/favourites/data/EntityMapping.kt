@@ -1,7 +1,7 @@
 package org.draken.usanami.favourites.data
 
-import org.draken.usanami.core.db.entity.toManga
-import org.draken.usanami.core.db.entity.toMangaTags
+import org.draken.usanami.core.db.entity.toMedia
+import org.draken.usanami.core.db.entity.toMediaTags
 import org.draken.usanami.core.model.FavouriteCategory
 import org.draken.usanami.list.domain.ListSortOrder
 import java.time.Instant
@@ -16,6 +16,6 @@ fun FavouriteCategoryEntity.toFavouriteCategory(id: Long = categoryId.toLong()) 
 	isVisibleInLibrary = isVisibleInLibrary,
 )
 
-fun FavouriteManga.toManga() = manga.toManga(tags.toMangaTags(), null)
+fun FavouriteMedia.toMedia() = manga.toMedia(tags.toMediaTags(), null)
 
-fun Collection<FavouriteManga>.toMangaList() = map { it.toManga() }
+fun Collection<FavouriteMedia>.toMediaList() = map { it.toMedia() }

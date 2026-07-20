@@ -25,7 +25,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import org.draken.usanami.R
 import org.draken.usanami.core.exceptions.resolve.SnackbarErrorObserver
 import org.draken.usanami.core.image.CoilMemoryCacheKey
-import org.draken.usanami.core.model.MangaSource
+import org.draken.usanami.core.model.MediaSource
 import org.draken.usanami.core.nav.AppRouter
 import org.draken.usanami.core.ui.BaseActivity
 import org.draken.usanami.core.ui.util.PopupMenuMediator
@@ -128,7 +128,7 @@ class ImageActivity : BaseActivity<ActivityImageBinding>(),
 			.memoryCachePolicy(CachePolicy.READ_ONLY)
 			.lifecycle(this)
 			.listener(this)
-			.mangaSourceExtra(MangaSource(intent.getStringExtra(AppRouter.KEY_SOURCE)))
+			.mangaSourceExtra(MediaSource(intent.getStringExtra(AppRouter.KEY_SOURCE)))
 			.target(SsivTarget(viewBinding.ssiv))
 			.enqueueWith(coil)
 	}

@@ -33,7 +33,7 @@ import org.draken.usanami.core.util.ext.lifecycleScope
 import org.draken.usanami.core.util.ext.printStackTraceDebug
 import org.draken.usanami.reader.ui.pager.ReaderUiState
 import org.draken.usanami.scrobbling.discord.data.DiscordRepository
-import tsuki.model.Manga
+import tsuki.model.Media
 import tsuki.util.runCatchingCancellable
 import java.util.Collections
 import javax.inject.Inject
@@ -89,13 +89,13 @@ class DiscordRpc @Inject constructor(
 	}
 
 	@AnyThread
-	fun updateRpc(manga: Manga, state: ReaderUiState) {
+	fun updateRpc(manga: Media, state: ReaderUiState) {
 		if (settings.isDiscordRpcSkipNsfw && manga.isNsfw()) {
 			clearRpc()
 			return
 		}
 
-		val title = state.getChapterTitle(context.resources)
+		val title = state.getEpisodeTitle(context.resources)
 		val noTitle = state.chapter.title.isNullOrBlank() || title == context.getString(R.string.episode_number, state.chapterNumber.toString())
 		val (presenceState, largeText) = if (noTitle && state.chapter.volume == 0) {
 			context.getString(R.string.episode_d_of_d, state.chapterNumber, state.chaptersTotal) to

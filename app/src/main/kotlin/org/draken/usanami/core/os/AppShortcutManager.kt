@@ -25,7 +25,7 @@ import org.draken.usanami.core.db.TABLE_HISTORY
 import org.draken.usanami.core.model.getTitle
 import org.draken.usanami.core.nav.AppRouter
 import org.draken.usanami.core.nav.ReaderIntent
-import org.draken.usanami.core.parser.MangaDataRepository
+import org.draken.usanami.core.parser.MediaDataRepository
 import org.draken.usanami.core.parser.favicon.faviconUri
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.ui.image.ThumbnailTransformation
@@ -34,8 +34,8 @@ import org.draken.usanami.core.util.ext.mangaSourceExtra
 import org.draken.usanami.core.util.ext.printStackTraceDebug
 import org.draken.usanami.core.util.ext.processLifecycleScope
 import org.draken.usanami.history.data.HistoryRepository
-import tsuki.model.Manga
-import tsuki.model.MangaSource
+import tsuki.model.Media
+import tsuki.model.MediaSource
 import tsuki.util.ifNullOrEmpty
 import tsuki.util.mapNotNullToSet
 import tsuki.util.runCatchingCancellable
@@ -47,7 +47,7 @@ class AppShortcutManager @Inject constructor(
 	@LocalizedAppContext private val context: Context,
 	private val coil: ImageLoader,
 	private val historyRepository: HistoryRepository,
-	private val mangaRepository: MangaDataRepository,
+	private val mediaRepository: MediaDataRepository,
 	private val settings: AppSettings,
 ) : InvalidationTracker.Observer(TABLE_HISTORY), SharedPreferences.OnSharedPreferenceChangeListener {
 
@@ -81,21 +81,21 @@ class AppShortcutManager @Inject constructor(
 		}
 	}
 
-	suspend fun requestPinShortcut(manga: Manga): Boolean = try {
+	suspend fun requestPinShortcut(manga: Media): Boolean = try {
 		ShortcutManagerCompat.requestPinShortcut(context, buildShortcutInfo(manga), null)
 	} catch (e: IllegalStateException) {
 		e.printStackTraceDebug()
 		false
 	}
 
-	suspend fun requestPinShortcut(source: MangaSource): Boolean = try {
+	suspend fun requestPinShortcut(source: MediaSource): Boolean = try {
 		ShortcutManagerCompat.requestPinShortcut(context, buildShortcutInfo(source), null)
 	} catch (e: IllegalStateException) {
 		e.printStackTraceDebug()
 		false
 	}
 
-	fun getMangaShortcuts(): Set<Long> {
+	fun getMediaShortcuts(): Set<Long> {
 		val shortcuts = ShortcutManagerCompat.getShortcuts(
 			context,
 			ShortcutManagerCompat.FLAG_MATCH_CACHED or ShortcutManagerCompat.FLAG_MATCH_PINNED or ShortcutManagerCompat.FLAG_MATCH_DYNAMIC,
@@ -108,8 +108,8 @@ class AppShortcutManager @Inject constructor(
 		return shortcutsUpdateJob?.join() != null
 	}
 
-	fun notifyMangaOpened(mangaId: Long) {
-		ShortcutManagerCompat.reportShortcutUsed(context, mangaId.toString())
+	fun notifyMediaOpened(mediaId: Long) {
+		ShortcutManagerCompat.reportShortcutUsed(context, mediaId.toString())
 	}
 
 	fun isDynamicShortcutsAvailable(): Boolean {
@@ -134,7 +134,7 @@ class AppShortcutManager @Inject constructor(
 		}
 	}
 
-	private suspend fun buildShortcutInfo(manga: Manga): ShortcutInfoCompat = withContext(Dispatchers.Default) {
+	private suspend fun buildShortcutInfo(manga: Media): ShortcutInfoCompat = withContext(Dispatchers.Default) {
 		val icon = runCatchingCancellable {
 			coil.execute(
 				ImageRequest.Builder(context)
@@ -149,7 +149,7 @@ class AppShortcutManager @Inject constructor(
 			onSuccess = { IconCompat.createWithAdaptiveBitmap(it) },
 			onFailure = { IconCompat.createWithResource(context, R.drawable.ic_shortcut_default) },
 		)
-		mangaRepository.storeManga(manga, replaceExisting = true)
+		mediaRepository.storeMedia(manga, replaceExisting = true)
 		val title = manga.title.ifEmpty {
 			manga.altTitles.firstOrNull()
 		}.ifNullOrEmpty {
@@ -162,13 +162,13 @@ class AppShortcutManager @Inject constructor(
 			.setLongLived(true)
 			.setIntent(
 				ReaderIntent.Builder(context)
-					.mangaId(manga.id)
+					.mediaId(manga.id)
 					.build()
 					.intent,
 			).build()
 	}
 
-	private suspend fun buildShortcutInfo(source: MangaSource): ShortcutInfoCompat = withContext(Dispatchers.Default) {
+	private suspend fun buildShortcutInfo(source: MediaSource): ShortcutInfoCompat = withContext(Dispatchers.Default) {
 		val icon = runCatchingCancellable {
 			coil.execute(
 				ImageRequest.Builder(context)

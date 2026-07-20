@@ -15,8 +15,8 @@ import org.draken.usanami.core.exceptions.resolve.SnackbarErrorObserver
 import org.draken.usanami.core.model.getTitle
 import org.draken.usanami.core.nav.AppRouter
 import org.draken.usanami.core.nav.router
-import org.draken.usanami.core.parser.EmptyMangaRepository
-import org.draken.usanami.core.parser.MangaParserRepository
+import org.draken.usanami.core.parser.EmptyMediaRepository
+import org.draken.usanami.core.parser.MediaParserRepository
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.prefs.SourceSettings
 import org.draken.usanami.core.ui.BasePreferenceFragment
@@ -24,7 +24,7 @@ import org.draken.usanami.core.ui.util.ReversibleActionObserver
 import org.draken.usanami.core.util.ext.observe
 import org.draken.usanami.core.util.ext.observeEvent
 import org.draken.usanami.core.util.ext.withArgs
-import tsuki.model.MangaSource
+import tsuki.model.MediaSource
 
 @AndroidEntryPoint
 class SourceSettingsFragment : BasePreferenceFragment(0), Preference.OnPreferenceChangeListener {
@@ -43,14 +43,14 @@ class SourceSettingsFragment : BasePreferenceFragment(0), Preference.OnPreferenc
 		preferenceManager.sharedPreferencesName = SourceSettings.prefsName(viewModel.source)
 		addPreferencesFromResource(R.xml.pref_source)
 		addPreferencesFromRepository(viewModel.repository)
-		val isValidSource = viewModel.repository !is EmptyMangaRepository
+		val isValidSource = viewModel.repository !is EmptyMediaRepository
 
 		findPreference<SwitchPreferenceCompat>(KEY_ENABLE)?.run {
 			isVisible = isValidSource && !settings.isAllSourcesEnabled
 			onPreferenceChangeListener = this@SourceSettingsFragment
 		}
 		findPreference<Preference>(KEY_AUTH)?.run {
-			val authProvider = (viewModel.repository as? MangaParserRepository)?.getAuthProvider()
+			val authProvider = (viewModel.repository as? MediaParserRepository)?.getAuthProvider()
 			isVisible = authProvider != null
 		}
 		findPreference<Preference>(SourceSettings.KEY_SLOWDOWN)?.isVisible = isValidSource
@@ -167,7 +167,7 @@ class SourceSettingsFragment : BasePreferenceFragment(0), Preference.OnPreferenc
 		private const val KEY_AUTH = "auth"
 		private const val KEY_ENABLE = "enable"
 
-		fun newInstance(source: MangaSource) = SourceSettingsFragment().withArgs(1) {
+		fun newInstance(source: MediaSource) = SourceSettingsFragment().withArgs(1) {
 			putString(AppRouter.KEY_SOURCE, source.name)
 		}
 	}

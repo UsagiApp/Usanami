@@ -37,14 +37,14 @@ import org.draken.usanami.core.util.ext.start
 import org.draken.usanami.databinding.ActivityStatsBinding
 import org.draken.usanami.databinding.ItemEmptyStateBinding
 import org.draken.usanami.list.ui.adapter.ListItemType
-import tsuki.model.Manga
+import tsuki.model.Media
 import org.draken.usanami.stats.domain.StatsPeriod
 import org.draken.usanami.stats.domain.StatsRecord
 import org.draken.usanami.stats.ui.views.PieChartView
 
 @AndroidEntryPoint
 class StatsActivity : BaseActivity<ActivityStatsBinding>(),
-	OnListItemClickListener<Manga>,
+	OnListItemClickListener<Media>,
 	PieChartView.OnSegmentClickListener,
 	AsyncListDiffer.ListListener<StatsRecord>,
 	ViewStub.OnInflateListener,
@@ -81,7 +81,7 @@ class StatsActivity : BaseActivity<ActivityStatsBinding>(),
 						value = (v.duration / 1000).toInt(),
 						label = v.manga?.title ?: getString(R.string.other_manga),
 						percent = (v.duration.toDouble() / sum).toFloat(),
-						color = UsagiColors.ofManga(this, v.manga),
+						color = UsagiColors.ofMedia(this, v.manga),
 						tag = v.manga,
 					)
 				},
@@ -134,12 +134,12 @@ class StatsActivity : BaseActivity<ActivityStatsBinding>(),
 		viewModel.setCategoryChecked(category, isChecked)
 	}
 
-	override fun onItemClick(item: Manga, view: View) {
+	override fun onItemClick(item: Media, view: View) {
 		router.showStatisticSheet(item)
 	}
 
 	override fun onSegmentClick(view: PieChartView, segment: PieChartView.Segment) {
-		val manga = segment.tag as? Manga ?: return
+		val manga = segment.tag as? Media ?: return
 		onItemClick(manga, view)
 	}
 

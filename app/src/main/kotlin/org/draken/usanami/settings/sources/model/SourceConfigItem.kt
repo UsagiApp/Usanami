@@ -4,12 +4,12 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import org.draken.usanami.core.model.isNsfw
 import org.draken.usanami.list.ui.model.ListModel
-import tsuki.model.MangaSource
+import tsuki.model.MediaSource
 
 sealed interface SourceConfigItem : ListModel {
 
 	data class SourceItem(
-		val source: MangaSource,
+		val source: MediaSource,
 		val isEnabled: Boolean,
 		val isDraggable: Boolean,
 		val isAvailable: Boolean,

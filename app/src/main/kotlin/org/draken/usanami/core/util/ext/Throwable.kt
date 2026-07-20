@@ -19,7 +19,7 @@ import org.draken.usanami.core.exceptions.CaughtException
 import org.draken.usanami.core.exceptions.CloudFlareBlockedException
 import org.draken.usanami.core.exceptions.CloudFlareProtectedException
 import org.draken.usanami.core.exceptions.EmptyHistoryException
-import org.draken.usanami.core.exceptions.EmptyMangaException
+import org.draken.usanami.core.exceptions.EmptyMediaException
 import org.draken.usanami.core.exceptions.IncompatiblePluginException
 import org.draken.usanami.core.exceptions.InteractiveActionRequiredException
 import org.draken.usanami.core.exceptions.NoDataReceivedException
@@ -101,7 +101,7 @@ private fun Throwable.getDisplayMessageOrNull(resources: Resources): String? = w
     is AccessDeniedException -> resources.getString(R.string.no_access_to_file)
     is NonFileUriException -> resources.getString(R.string.error_non_file_uri)
     is EmptyHistoryException -> resources.getString(R.string.history_is_empty)
-    is EmptyMangaException -> reason?.let { resources.getString(it.msgResId) } ?: cause?.getDisplayMessage(resources)
+    is EmptyMediaException -> reason?.let { resources.getString(it.msgResId) } ?: cause?.getDisplayMessage(resources)
     is ProxyConfigException -> resources.getString(R.string.invalid_proxy_configuration)
     is SyncApiException,
     is ContentUnavailableException -> message
@@ -167,7 +167,7 @@ fun Throwable.getCauseUrl(): String? = when (this) {
     is InteractiveActionRequiredException -> url
     is HttpStatusException -> url
     is UnsupportedSourceException -> manga?.publicUrl?.takeIf { it.isHttpUrl() }
-    is EmptyMangaException -> manga.publicUrl.takeIf { it.isHttpUrl() }
+    is EmptyMediaException -> manga.publicUrl.takeIf { it.isHttpUrl() }
     is HttpException -> (response.delegate as? Response)?.request?.url?.toString()
     else -> null
 }

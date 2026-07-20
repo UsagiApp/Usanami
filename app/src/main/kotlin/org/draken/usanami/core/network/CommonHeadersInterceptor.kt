@@ -8,12 +8,12 @@ import okhttp3.Request
 import okhttp3.Response
 import okio.IOException
 import org.draken.usanami.BuildConfig
-import org.draken.usanami.core.model.MangaSource
-import org.draken.usanami.core.parser.MangaLoaderContextImpl
-import org.draken.usanami.core.parser.MangaRepository
-import org.draken.usanami.core.parser.MangaParserRepository
+import org.draken.usanami.core.model.MediaSource
+import org.draken.usanami.core.parser.MediaLoaderContextImpl
+import org.draken.usanami.core.parser.MediaRepository
+import org.draken.usanami.core.parser.MediaParserRepository
 import org.draken.usanami.core.util.ext.printStackTraceDebug
-import tsuki.model.MangaSource
+import tsuki.model.MediaSource
 import tsuki.util.mergeWith
 import tsuki.util.runCatchingCancellable
 import java.net.IDN
@@ -22,16 +22,16 @@ import javax.inject.Singleton
 
 @Singleton
 class CommonHeadersInterceptor @Inject constructor(
-	private val mangaRepositoryFactoryLazy: Lazy<MangaRepository.Factory>,
-	private val mangaLoaderContextLazy: Lazy<MangaLoaderContextImpl>,
+	private val mangaRepositoryFactoryLazy: Lazy<MediaRepository.Factory>,
+	private val mangaLoaderContextLazy: Lazy<MediaLoaderContextImpl>,
 ) : Interceptor {
 
 	override fun intercept(chain: Chain): Response {
 		val request = chain.request()
-		val source = request.tag(MangaSource::class.java)
-			?: request.headers[CommonHeaders.MANGA_SOURCE]?.let { MangaSource(it) }
-		val repository = if (source is MangaSource) {
-			mangaRepositoryFactoryLazy.get().create(source) as? MangaParserRepository
+		val source = request.tag(MediaSource::class.java)
+			?: request.headers[CommonHeaders.MANGA_SOURCE]?.let { MediaSource(it) }
+		val repository = if (source is MediaSource) {
+			mangaRepositoryFactoryLazy.get().create(source) as? MediaParserRepository
 		} else {
 			if (BuildConfig.DEBUG) {
 				IllegalArgumentException("Request without source tag: ${request.url}")

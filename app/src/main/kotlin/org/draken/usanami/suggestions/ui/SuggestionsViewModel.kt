@@ -11,13 +11,13 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
 import org.draken.usanami.R
-import org.draken.usanami.core.parser.MangaDataRepository
+import org.draken.usanami.core.parser.MediaDataRepository
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.prefs.observeAsFlow
 import org.draken.usanami.core.util.ext.onFirst
-import org.draken.usanami.list.domain.MangaListMapper
+import org.draken.usanami.list.domain.MediaListMapper
 import org.draken.usanami.list.domain.QuickFilterListener
-import org.draken.usanami.list.ui.MangaListViewModel
+import org.draken.usanami.list.ui.MediaListViewModel
 import org.draken.usanami.list.ui.model.EmptyState
 import org.draken.usanami.list.ui.model.LoadingState
 import org.draken.usanami.list.ui.model.toErrorState
@@ -25,19 +25,19 @@ import org.draken.usanami.suggestions.domain.SuggestionRepository
 import org.draken.usanami.suggestions.domain.SuggestionsListQuickFilter
 import javax.inject.Inject
 import org.draken.usanami.local.data.LocalStorageChanges
-import org.draken.usanami.local.domain.model.LocalManga
+import org.draken.usanami.local.domain.model.LocalMedia
 import kotlinx.coroutines.flow.SharedFlow
 
 @HiltViewModel
 class SuggestionsViewModel @Inject constructor(
 	repository: SuggestionRepository,
 	settings: AppSettings,
-	private val mangaListMapper: MangaListMapper,
+	private val mangaListMapper: MediaListMapper,
 	private val quickFilter: SuggestionsListQuickFilter,
 	private val suggestionsScheduler: SuggestionsWorker.Scheduler,
-	mangaDataRepository: MangaDataRepository,
-	@LocalStorageChanges localStorageChanges: SharedFlow<LocalManga?>,
-) : MangaListViewModel(settings, mangaDataRepository, localStorageChanges), QuickFilterListener by quickFilter {
+	mediaDataRepository: MediaDataRepository,
+	@LocalStorageChanges localStorageChanges: SharedFlow<LocalMedia?>,
+) : MediaListViewModel(settings, mediaDataRepository, localStorageChanges), QuickFilterListener by quickFilter {
 
 	override val listMode = settings.observeAsFlow(AppSettings.KEY_LIST_MODE_SUGGESTIONS) { suggestionsListMode }
 		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, settings.suggestionsListMode)

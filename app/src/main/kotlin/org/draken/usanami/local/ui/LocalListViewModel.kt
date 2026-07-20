@@ -8,8 +8,8 @@ import kotlinx.coroutines.flow.SharedFlow
 import org.draken.usanami.R
 import org.draken.usanami.core.model.toChipModel
 import org.draken.usanami.core.nav.AppRouter
-import org.draken.usanami.core.parser.MangaDataRepository
-import org.draken.usanami.core.parser.MangaRepository
+import org.draken.usanami.core.parser.MediaDataRepository
+import org.draken.usanami.core.parser.MediaRepository
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.prefs.ListMode
 import org.draken.usanami.core.ui.widgets.ChipsView
@@ -17,51 +17,51 @@ import org.draken.usanami.core.util.ext.MutableEventFlow
 import org.draken.usanami.core.util.ext.call
 import org.draken.usanami.core.util.ext.toFileOrNull
 import org.draken.usanami.core.util.ext.toUriOrNull
-import org.draken.usanami.explore.data.MangaSourcesRepository
+import org.draken.usanami.explore.data.MediaSourcesRepository
 import org.draken.usanami.explore.domain.ExploreRepository
 import org.draken.usanami.filter.ui.FilterCoordinator
 import org.draken.usanami.list.domain.ListFilterOption
-import org.draken.usanami.list.domain.MangaListMapper
+import org.draken.usanami.list.domain.MediaListMapper
 import org.draken.usanami.list.domain.QuickFilterListener
 import org.draken.usanami.list.ui.model.EmptyState
 import org.draken.usanami.list.ui.model.ListModel
-import org.draken.usanami.list.ui.model.MangaListModel
+import org.draken.usanami.list.ui.model.MediaListModel
 import org.draken.usanami.list.ui.model.QuickFilter
 import org.draken.usanami.list.ui.model.TipModel
 import org.draken.usanami.local.data.LocalStorageChanges
 import org.draken.usanami.local.data.LocalStorageManager
-import org.draken.usanami.local.domain.DeleteLocalMangaUseCase
-import org.draken.usanami.local.domain.model.LocalManga
-import tsuki.model.Manga
+import org.draken.usanami.local.domain.DeleteLocalMediaUseCase
+import org.draken.usanami.local.domain.model.LocalMedia
+import tsuki.model.Media
 import org.draken.usanami.remotelist.ui.RemoteListViewModel
 import javax.inject.Inject
 
 @HiltViewModel
 class LocalListViewModel @Inject constructor(
 	savedStateHandle: SavedStateHandle,
-	mangaRepositoryFactory: MangaRepository.Factory,
+	mediaRepositoryFactory: MediaRepository.Factory,
 	filterCoordinator: FilterCoordinator,
 	private val settings: AppSettings,
-	mangaListMapper: MangaListMapper,
-	private val deleteLocalMangaUseCase: DeleteLocalMangaUseCase,
+	mangaListMapper: MediaListMapper,
+	private val deleteLocalMediaUseCase: DeleteLocalMediaUseCase,
 	exploreRepository: ExploreRepository,
-	@param:LocalStorageChanges private val localStorageChanges: SharedFlow<LocalManga?>,
+	@param:LocalStorageChanges private val localStorageChanges: SharedFlow<LocalMedia?>,
 	private val localStorageManager: LocalStorageManager,
-	sourcesRepository: MangaSourcesRepository,
-	mangaDataRepository: MangaDataRepository,
+	sourcesRepository: MediaSourcesRepository,
+	mediaDataRepository: MediaDataRepository,
 ) : RemoteListViewModel(
 	savedStateHandle = savedStateHandle,
-	mangaRepositoryFactory = mangaRepositoryFactory,
+	mediaRepositoryFactory = mediaRepositoryFactory,
 	filterCoordinator = filterCoordinator,
 	settings = settings,
 	mangaListMapper = mangaListMapper,
 	exploreRepository = exploreRepository,
 	sourcesRepository = sourcesRepository,
-	mangaDataRepository = mangaDataRepository,
+	mediaDataRepository = mediaDataRepository,
 	localStorageChanges = localStorageChanges,
 ), SharedPreferences.OnSharedPreferenceChangeListener, QuickFilterListener {
 
-	val onMangaRemoved = MutableEventFlow<Unit>()
+	val onMediaRemoved = MutableEventFlow<Unit>()
 	private val showInlineFilter: Boolean = savedStateHandle[AppRouter.KEY_IS_BOTTOMTAB] ?: false
 
 	init {
@@ -83,7 +83,7 @@ class LocalListViewModel @Inject constructor(
 		}
 		if (!localStorageManager.hasExternalStoragePermission(isReadOnly = true)) {
 			for (item in list) {
-				if (item !is MangaListModel) {
+				if (item !is MediaListModel) {
 					continue
 				}
 				val file = item.manga.url.toUriOrNull()?.toFileOrNull() ?: continue
@@ -132,16 +132,16 @@ class LocalListViewModel @Inject constructor(
 
 	fun delete(ids: Set<Long>) {
 		launchLoadingJob(Dispatchers.Default) {
-			deleteLocalMangaUseCase(ids)
-			onMangaRemoved.call(Unit)
+			deleteLocalMediaUseCase(ids)
+			onMediaRemoved.call(Unit)
 		}
 	}
 
-	override suspend fun mapMangaList(
+	override suspend fun mapMediaList(
 		destination: MutableCollection<in ListModel>,
-		manga: Collection<Manga>,
+		manga: Collection<Media>,
 		mode: ListMode
-	) = mangaListMapper.toListModelList(destination, manga, mode, MangaListMapper.NO_SAVED)
+	) = mangaListMapper.toListModelList(destination, manga, mode, MediaListMapper.NO_SAVED)
 
 	override fun createEmptyState(canResetFilter: Boolean): EmptyState = if (canResetFilter) {
 		super.createEmptyState(true)

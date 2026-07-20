@@ -21,7 +21,7 @@ import kotlinx.coroutines.plus
 import org.draken.usanami.R
 import org.draken.usanami.bookmarks.domain.BookmarksRepository
 import org.draken.usanami.core.model.getPreferredBranch
-import org.draken.usanami.core.nav.MangaIntent
+import org.draken.usanami.core.nav.MediaIntent
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.prefs.ListMode
 import org.draken.usanami.core.prefs.TriStateOption
@@ -29,24 +29,24 @@ import org.draken.usanami.core.ui.util.ReversibleAction
 import org.draken.usanami.core.util.ext.call
 import org.draken.usanami.core.util.ext.computeSize
 import org.draken.usanami.core.util.ext.onEachWhile
-import org.draken.usanami.details.data.MangaDetails
+import org.draken.usanami.details.data.MediaDetails
 import org.draken.usanami.details.domain.BranchComparator
 import org.draken.usanami.details.domain.DetailsInteractor
 import org.draken.usanami.details.domain.DetailsLoadUseCase
 import org.draken.usanami.details.domain.ProgressUpdateUseCase
 import org.draken.usanami.details.domain.ReadingTimeUseCase
-import org.draken.usanami.details.domain.RelatedMangaUseCase
+import org.draken.usanami.details.domain.RelatedMediaUseCase
 import org.draken.usanami.details.ui.model.HistoryInfo
-import org.draken.usanami.details.ui.model.MangaBranch
-import org.draken.usanami.details.ui.pager.ChaptersPagesViewModel
+import org.draken.usanami.details.ui.model.MediaBranch
+import org.draken.usanami.details.ui.pager.EpisodesPagesViewModel
 import org.draken.usanami.download.ui.worker.DownloadWorker
 import org.draken.usanami.history.data.HistoryRepository
-import org.draken.usanami.list.domain.MangaListMapper
-import org.draken.usanami.list.ui.model.MangaListModel
+import org.draken.usanami.list.domain.MediaListMapper
+import org.draken.usanami.list.ui.model.MediaListModel
 import org.draken.usanami.local.data.LocalStorageChanges
-import org.draken.usanami.local.domain.DeleteLocalMangaUseCase
-import org.draken.usanami.local.domain.model.LocalManga
-import tsuki.model.Manga
+import org.draken.usanami.local.domain.DeleteLocalMediaUseCase
+import org.draken.usanami.local.domain.model.LocalMedia
+import tsuki.model.Media
 import tsuki.util.findById
 import tsuki.util.runCatchingCancellable
 import org.draken.usanami.reader.ui.ReaderState
@@ -62,50 +62,50 @@ class DetailsViewModel @Inject constructor(
 	bookmarksRepository: BookmarksRepository,
 	settings: AppSettings,
 	private val scrobblers: Set<@JvmSuppressWildcards Scrobbler>,
-	@LocalStorageChanges localStorageChanges: SharedFlow<LocalManga?>,
+	@LocalStorageChanges localStorageChanges: SharedFlow<LocalMedia?>,
 	downloadScheduler: DownloadWorker.Scheduler,
 	interactor: DetailsInteractor,
 	savedStateHandle: SavedStateHandle,
-	deleteLocalMangaUseCase: DeleteLocalMangaUseCase,
-	private val relatedMangaUseCase: RelatedMangaUseCase,
-	private val mangaListMapper: MangaListMapper,
+	deleteLocalMediaUseCase: DeleteLocalMediaUseCase,
+	private val relatedMediaUseCase: RelatedMediaUseCase,
+	private val mangaListMapper: MediaListMapper,
 	private val detailsLoadUseCase: DetailsLoadUseCase,
 	private val progressUpdateUseCase: ProgressUpdateUseCase,
 	private val readingTimeUseCase: ReadingTimeUseCase,
 	statsRepository: StatsRepository,
-) : ChaptersPagesViewModel(
+) : EpisodesPagesViewModel(
 	settings = settings,
 	interactor = interactor,
 	bookmarksRepository = bookmarksRepository,
 	historyRepository = historyRepository,
 	downloadScheduler = downloadScheduler,
-	deleteLocalMangaUseCase = deleteLocalMangaUseCase,
+	deleteLocalMediaUseCase = deleteLocalMediaUseCase,
 	localStorageChanges = localStorageChanges,
 ) {
 
-	private val intent = MangaIntent(savedStateHandle)
+	private val intent = MediaIntent(savedStateHandle)
 	private var loadingJob: Job
-	val mangaId = intent.mangaId
+	val mediaId = intent.mediaId
 
 	init {
-		mangaDetails.value = intent.manga?.let { MangaDetails(it) }
+		mangaDetails.value = intent.manga?.let { MediaDetails(it) }
 	}
 
-	val history = historyRepository.observeOne(mangaId)
+	val history = historyRepository.observeOne(mediaId)
 		.onEach { h ->
 			readingState.value = h?.let(::ReaderState)
 		}.withErrorHandling()
 		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, null)
 
-	val favouriteCategories = interactor.observeFavourite(mangaId)
+	val favouriteCategories = interactor.observeFavourite(mediaId)
 		.withErrorHandling()
 		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, emptySet())
 
-	val isStatsAvailable = statsRepository.observeHasStats(mangaId)
+	val isStatsAvailable = statsRepository.observeHasStats(mediaId)
 		.withErrorHandling()
 		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, false)
 
-	val remoteManga = MutableStateFlow<Manga?>(null)
+	val remoteMedia = MutableStateFlow<Media?>(null)
 
 	val historyInfo: StateFlow<HistoryInfo> = combine(
 		mangaDetails,
@@ -139,14 +139,14 @@ class DetailsViewModel @Inject constructor(
 	val isScrobblingAvailable: Boolean
 		get() = scrobblers.any { it.isEnabled }
 
-	val scrobblingInfo: StateFlow<List<ScrobblingInfo>> = interactor.observeScrobblingInfo(mangaId)
+	val scrobblingInfo: StateFlow<List<ScrobblingInfo>> = interactor.observeScrobblingInfo(mediaId)
 		.withErrorHandling()
 		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, emptyList())
 
-	val relatedManga: StateFlow<List<MangaListModel>> = manga.mapLatest {
-		if (it != null && settings.isRelatedMangaEnabled) {
+	val relatedMedia: StateFlow<List<MediaListModel>> = manga.mapLatest {
+		if (it != null && settings.isRelatedMediaEnabled) {
 			mangaListMapper.toListModelList(
-				manga = relatedMangaUseCase(it).orEmpty(),
+				manga = relatedMediaUseCase(it).orEmpty(),
 				mode = ListMode.GRID,
 			)
 		} else {
@@ -158,18 +158,18 @@ class DetailsViewModel @Inject constructor(
 		mangaListMapper.mapTags(it?.tags.orEmpty())
 	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, emptyList())
 
-	val branches: StateFlow<List<MangaBranch>> = combine(
+	val branches: StateFlow<List<MediaBranch>> = combine(
 		mangaDetails,
 		selectedBranch,
 		history,
 	) { m, b, h ->
-		val c = m?.chapters
+		val c = m?.episodes
 		if (c.isNullOrEmpty()) {
 			return@combine emptyList()
 		}
-		val currentBranch = h?.let { m.allChapters.findById(it.chapterId) }?.branch
+		val currentBranch = h?.let { m.allEpisodes.findById(it.episodeId) }?.branch
 		c.map { x ->
-			MangaBranch(
+			MediaBranch(
 				name = x.key,
 				count = x.value.size,
 				isSelected = x.key == b,
@@ -184,15 +184,15 @@ class DetailsViewModel @Inject constructor(
 	init {
 		loadingJob = doLoad(force = false)
 		launchJob(Dispatchers.Default + SkipErrors) {
-			val manga = mangaDetails.firstOrNull { !it?.chapters.isNullOrEmpty() } ?: return@launchJob
+			val manga = mangaDetails.firstOrNull { !it?.episodes.isNullOrEmpty() } ?: return@launchJob
 			val h = history.firstOrNull()
 			if (h != null) {
-				progressUpdateUseCase(manga.toManga())
+				progressUpdateUseCase(manga.toMedia())
 			}
 		}
 		launchJob(Dispatchers.Default) {
 			val manga = mangaDetails.firstOrNull { it != null && it.isLocal } ?: return@launchJob
-			remoteManga.value = interactor.findRemote(manga.toManga())
+			remoteMedia.value = interactor.findRemote(manga.toMedia())
 		}
 	}
 
@@ -205,7 +205,7 @@ class DetailsViewModel @Inject constructor(
 		val scrobbler = getScrobbler(index) ?: return
 		launchJob(Dispatchers.Default) {
 			scrobbler.updateScrobblingInfo(
-				mangaId = mangaId,
+				mediaId = mediaId,
 				rating = rating,
 				status = status,
 				comment = null,
@@ -217,14 +217,14 @@ class DetailsViewModel @Inject constructor(
 		val scrobbler = getScrobbler(index) ?: return
 		launchJob(Dispatchers.Default) {
 			scrobbler.unregisterScrobbling(
-				mangaId = mangaId,
+				mediaId = mediaId,
 			)
 		}
 	}
 
 	fun removeFromHistory() {
 		launchJob(Dispatchers.Default) {
-			val handle = historyRepository.delete(setOf(mangaId))
+			val handle = historyRepository.delete(setOf(mediaId))
 			onActionDone.call(ReversibleAction(R.string.removed_from_history, handle))
 		}
 	}
@@ -232,8 +232,8 @@ class DetailsViewModel @Inject constructor(
 	private fun doLoad(force: Boolean) = launchLoadingJob(Dispatchers.Default) {
 		detailsLoadUseCase.invoke(intent, force)
 			.onEachWhile {
-				if (it.allChapters.isNotEmpty()) {
-					val manga = it.toManga()
+				if (it.allEpisodes.isNotEmpty()) {
+					val manga = it.toMedia()
 					// find default branch
 					val hist = historyRepository.getOne(manga)
 					selectedBranch.value = manga.getPreferredBranch(hist)

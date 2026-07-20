@@ -112,9 +112,9 @@ class DragSelectionListener(
 
 	private fun getModel(item: Any?): Long {
 		item ?: return RecyclerView.NO_ID
-		arrayOf("getId", "getMangaId", "getPageId")
+		arrayOf("getId", "getMediaId", "getPageId")
 			.firstNotNullOfOrNull { item.tryInvoke(it)?.asId() }?.let { return it }
-		arrayOf("getChapter", "getCategory", "getPage", "getManga")
+		arrayOf("getEpisode", "getCategory", "getPage", "getMedia")
 			.firstNotNullOfOrNull { name -> item.tryInvoke(name)?.let { it.tryInvoke("getId")?.asId() } }
 			?.let { return it }
 		return (item.tryInvoke("getName") as? String)?.hashCode()?.toLong() ?: RecyclerView.NO_ID

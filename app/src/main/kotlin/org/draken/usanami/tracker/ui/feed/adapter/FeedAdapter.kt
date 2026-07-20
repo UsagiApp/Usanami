@@ -5,7 +5,7 @@ import org.draken.usanami.core.ui.BaseListAdapter
 import org.draken.usanami.core.ui.list.OnListItemClickListener
 import org.draken.usanami.core.ui.list.fastscroll.FastScroller
 import org.draken.usanami.list.ui.adapter.ListItemType
-import org.draken.usanami.list.ui.adapter.MangaListListener
+import org.draken.usanami.list.ui.adapter.MediaListListener
 import org.draken.usanami.list.ui.adapter.emptyStateListAD
 import org.draken.usanami.list.ui.adapter.errorFooterAD
 import org.draken.usanami.list.ui.adapter.errorStateListAD
@@ -18,7 +18,7 @@ import org.draken.usanami.list.ui.size.ItemSizeResolver
 import org.draken.usanami.tracker.ui.feed.model.FeedItem
 
 class FeedAdapter(
-	listener: MangaListListener,
+	listener: MediaListListener,
 	sizeResolver: ItemSizeResolver,
 	feedClickListener: OnListItemClickListener<FeedItem>,
 ) : BaseListAdapter<ListModel>(), FastScroller.SectionIndexer {
@@ -27,7 +27,7 @@ class FeedAdapter(
 		addDelegate(ListItemType.FEED, feedItemAD(feedClickListener))
 		addDelegate(
 			ListItemType.MANGA_NESTED_GROUP,
-			updatedMangaAD(
+			updatedMediaAD(
 				sizeResolver = sizeResolver,
 				listener = listener,
 				headerClickListener = listener,

@@ -14,14 +14,14 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.filterNotNull
 import org.draken.usanami.R
 import org.draken.usanami.core.ui.BaseActivity
-import org.draken.usanami.core.ui.model.MangaOverride
+import org.draken.usanami.core.ui.model.MediaOverride
 import org.draken.usanami.core.util.ext.consumeAll
 import org.draken.usanami.core.util.ext.getDisplayMessage
 import org.draken.usanami.core.util.ext.observe
 import org.draken.usanami.core.util.ext.observeEvent
 import org.draken.usanami.core.util.ext.tryLaunch
 import org.draken.usanami.databinding.ActivityOverrideEditBinding
-import tsuki.model.Manga
+import tsuki.model.Media
 import tsuki.util.ifNullOrEmpty
 import org.draken.usanami.picker.ui.PageImagePickContract
 import com.google.android.material.R as materialR
@@ -97,7 +97,7 @@ class OverrideConfigActivity : BaseActivity<ActivityOverrideEditBinding>(), View
 		}
 	}
 
-	private fun onDataChanged(data: Pair<Manga, MangaOverride>) {
+	private fun onDataChanged(data: Pair<Media, MediaOverride>) {
 		val (manga, override) = data
 		viewBinding.imageViewCover.setImageAsync(override.coverUrl.ifNullOrEmpty { manga.coverUrl }, manga)
 		viewBinding.layoutName.placeholderText = manga.title

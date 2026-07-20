@@ -28,17 +28,17 @@ import org.draken.usanami.backups.data.model.BookmarkBackup
 import org.draken.usanami.backups.data.model.CategoryBackup
 import org.draken.usanami.backups.data.model.FavouriteBackup
 import org.draken.usanami.backups.data.model.HistoryBackup
-import org.draken.usanami.backups.data.model.MangaBackup
+import org.draken.usanami.backups.data.model.MediaBackup
 import org.draken.usanami.backups.data.model.ScrobblingBackup
 import org.draken.usanami.backups.data.model.SourceBackup
 import org.draken.usanami.backups.data.model.StatisticBackup
 import org.draken.usanami.backups.domain.BackupSection
-import org.draken.usanami.core.db.MangaDatabase
+import org.draken.usanami.core.db.MediaDatabase
 import org.draken.usanami.core.model.PluginKeyResolver
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.util.CompositeResult
 import org.draken.usanami.core.util.progress.Progress
-import org.draken.usanami.explore.data.MangaSourcesRepository
+import org.draken.usanami.explore.data.MediaSourcesRepository
 import org.draken.usanami.filter.data.PersistableFilter
 import org.draken.usanami.filter.data.SavedFiltersRepository
 import tsuki.util.runCatchingCancellable
@@ -52,10 +52,10 @@ import javax.inject.Inject
 
 @Reusable
 class BackupRepository @Inject constructor(
-    private val database: MangaDatabase,
+    private val database: MediaDatabase,
     private val settings: AppSettings,
     private val tapGridSettings: TapGridSettings,
-    private val mangaSourcesRepository: MangaSourcesRepository,
+    private val mangaSourcesRepository: MediaSourcesRepository,
     private val savedFiltersRepository: SavedFiltersRepository,
 	private val pluginKeyResolver: PluginKeyResolver,
 ) {
@@ -167,7 +167,7 @@ class BackupRepository @Inject constructor(
                 result += when (section) {
                     BackupSection.INDEX -> CompositeResult.EMPTY // useless in our case
                     BackupSection.HISTORY -> input.readJsonArray<HistoryBackup>(serializer()).restoreToDb {
-                        upsertManga(it.manga)
+                        upsertMedia(it.manga)
                         getHistoryDao().upsert(it.toEntity())
                     }
 
@@ -176,7 +176,7 @@ class BackupRepository @Inject constructor(
                     }
 
                     BackupSection.FAVOURITES -> input.readJsonArray<FavouriteBackup>(serializer()).restoreToDb {
-                        upsertManga(it.manga)
+                        upsertMedia(it.manga)
                         getFavouritesDao().upsert(it.toEntity())
                     }
 
@@ -191,7 +191,7 @@ class BackupRepository @Inject constructor(
                     }
 
                     BackupSection.BOOKMARKS -> input.readJsonArray<BookmarkBackup>(serializer()).restoreToDb {
-                        upsertManga(it.manga)
+                        upsertMedia(it.manga)
                         getBookmarksDao().upsert(it.bookmarks.map { b -> b.toEntity() })
                     }
 
@@ -299,13 +299,13 @@ class BackupRepository @Inject constructor(
         return JSONObject(tapGridSettings.getAllValues()).toString()
     }
 
-    private suspend fun MangaDatabase.upsertManga(manga: MangaBackup) {
+    private suspend fun MediaDatabase.upsertMedia(manga: MediaBackup) {
         val tags = manga.tags.map { it.toEntity() }
         getTagsDao().upsert(tags)
-        getMangaDao().upsert(manga.toEntity(), tags)
+        getMediaDao().upsert(manga.toEntity(), tags)
     }
 
-    private suspend inline fun <T> Sequence<T>.restoreToDb(crossinline block: suspend MangaDatabase.(T) -> Unit): CompositeResult {
+    private suspend inline fun <T> Sequence<T>.restoreToDb(crossinline block: suspend MediaDatabase.(T) -> Unit): CompositeResult {
         return fold(CompositeResult.EMPTY) { result, item ->
             result + runCatchingCancellable {
                 database.withTransaction {

@@ -16,10 +16,10 @@ import org.draken.usanami.core.util.ext.MutableEventFlow
 import org.draken.usanami.core.util.ext.call
 import org.draken.usanami.core.util.ext.firstNotNull
 import org.draken.usanami.core.util.ext.requireValue
-import org.draken.usanami.details.data.MangaDetails
+import org.draken.usanami.details.data.MediaDetails
 import org.draken.usanami.list.ui.model.ListHeader
 import org.draken.usanami.list.ui.model.ListModel
-import org.draken.usanami.reader.domain.ChaptersLoader
+import org.draken.usanami.reader.domain.EpisodesLoader
 import org.draken.usanami.reader.ui.PageSaveHelper
 import org.draken.usanami.reader.ui.ReaderState
 import org.draken.usanami.reader.ui.pager.ReaderPage
@@ -27,7 +27,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class PagesViewModel @Inject constructor(
-	private val chaptersLoader: ChaptersLoader,
+	private val chaptersLoader: EpisodesLoader,
 	settings: AppSettings,
 ) : BaseViewModel() {
 
@@ -66,18 +66,18 @@ class PagesViewModel @Inject constructor(
 		}
 	}
 
-	fun loadPrevChapter() {
+	fun loadPrevEpisode() {
 		if (loadingJob?.isActive == true || loadingPrevJob?.isActive == true) {
 			return
 		}
-		loadingPrevJob = loadPrevNextChapter(isNext = false)
+		loadingPrevJob = loadPrevNextEpisode(isNext = false)
 	}
 
-	fun loadNextChapter() {
+	fun loadNextEpisode() {
 		if (loadingJob?.isActive == true || loadingNextJob?.isActive == true) {
 			return
 		}
-		loadingNextJob = loadPrevNextChapter(isNext = true)
+		loadingNextJob = loadPrevNextEpisode(isNext = true)
 	}
 
 	fun savePages(
@@ -85,13 +85,13 @@ class PagesViewModel @Inject constructor(
 		pages: Set<ReaderPage>,
 	) {
 		launchLoadingJob(Dispatchers.Default) {
-			val manga = state.requireValue().details.toManga()
+			val manga = state.requireValue().details.toMedia()
 			val tasks = pages.map {
 				PageSaveHelper.Task(
 					manga = manga,
-					chapterId = it.chapterId,
+					episodeId = it.episodeId,
 					pageNumber = it.index + 1,
-					page = it.toMangaPage(),
+					page = it.toMediaPage(),
 				)
 			}
 			val dest = pageSaveHelper.save(tasks)
@@ -101,13 +101,13 @@ class PagesViewModel @Inject constructor(
 
 	private suspend fun doInit(state: State) {
 		chaptersLoader.init(state.details)
-		val initialChapterId = state.readerState?.chapterId?.takeIf {
-			chaptersLoader.peekChapter(it) != null
-		} ?: state.details.allChapters.firstOrNull()?.id ?: return
-		if (!chaptersLoader.hasPages(initialChapterId)) {
-			var hasPages = chaptersLoader.loadSingleChapter(initialChapterId)
+		val initialEpisodeId = state.readerState?.episodeId?.takeIf {
+			chaptersLoader.peekEpisode(it) != null
+		} ?: state.details.allEpisodes.firstOrNull()?.id ?: return
+		if (!chaptersLoader.hasPages(initialEpisodeId)) {
+			var hasPages = chaptersLoader.loadSingleEpisode(initialEpisodeId)
 			while (!hasPages) {
-				if (chaptersLoader.loadPrevNextChapter(state.details, initialChapterId, isNext = true)) {
+				if (chaptersLoader.loadPrevNextEpisode(state.details, initialEpisodeId, isNext = true)) {
 					hasPages = chaptersLoader.snapshot().isNotEmpty()
 				} else {
 					break
@@ -117,13 +117,13 @@ class PagesViewModel @Inject constructor(
 		updateList(state.readerState)
 	}
 
-	private fun loadPrevNextChapter(isNext: Boolean): Job = launchJob(Dispatchers.Default) {
+	private fun loadPrevNextEpisode(isNext: Boolean): Job = launchJob(Dispatchers.Default) {
 		val indicator = if (isNext) isLoadingDown else isLoadingUp
 		indicator.value = true
 		try {
 			val currentState = state.firstNotNull()
-			val currentId = (if (isNext) chaptersLoader.last() else chaptersLoader.first()).chapterId
-			chaptersLoader.loadPrevNextChapter(currentState.details, currentId, isNext)
+			val currentId = (if (isNext) chaptersLoader.last() else chaptersLoader.first()).episodeId
+			chaptersLoader.loadPrevNextEpisode(currentState.details, currentId, isNext)
 			updateList(currentState.readerState)
 		} finally {
 			indicator.value = false
@@ -133,17 +133,17 @@ class PagesViewModel @Inject constructor(
 	private fun updateList(readerState: ReaderState?) {
 		val snapshot = chaptersLoader.snapshot()
 		val pages = buildList(snapshot.size + chaptersLoader.size + 2) {
-			var previousChapterId = 0L
+			var previousEpisodeId = 0L
 			for (page in snapshot) {
-				if (page.chapterId != previousChapterId) {
-					chaptersLoader.peekChapter(page.chapterId)?.let {
+				if (page.episodeId != previousEpisodeId) {
+					chaptersLoader.peekEpisode(page.episodeId)?.let {
 						add(ListHeader(it))
 					}
-					previousChapterId = page.chapterId
+					previousEpisodeId = page.episodeId
 				}
 				this += PageThumbnail(
 					isCurrent = readerState?.let {
-						page.chapterId == it.chapterId && page.index == it.page
+						page.episodeId == it.episodeId && page.index == it.page
 					} == true,
 					page = page,
 				)
@@ -153,7 +153,7 @@ class PagesViewModel @Inject constructor(
 	}
 
 	data class State(
-		val details: MangaDetails,
+		val details: MediaDetails,
 		val readerState: ReaderState?,
 		val branch: String?
 	)

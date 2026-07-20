@@ -1,8 +1,8 @@
 package org.draken.usanami.details.domain
 
-import org.draken.usanami.core.model.MangaHistory
+import org.draken.usanami.core.model.MediaHistory
 import org.draken.usanami.core.prefs.AppSettings
-import org.draken.usanami.details.data.MangaDetails
+import org.draken.usanami.details.data.MediaDetails
 import org.draken.usanami.details.data.ReadingTime
 import tsuki.util.findById
 import org.draken.usanami.stats.data.StatsRepository
@@ -15,17 +15,17 @@ class ReadingTimeUseCase @Inject constructor(
 	private val statsRepository: StatsRepository,
 ) {
 
-	suspend operator fun invoke(manga: MangaDetails?, branch: String?, history: MangaHistory?): ReadingTime? {
+	suspend operator fun invoke(manga: MediaDetails?, branch: String?, history: MediaHistory?): ReadingTime? {
 		if (!settings.isReadingTimeEstimationEnabled) {
 			return null
 		}
-		val chapters = manga?.chapters?.get(branch)
-		if (chapters.isNullOrEmpty()) {
+		val episodes = manga?.episodes?.get(branch)
+		if (episodes.isNullOrEmpty()) {
 			return null
 		}
-		val isOnHistoryBranch = history != null && chapters.findById(history.chapterId) != null
+		val isOnHistoryBranch = history != null && episodes.findById(history.episodeId) != null
 		// Impossible task, I guess. Good luck on this.
-		var averageTimeSec: Int = 20 /* pages */ * getSecondsPerPage(manga.id) * chapters.size
+		var averageTimeSec: Int = 20 /* pages */ * getSecondsPerPage(manga.id) * episodes.size
 		if (isOnHistoryBranch) {
 			averageTimeSec = (averageTimeSec * (1f - history.percent)).roundToInt()
 		}
@@ -39,9 +39,9 @@ class ReadingTimeUseCase @Inject constructor(
 		)
 	}
 
-	private suspend fun getSecondsPerPage(mangaId: Long): Int {
+	private suspend fun getSecondsPerPage(mediaId: Long): Int {
 		var time = if (settings.isStatsEnabled) {
-			TimeUnit.MILLISECONDS.toSeconds(statsRepository.getTimePerPage(mangaId)).toInt()
+			TimeUnit.MILLISECONDS.toSeconds(statsRepository.getTimePerPage(mediaId)).toInt()
 		} else {
 			0
 		}

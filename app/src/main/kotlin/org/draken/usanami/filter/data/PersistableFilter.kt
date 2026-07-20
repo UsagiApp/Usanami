@@ -3,21 +3,21 @@ package org.draken.usanami.filter.data
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
-import org.draken.usanami.core.model.MangaSourceSerializer
-import tsuki.model.MangaListFilter
-import tsuki.model.MangaSource
+import org.draken.usanami.core.model.MediaSourceSerializer
+import tsuki.model.MediaListFilter
+import tsuki.model.MediaSource
 
 @Serializable
 @JsonIgnoreUnknownKeys
 data class PersistableFilter(
     @SerialName("name")
     val name: String,
-    @Serializable(with = MangaSourceSerializer::class)
+    @Serializable(with = MediaSourceSerializer::class)
     @SerialName("source")
-    val source: MangaSource,
-    @Serializable(with = MangaListFilterSerializer::class)
+    val source: MediaSource,
+    @Serializable(with = MediaListFilterSerializer::class)
     @SerialName("filter")
-    val filter: MangaListFilter,
+    val filter: MediaListFilter,
 ) {
 
     val id: Int

@@ -1,13 +1,13 @@
 package org.draken.usanami.bookmarks.data
 
 import org.draken.usanami.bookmarks.domain.Bookmark
-import tsuki.model.Manga
+import tsuki.model.Media
 import java.time.Instant
 
-fun BookmarkEntity.toBookmark(manga: Manga) = Bookmark(
+fun BookmarkEntity.toBookmark(manga: Media) = Bookmark(
 	manga = manga,
 	pageId = pageId,
-	chapterId = chapterId,
+	episodeId = episodeId,
 	page = page,
 	scroll = scroll,
 	imageUrl = imageUrl,
@@ -16,9 +16,9 @@ fun BookmarkEntity.toBookmark(manga: Manga) = Bookmark(
 )
 
 fun Bookmark.toEntity() = BookmarkEntity(
-	mangaId = manga.id,
+	mediaId = manga.id,
 	pageId = pageId,
-	chapterId = chapterId,
+	episodeId = episodeId,
 	page = page,
 	scroll = scroll,
 	imageUrl = imageUrl,
@@ -26,7 +26,7 @@ fun Bookmark.toEntity() = BookmarkEntity(
 	percent = percent,
 )
 
-fun Collection<BookmarkEntity>.toBookmarks(manga: Manga) = map {
+fun Collection<BookmarkEntity>.toBookmarks(manga: Media) = map {
 	it.toBookmark(manga)
 }
 

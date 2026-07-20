@@ -23,10 +23,10 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import org.draken.usanami.R
 import org.draken.usanami.core.nav.AppRouter
-import org.draken.usanami.core.parser.MangaDataRepository
+import org.draken.usanami.core.parser.MediaDataRepository
 import org.draken.usanami.core.prefs.AppSettings
-import org.draken.usanami.local.data.LocalMangaRepository
-import org.draken.usanami.local.domain.DeleteReadChaptersUseCase
+import org.draken.usanami.local.data.LocalMediaRepository
+import org.draken.usanami.local.domain.DeleteReadEpisodesUseCase
 import java.util.concurrent.TimeUnit
 
 @HiltWorker
@@ -34,17 +34,17 @@ class LocalStorageCleanupWorker @AssistedInject constructor(
 	@Assisted appContext: Context,
 	@Assisted params: WorkerParameters,
 	private val settings: AppSettings,
-	private val localMangaRepository: LocalMangaRepository,
-	private val dataRepository: MangaDataRepository,
-	private val deleteReadChaptersUseCase: DeleteReadChaptersUseCase,
+	private val localMediaRepository: LocalMediaRepository,
+	private val dataRepository: MediaDataRepository,
+	private val deleteReadEpisodesUseCase: DeleteReadEpisodesUseCase,
 ) : CoroutineWorker(appContext, params) {
 
 	override suspend fun doWork(): Result {
-		if (settings.isAutoLocalChaptersCleanupEnabled) {
-			deleteReadChaptersUseCase.invoke()
+		if (settings.isAutoLocalEpisodesCleanupEnabled) {
+			deleteReadEpisodesUseCase.invoke()
 		}
-		return if (localMangaRepository.cleanup()) {
-			dataRepository.cleanupLocalManga()
+		return if (localMediaRepository.cleanup()) {
+			dataRepository.cleanupLocalMedia()
 			Result.success()
 		} else {
 			Result.retry()

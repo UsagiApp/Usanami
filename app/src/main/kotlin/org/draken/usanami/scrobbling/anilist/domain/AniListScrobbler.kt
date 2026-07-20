@@ -1,7 +1,7 @@
 package org.draken.usanami.scrobbling.anilist.domain
 
-import org.draken.usanami.core.db.MangaDatabase
-import org.draken.usanami.core.parser.MangaRepository
+import org.draken.usanami.core.db.MediaDatabase
+import org.draken.usanami.core.parser.MediaRepository
 import org.draken.usanami.scrobbling.anilist.data.AniListRepository
 import org.draken.usanami.scrobbling.common.domain.Scrobbler
 import org.draken.usanami.scrobbling.common.domain.model.ScrobblerService
@@ -12,9 +12,9 @@ import javax.inject.Singleton
 @Singleton
 class AniListScrobbler @Inject constructor(
 	private val repository: AniListRepository,
-	db: MangaDatabase,
-	mangaRepositoryFactory: MangaRepository.Factory,
-) : Scrobbler(db, ScrobblerService.ANILIST, repository, mangaRepositoryFactory) {
+	db: MediaDatabase,
+	mediaRepositoryFactory: MediaRepository.Factory,
+) : Scrobbler(db, ScrobblerService.ANILIST, repository, mediaRepositoryFactory) {
 
 	init {
 		statuses[ScrobblingStatus.PLANNED] = "PLANNING"
@@ -26,16 +26,16 @@ class AniListScrobbler @Inject constructor(
 	}
 
 	override suspend fun updateScrobblingInfo(
-		mangaId: Long,
+		mediaId: Long,
 		rating: Float,
 		status: ScrobblingStatus?,
 		comment: String?,
 	) {
-		val entity = db.getScrobblingDao().find(scrobblerService.id, mangaId)
-		requireNotNull(entity) { "Scrobbling info for manga $mangaId not found" }
+		val entity = db.getScrobblingDao().find(scrobblerService.id, mediaId)
+		requireNotNull(entity) { "Scrobbling info for manga $mediaId not found" }
 		repository.updateRate(
 			rateId = entity.id,
-			mangaId = entity.mangaId,
+			mediaId = entity.mediaId,
 			rating = rating,
 			status = statuses[status],
 			comment = comment,

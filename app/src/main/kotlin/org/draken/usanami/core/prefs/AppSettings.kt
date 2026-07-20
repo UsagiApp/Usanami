@@ -265,11 +265,11 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	val isReaderMultiTaskEnabled: Boolean
 		get() = prefs.getBoolean(KEY_READER_MULTITASK, false)
 
-	var isChaptersReverse: Boolean
+	var isEpisodesReverse: Boolean
 		get() = prefs.getBoolean(KEY_REVERSE_CHAPTERS, false)
 		set(value) = prefs.edit { putBoolean(KEY_REVERSE_CHAPTERS, value) }
 
-	var isChaptersGridView: Boolean
+	var isEpisodesGridView: Boolean
 		get() = prefs.getBoolean(KEY_GRID_VIEW_CHAPTERS, false)
 		set(value) = prefs.edit { putBoolean(KEY_GRID_VIEW_CHAPTERS, value) }
 
@@ -384,7 +384,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	val isAdBlockEnabled: Boolean
 		get() = prefs.getBoolean(KEY_ADBLOCK, false)
 
-	var userSpecifiedMangaDirectories: Set<File>
+	var userSpecifiedMediaDirectories: Set<File>
 		get() {
 			val set = prefs.getStringSet(KEY_LOCAL_MANGA_DIRS, emptySet()).orEmpty()
 			return set.mapNotNullToSet { File(it).takeIfReadable() }
@@ -397,14 +397,14 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	var mangaStorageDir: File?
 		get() = prefs.getString(KEY_LOCAL_STORAGE, null)?.let {
 			File(it)
-		}?.takeIf { it.exists() && it in userSpecifiedMangaDirectories }
+		}?.takeIf { it.exists() && it in userSpecifiedMediaDirectories }
 		set(value) = prefs.edit {
 			if (value == null) {
 				remove(KEY_LOCAL_STORAGE)
 			} else {
-				val userDirs = userSpecifiedMangaDirectories
+				val userDirs = userSpecifiedMediaDirectories
 				if (value !in userDirs) {
-					userSpecifiedMangaDirectories = userDirs + value
+					userSpecifiedMediaDirectories = userDirs + value
 				}
 				putString(KEY_LOCAL_STORAGE, value.path)
 			}
@@ -457,7 +457,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	val isFloatBar: Boolean
 		get() = prefs.getBoolean(KEY_READER_IS_FLOAT_BAR, true)
 
-	val isReaderChapterToastEnabled: Boolean
+	val isReaderEpisodeToastEnabled: Boolean
 		get() = prefs.getBoolean(KEY_READER_CHAPTER_TOAST, true)
 
 	val isReaderKeepScreenOn: Boolean
@@ -537,7 +537,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		get() = prefs.getEnumValue(KEY_FAVORITES_ORDER, ListSortOrder.NEWEST)
 		set(value) = prefs.edit { putEnumValue(KEY_FAVORITES_ORDER, value) }
 
-	val isRelatedMangaEnabled: Boolean
+	val isRelatedMediaEnabled: Boolean
 		get() = prefs.getBoolean(KEY_RELATED_MANGA, true)
 
 	val isWebtoonZoomEnabled: Boolean
@@ -639,7 +639,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	val isStatsEnabled: Boolean
 		get() = prefs.getBoolean(KEY_STATS_ENABLED, false)
 
-	val isAutoLocalChaptersCleanupEnabled: Boolean
+	val isAutoLocalEpisodesCleanupEnabled: Boolean
 		get() = prefs.getBoolean(KEY_CHAPTERS_CLEAR_AUTO, false)
 
 	fun isPagesCropEnabled(mode: ReaderMode): Boolean {
@@ -676,7 +676,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		prefs.edit { putString(KEY_PAGES_SAVE_DIR, uri?.toString()) }
 	}
 
-	fun getMangaListBadges(): Int {
+	fun getMediaListBadges(): Int {
 		val raw = prefs.getStringSet(KEY_MANGA_LIST_BADGES, mangaListBadgesDefault).orEmpty()
 		var result = 0
 		for (item in raw) {

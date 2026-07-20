@@ -68,20 +68,20 @@ import org.draken.usanami.core.util.ext.observe
 import org.draken.usanami.core.util.ext.observeEvent
 import org.draken.usanami.core.util.ext.start
 import org.draken.usanami.databinding.ActivityMainBinding
-import org.draken.usanami.details.service.MangaPrefetchService
+import org.draken.usanami.details.service.MediaPrefetchService
 import org.draken.usanami.favourites.ui.container.FavouritesContainerFragment
 import org.draken.usanami.history.ui.HistoryListFragment
 import org.draken.usanami.local.ui.LocalIndexUpdateService
 import org.draken.usanami.local.ui.LocalStorageCleanupWorker
 import org.draken.usanami.main.ui.owners.AppBarOwner
 import org.draken.usanami.main.ui.owners.BottomNavOwner
-import org.draken.usanami.remotelist.ui.MangaSearchMenuProvider
+import org.draken.usanami.remotelist.ui.MediaSearchMenuProvider
 import org.draken.usanami.search.ui.suggestion.SearchSuggestionItemCallback
 import org.draken.usanami.search.ui.suggestion.SearchSuggestionListenerImpl
 import org.draken.usanami.search.ui.suggestion.SearchSuggestionMenuProvider
 import org.draken.usanami.search.ui.suggestion.SearchSuggestionViewModel
 import org.draken.usanami.search.ui.suggestion.adapter.SearchSuggestionAdapter
-import tsuki.model.Manga
+import tsuki.model.Media
 import javax.inject.Inject
 import androidx.appcompat.R as appcompatR
 import com.google.android.material.R as materialR
@@ -194,7 +194,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	}
 
 	override fun addMenuProvider(provider: MenuProvider, owner: LifecycleOwner, state: Lifecycle.State) {
-		if (provider !is MangaSearchMenuProvider) {
+		if (provider !is MediaSearchMenuProvider) {
 			super.addMenuProvider(provider, owner, state)
 		}
 	}
@@ -281,7 +281,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		updateContainerBottomMargin()
 	}
 
-	private fun onOpenReader(manga: Manga) {
+	private fun onOpenReader(manga: Media) {
 		val fab = viewBinding.fab ?: viewBinding.navRail?.headerView
 		router.openReader(manga, fab)
 	}
@@ -316,7 +316,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 				LocalStorageCleanupWorker.enqueue(applicationContext)
 			}
 			withResumed {
-				MangaPrefetchService.prefetchLast(this@MainActivity)
+				MediaPrefetchService.prefetchLast(this@MainActivity)
 				requestNotificationsPermission()
 				startService(Intent(this@MainActivity, LocalIndexUpdateService::class.java))
 				startService(Intent(this@MainActivity, PeriodicalBackupService::class.java))

@@ -15,7 +15,7 @@ import androidx.fragment.app.viewModels
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import org.draken.usanami.R
-import org.draken.usanami.core.model.LocalMangaSource
+import org.draken.usanami.core.model.LocalMediaSource
 import org.draken.usanami.core.nav.router
 import org.draken.usanami.core.ui.list.ListSelectionController
 import org.draken.usanami.core.ui.widgets.TipView
@@ -25,12 +25,12 @@ import org.draken.usanami.core.util.ext.observeEvent
 import org.draken.usanami.core.util.ext.tryLaunch
 import org.draken.usanami.databinding.FragmentListBinding
 import org.draken.usanami.filter.ui.FilterCoordinator
-import org.draken.usanami.list.ui.MangaListFragment
-import org.draken.usanami.remotelist.ui.MangaSearchMenuProvider
+import org.draken.usanami.list.ui.MediaListFragment
+import org.draken.usanami.remotelist.ui.MediaSearchMenuProvider
 import org.draken.usanami.remotelist.ui.RemoteListFragment
 import org.draken.usanami.settings.storage.RequestStorageManagerPermissionContract
 
-class LocalListFragment : MangaListFragment(), FilterCoordinator.Owner {
+class LocalListFragment : MediaListFragment(), FilterCoordinator.Owner {
 
 	private val permissionRequestLauncher = registerForActivityResult(
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -49,7 +49,7 @@ class LocalListFragment : MangaListFragment(), FilterCoordinator.Owner {
 		val args = arguments ?: Bundle(1)
 		args.putString(
 			RemoteListFragment.ARG_SOURCE,
-			LocalMangaSource.name,
+			LocalMediaSource.name,
 		) // required by FilterCoordinator
 		arguments = args
 	}
@@ -62,8 +62,8 @@ class LocalListFragment : MangaListFragment(), FilterCoordinator.Owner {
 	override fun onViewBindingCreated(binding: FragmentListBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
 		addMenuProvider(LocalListMenuProvider(this, this::onEmptyActionClick))
-		addMenuProvider(MangaSearchMenuProvider(filterCoordinator, viewModel))
-		viewModel.onMangaRemoved.observeEvent(viewLifecycleOwner) { onItemRemoved() }
+		addMenuProvider(MediaSearchMenuProvider(filterCoordinator, viewModel))
+		viewModel.onMediaRemoved.observeEvent(viewLifecycleOwner) { onItemRemoved() }
 	}
 
 	override fun onEmptyActionClick() {

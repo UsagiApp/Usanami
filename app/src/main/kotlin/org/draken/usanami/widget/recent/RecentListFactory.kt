@@ -19,7 +19,7 @@ import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.util.ext.getDrawableOrThrow
 import org.draken.usanami.core.util.ext.mangaExtra
 import org.draken.usanami.history.data.HistoryRepository
-import tsuki.model.Manga
+import tsuki.model.Media
 import tsuki.util.replaceWith
 import tsuki.util.runCatchingCancellable
 
@@ -30,7 +30,7 @@ class RecentListFactory(
 	private val settings: AppSettings,
 ) : RemoteViewsService.RemoteViewsFactory {
 
-	private val dataSet = ArrayList<Manga>()
+	private val dataSet = ArrayList<Media>()
 	private val transformation = RoundedCornersTransformation(
 		context.resources.getDimension(R.dimen.appwidget_corner_radius_inner),
 	)

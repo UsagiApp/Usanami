@@ -50,8 +50,8 @@ import org.draken.usanami.filter.ui.model.FilterProperty
 import tsuki.model.ContentRating
 import tsuki.model.ContentType
 import tsuki.model.Demographic
-import tsuki.model.MangaState
-import tsuki.model.MangaTag
+import tsuki.model.MediaState
+import tsuki.model.MediaTag
 import tsuki.model.SortOrder
 import tsuki.model.YEAR_UNKNOWN
 import tsuki.util.mapToSet
@@ -207,8 +207,8 @@ class FilterSheetFragment : BaseAdaptiveSheet<SheetFilterBinding>(),
     override fun onChipClick(chip: Chip, data: Any?) {
         val filter = FilterCoordinator.require(this)
         when (data) {
-            is MangaState -> filter.toggleState(data, !chip.isChecked)
-            is MangaTag -> if (chip.parentView?.id == R.id.chips_genresExclude) {
+            is MediaState -> filter.toggleState(data, !chip.isChecked)
+            is MediaTag -> if (chip.parentView?.id == R.id.chips_genresExclude) {
                 filter.toggleTagExclude(data, !chip.isChecked)
             } else {
                 filter.toggleTag(data, !chip.isChecked)
@@ -303,7 +303,7 @@ class FilterSheetFragment : BaseAdaptiveSheet<SheetFilterBinding>(),
         }
     }
 
-    private fun onTagsChanged(value: FilterProperty<MangaTag>) {
+    private fun onTagsChanged(value: FilterProperty<MediaTag>) {
         val b = viewBinding ?: return
         b.layoutGenres.isGone = value.isEmptyAndSuccess()
         b.layoutGenres.setError(value.error?.getDisplayMessage(resources))
@@ -320,7 +320,7 @@ class FilterSheetFragment : BaseAdaptiveSheet<SheetFilterBinding>(),
         b.chipsGenres.setChips(chips)
     }
 
-    private fun onTagsExcludedChanged(value: FilterProperty<MangaTag>) {
+    private fun onTagsExcludedChanged(value: FilterProperty<MediaTag>) {
         val b = viewBinding ?: return
         b.layoutGenresExclude.isGone = value.isEmpty()
         if (value.isEmpty()) {
@@ -352,7 +352,7 @@ class FilterSheetFragment : BaseAdaptiveSheet<SheetFilterBinding>(),
         b.chipsAuthor.setChips(chips)
     }
 
-    private fun onStateChanged(value: FilterProperty<MangaState>) {
+    private fun onStateChanged(value: FilterProperty<MediaState>) {
         val b = viewBinding ?: return
         b.layoutState.isGone = value.isEmpty()
         if (value.isEmpty()) {

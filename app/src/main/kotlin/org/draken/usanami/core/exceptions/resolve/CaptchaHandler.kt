@@ -37,11 +37,11 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.draken.usanami.R
 import org.draken.usanami.core.LocalizedAppContext
-import org.draken.usanami.core.db.MangaDatabase
+import org.draken.usanami.core.db.MediaDatabase
 import org.draken.usanami.core.exceptions.CloudFlareException
 import org.draken.usanami.core.exceptions.CloudFlareProtectedException
-import org.draken.usanami.core.model.MangaSource
-import org.draken.usanami.core.model.UnknownMangaSource
+import org.draken.usanami.core.model.MediaSource
+import org.draken.usanami.core.model.UnknownMediaSource
 import org.draken.usanami.core.model.getTitle
 import org.draken.usanami.core.model.isNsfw
 import org.draken.usanami.core.nav.AppRouter
@@ -55,7 +55,7 @@ import org.draken.usanami.core.util.ext.mangaSourceExtra
 import org.draken.usanami.core.util.ext.printStackTraceDebug
 import org.draken.usanami.core.util.ext.processLifecycleScope
 import org.draken.usanami.core.util.ext.toBitmapOrNull
-import tsuki.model.MangaSource
+import tsuki.model.MediaSource
 import tsuki.network.CloudFlareHelper
 import tsuki.util.mapToArray
 import tsuki.util.runCatchingCancellable
@@ -66,7 +66,7 @@ import javax.inject.Singleton
 @Singleton
 class CaptchaHandler @Inject constructor(
 	@LocalizedAppContext private val context: Context,
-	private val databaseProvider: Provider<MangaDatabase>,
+	private val databaseProvider: Provider<MediaDatabase>,
 	private val coilProvider: Provider<ImageLoader>,
 	private val webViewExecutor: WebViewExecutor,
 ) : EventListener() {
@@ -77,7 +77,7 @@ class CaptchaHandler @Inject constructor(
 	@CheckResult
 	suspend fun handle(exception: CloudFlareException): Boolean = handleException(exception.source, exception, true)
 
-	suspend fun discard(source: MangaSource) {
+	suspend fun discard(source: MediaSource) {
 		handleException(source, null, true)
 	}
 
@@ -104,11 +104,11 @@ class CaptchaHandler @Inject constructor(
 	}
 
 	private suspend fun handleException(
-		source: MangaSource,
+		source: MediaSource,
 		exception: CloudFlareException?,
 		notify: Boolean,
 	): Boolean = withContext(Dispatchers.Default) {
-		if (source == UnknownMangaSource) {
+		if (source == UnknownMediaSource) {
 			return@withContext false
 		}
 		if (exception != null && webViewExecutor.tryResolveCaptcha(exception, RESOLVE_TIMEOUT)) {
@@ -126,7 +126,7 @@ class CaptchaHandler @Inject constructor(
 
 			if (notify && context.checkNotificationPermission(CHANNEL_ID)) {
 				val exceptions = dao.findAllCaptchaRequired().mapNotNull {
-					it.source.toMangaSourceOrNull()
+					it.source.toMediaSourceOrNull()
 				}.filterNot {
 					SourceSettings(context, it).isCaptchaNotificationsDisabled
 				}.mapNotNull {
@@ -245,9 +245,9 @@ class CaptchaHandler @Inject constructor(
 		return notification.build()
 	}
 
-	private fun String.toMangaSourceOrNull() = MangaSource(this).takeUnless { it == UnknownMangaSource }
+	private fun String.toMediaSourceOrNull() = MediaSource(this).takeUnless { it == UnknownMediaSource }
 
-	private suspend fun getFavicon(source: MangaSource) = runCatchingCancellable {
+	private suspend fun getFavicon(source: MediaSource) = runCatchingCancellable {
 		coilProvider.get().execute(
 			ImageRequest.Builder(context)
 				.data(source.faviconUri())
@@ -272,7 +272,7 @@ class CaptchaHandler @Inject constructor(
 		override fun onReceive(context: Context?, intent: Intent?) {
 			val sourceName = intent?.getStringExtra(AppRouter.KEY_SOURCE) ?: return
 			goAsync {
-				captchaHandler.handleException(MangaSource(sourceName), exception = null, notify = false)
+				captchaHandler.handleException(MediaSource(sourceName), exception = null, notify = false)
 			}
 		}
 	}

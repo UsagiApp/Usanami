@@ -23,12 +23,12 @@ import org.draken.usanami.core.util.ext.observeEvent
 import org.draken.usanami.core.util.ext.withArgs
 import org.draken.usanami.databinding.FragmentListBinding
 import org.draken.usanami.filter.ui.FilterCoordinator
-import org.draken.usanami.list.ui.MangaListFragment
-import tsuki.model.MangaSource
+import org.draken.usanami.list.ui.MediaListFragment
+import tsuki.model.MediaSource
 import org.draken.usanami.search.domain.SearchKind
 
 @AndroidEntryPoint
-class RemoteListFragment : MangaListFragment(), FilterCoordinator.Owner, View.OnClickListener {
+class RemoteListFragment : MediaListFragment(), FilterCoordinator.Owner, View.OnClickListener {
 
     override val viewModel by viewModels<RemoteListViewModel>()
 
@@ -38,9 +38,9 @@ class RemoteListFragment : MangaListFragment(), FilterCoordinator.Owner, View.On
     override fun onViewBindingCreated(binding: FragmentListBinding, savedInstanceState: Bundle?) {
         super.onViewBindingCreated(binding, savedInstanceState)
         addMenuProvider(RemoteListMenuProvider())
-        addMenuProvider(MangaSearchMenuProvider(filterCoordinator, viewModel))
+        addMenuProvider(MediaSearchMenuProvider(filterCoordinator, viewModel))
         viewModel.isRandomLoading.observe(viewLifecycleOwner, MenuInvalidator(requireActivity()))
-        viewModel.onOpenManga.observeEvent(viewLifecycleOwner) { router.openDetails(it) }
+        viewModel.onOpenMedia.observeEvent(viewLifecycleOwner) { router.openDetails(it) }
         viewModel.onSourceBroken.observeEvent(viewLifecycleOwner) { showSourceBrokenWarning() }
         filterCoordinator.observe().distinctUntilChangedBy { it.listFilter.isEmpty() }
             .drop(1)
@@ -154,7 +154,7 @@ class RemoteListFragment : MangaListFragment(), FilterCoordinator.Owner, View.On
 
         const val ARG_SOURCE = "provider"
 
-        fun newInstance(source: MangaSource) = RemoteListFragment().withArgs(1) {
+        fun newInstance(source: MediaSource) = RemoteListFragment().withArgs(1) {
             putString(ARG_SOURCE, source.name)
         }
     }

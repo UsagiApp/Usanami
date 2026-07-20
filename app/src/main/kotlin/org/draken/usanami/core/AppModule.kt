@@ -32,16 +32,16 @@ import kotlinx.coroutines.flow.asSharedFlow
 import okhttp3.OkHttpClient
 import org.draken.usanami.BuildConfig
 import org.draken.usanami.backups.domain.BackupObserver
-import org.draken.usanami.core.db.MangaDatabase
+import org.draken.usanami.core.db.MediaDatabase
 import org.draken.usanami.core.exceptions.resolve.CaptchaHandler
 import org.draken.usanami.core.image.AvifImageDecoder
 import org.draken.usanami.core.image.CbzFetcher
-import org.draken.usanami.core.image.MangaSourceHeaderInterceptor
-import org.draken.usanami.core.network.MangaHttpClient
+import org.draken.usanami.core.image.MediaSourceHeaderInterceptor
+import org.draken.usanami.core.network.MediaHttpClient
 import org.draken.usanami.core.network.imageproxy.ImageProxyInterceptor
 import org.draken.usanami.core.os.AppShortcutManager
 import org.draken.usanami.core.os.NetworkState
-import org.draken.usanami.core.parser.MangaLoaderContextImpl
+import org.draken.usanami.core.parser.MediaLoaderContextImpl
 import org.draken.usanami.core.parser.favicon.FaviconFetcher
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.ui.image.CoilImageGetter
@@ -49,19 +49,19 @@ import org.draken.usanami.core.ui.util.ActivityRecreationHandle
 import org.draken.usanami.core.util.FileSize
 import org.draken.usanami.core.util.ext.connectivityManager
 import org.draken.usanami.core.util.ext.isLowRamDevice
-import org.draken.usanami.details.ui.pager.pages.MangaPageFetcher
-import org.draken.usanami.details.ui.pager.pages.MangaPageKeyer
+import org.draken.usanami.details.ui.pager.pages.MediaPageFetcher
+import org.draken.usanami.details.ui.pager.pages.MediaPageKeyer
 import org.draken.usanami.local.data.CacheDir
 import org.draken.usanami.local.data.FaviconCache
 import org.draken.usanami.local.data.LocalStorageCache
 import org.draken.usanami.local.data.LocalStorageChanges
 import org.draken.usanami.local.data.PageCache
-import org.draken.usanami.local.domain.model.LocalManga
+import org.draken.usanami.local.domain.model.LocalMedia
 import org.draken.usanami.main.domain.CoverRestoreInterceptor
 import org.draken.usanami.main.ui.protect.AppProtectHelper
 import org.draken.usanami.main.ui.protect.ScreenshotPolicyHelper
-import tsuki.MangaLoaderContext
-import org.draken.usanami.search.ui.MangaSuggestionsProvider
+import tsuki.MediaLoaderContext
+import org.draken.usanami.search.ui.MediaSuggestionsProvider
 import org.draken.usanami.sync.domain.SyncController
 import org.draken.usanami.widget.WidgetUpdater
 import javax.inject.Provider
@@ -72,7 +72,7 @@ import javax.inject.Singleton
 interface AppModule {
 
 	@Binds
-	fun bindMangaLoaderContext(mangaLoaderContextImpl: MangaLoaderContextImpl): MangaLoaderContext
+	fun bindMediaLoaderContext(mangaLoaderContextImpl: MediaLoaderContextImpl): MediaLoaderContext
 
 	@Binds
 	fun bindImageGetter(coilImageGetter: CoilImageGetter): Html.ImageGetter
@@ -94,18 +94,18 @@ interface AppModule {
 
 		@Provides
 		@Singleton
-		fun provideMangaDatabase(
+		fun provideMediaDatabase(
 			@ApplicationContext context: Context,
-		): MangaDatabase = MangaDatabase(context)
+		): MediaDatabase = MediaDatabase(context)
 
 		@Provides
 		@Singleton
 		fun provideCoil(
 			@LocalizedAppContext context: Context,
-			@MangaHttpClient okHttpClientProvider: Provider<OkHttpClient>,
+			@MediaHttpClient okHttpClientProvider: Provider<OkHttpClient>,
 			faviconFetcherFactory: FaviconFetcher.Factory,
 			imageProxyInterceptor: ImageProxyInterceptor,
-			pageFetcherFactory: MangaPageFetcher.Factory,
+			pageFetcherFactory: MediaPageFetcher.Factory,
 			coverRestoreInterceptor: CoverRestoreInterceptor,
 			networkStateProvider: Provider<NetworkState>,
 			captchaHandler: CaptchaHandler,
@@ -141,18 +141,18 @@ interface AppModule {
 					add(CbzFetcher.Factory())
 					add(AvifImageDecoder.Factory())
 					add(faviconFetcherFactory)
-					add(MangaPageKeyer())
+					add(MediaPageKeyer())
 					add(pageFetcherFactory)
 					add(imageProxyInterceptor)
 					add(coverRestoreInterceptor)
-					add(MangaSourceHeaderInterceptor())
+					add(MediaSourceHeaderInterceptor())
 				}.build()
 		}
 
 		@Provides
 		fun provideSearchSuggestions(
 			@ApplicationContext context: Context,
-		): SearchRecentSuggestions = MangaSuggestionsProvider.createSuggestions(context)
+		): SearchRecentSuggestions = MediaSuggestionsProvider.createSuggestions(context)
 
 		@Provides
 		@ElementsIntoSet
@@ -183,13 +183,13 @@ interface AppModule {
 		@Provides
 		@Singleton
 		@LocalStorageChanges
-		fun provideMutableLocalStorageChangesFlow(): MutableSharedFlow<LocalManga?> = MutableSharedFlow()
+		fun provideMutableLocalStorageChangesFlow(): MutableSharedFlow<LocalMedia?> = MutableSharedFlow()
 
 		@Provides
 		@LocalStorageChanges
 		fun provideLocalStorageChangesFlow(
-			@LocalStorageChanges flow: MutableSharedFlow<LocalManga?>,
-		): SharedFlow<LocalManga?> = flow.asSharedFlow()
+			@LocalStorageChanges flow: MutableSharedFlow<LocalMedia?>,
+		): SharedFlow<LocalMedia?> = flow.asSharedFlow()
 
 		@Provides
 		fun provideWorkManager(

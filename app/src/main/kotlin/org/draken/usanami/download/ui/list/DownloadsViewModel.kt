@@ -22,8 +22,8 @@ import kotlinx.coroutines.plus
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.draken.usanami.R
-import org.draken.usanami.core.parser.MangaDataRepository
-import org.draken.usanami.core.parser.MangaRepository
+import org.draken.usanami.core.parser.MediaDataRepository
+import org.draken.usanami.core.parser.MediaRepository
 import org.draken.usanami.core.ui.BaseViewModel
 import org.draken.usanami.core.ui.model.DateTimeAgo
 import org.draken.usanami.core.ui.util.ReversibleAction
@@ -32,7 +32,7 @@ import org.draken.usanami.core.util.ext.calculateTimeAgo
 import org.draken.usanami.core.util.ext.call
 import org.draken.usanami.core.util.ext.isEmpty
 import org.draken.usanami.download.domain.DownloadState
-import org.draken.usanami.download.ui.list.chapters.DownloadChapter
+import org.draken.usanami.download.ui.list.episodes.DownloadEpisode
 import org.draken.usanami.download.ui.worker.DownloadWorker
 import org.draken.usanami.download.video.VideoCacheManager
 import org.draken.usanami.download.video.VideoDownloadTask
@@ -41,10 +41,10 @@ import org.draken.usanami.list.ui.model.EmptyState
 import org.draken.usanami.list.ui.model.ListHeader
 import org.draken.usanami.list.ui.model.ListModel
 import org.draken.usanami.list.ui.model.LoadingState
-import org.draken.usanami.local.data.LocalMangaRepository
+import org.draken.usanami.local.data.LocalMediaRepository
 import org.draken.usanami.local.data.LocalStorageChanges
-import org.draken.usanami.local.domain.model.LocalManga
-import tsuki.model.Manga
+import org.draken.usanami.local.domain.model.LocalMedia
+import tsuki.model.Media
 import tsuki.util.mapToSet
 import tsuki.util.runCatchingCancellable
 import java.util.LinkedList
@@ -54,18 +54,18 @@ import javax.inject.Inject
 @HiltViewModel
 class DownloadsViewModel @Inject constructor(
 	private val workScheduler: DownloadWorker.Scheduler,
-	private val mangaDataRepository: MangaDataRepository,
-	private val mangaRepositoryFactory: MangaRepository.Factory,
-	@LocalStorageChanges private val localStorageChanges: MutableSharedFlow<LocalManga?>,
-	private val localMangaRepository: LocalMangaRepository,
+	private val mediaDataRepository: MediaDataRepository,
+	private val mediaRepositoryFactory: MediaRepository.Factory,
+	@LocalStorageChanges private val localStorageChanges: MutableSharedFlow<LocalMedia?>,
+	private val localMediaRepository: LocalMediaRepository,
 	private val videoScheduler: VideoDownloadWorker.Scheduler,
 	private val videoCacheManager: VideoCacheManager,
 ) : BaseViewModel() {
 
-	private val mangaCache = LongSparseArray<Manga>()
+	private val mangaCache = LongSparseArray<Media>()
 	private val cacheMutex = Mutex()
 	private val expanded = MutableStateFlow(emptySet<UUID>())
-	private val chaptersCache = ArrayMap<UUID, StateFlow<List<DownloadChapter>?>>()
+	private val chaptersCache = ArrayMap<UUID, StateFlow<List<DownloadEpisode>?>>()
 
 	private val works = combine(
 		workScheduler.observeWorks(),
@@ -258,12 +258,12 @@ class DownloadsViewModel @Inject constructor(
 			?: progress.takeUnless { it.isEmpty }
 			?: workScheduler.getInputData(id)
 			?: return null
-		val mangaId = DownloadState.getMangaId(workData)
-		if (mangaId == 0L) return null
-		val manga = getManga(mangaId) ?: return null
-		val chapters = synchronized(chaptersCache) {
+		val mediaId = DownloadState.getMediaId(workData)
+		if (mediaId == 0L) return null
+		val manga = getMedia(mediaId) ?: return null
+		val episodes = synchronized(chaptersCache) {
 			chaptersCache.getOrPut(id) {
-				observeChapters(manga, id)
+				observeEpisodes(manga, id)
 			}
 		}
 		return DownloadItemModel(
@@ -278,9 +278,9 @@ class DownloadsViewModel @Inject constructor(
 			eta = DownloadState.getEta(workData),
 			isStuck = DownloadState.isStuck(workData),
 			timestamp = DownloadState.getTimestamp(workData),
-			chaptersDownloaded = DownloadState.getDownloadedChapters(workData),
+			chaptersDownloaded = DownloadState.getDownloadedEpisodes(workData),
 			isExpanded = isExpanded,
-			chapters = chapters,
+			episodes = episodes,
 		)
 	}
 
@@ -293,49 +293,49 @@ class DownloadsViewModel @Inject constructor(
 		),
 	)
 
-	private suspend fun getManga(mangaId: Long): Manga? {
-		mangaCache[mangaId]?.let {
+	private suspend fun getMedia(mediaId: Long): Media? {
+		mangaCache[mediaId]?.let {
 			return it
 		}
 		return cacheMutex.withLock {
-			mangaCache.getOrElse(mangaId) {
-				mangaDataRepository.findMangaById(mangaId, withChapters = true)?.also {
-					mangaCache[mangaId] = it
+			mangaCache.getOrElse(mediaId) {
+				mediaDataRepository.findMediaById(mediaId, withEpisodes = true)?.also {
+					mangaCache[mediaId] = it
 				} ?: return null
 			}
 		}
 	}
 
 	@Suppress("DEPRECATION")
-	private fun observeChapters(manga: Manga, workId: UUID): StateFlow<List<DownloadChapter>?> = flow {
+	private fun observeEpisodes(manga: Media, workId: UUID): StateFlow<List<DownloadEpisode>?> = flow {
 		val chapterIds = workScheduler.getTask(workId)?.chaptersIds
-		val chapters = (tryLoad(manga) ?: manga).chapters ?: return@flow
+		val episodes = (tryLoad(manga) ?: manga).episodes ?: return@flow
 
-		suspend fun mapChapters(): List<DownloadChapter> {
-			val size = chapterIds?.size ?: chapters.size
-			val localChapters =
-				localMangaRepository.findSavedManga(manga)?.manga?.chapters?.mapToSet { it.id }.orEmpty()
-			return chapters.mapNotNullTo(ArrayList(size)) {
+		suspend fun mapEpisodes(): List<DownloadEpisode> {
+			val size = chapterIds?.size ?: episodes.size
+			val localEpisodes =
+				localMediaRepository.findSavedMedia(manga)?.manga?.episodes?.mapToSet { it.id }.orEmpty()
+			return episodes.mapNotNullTo(ArrayList(size)) {
 				if (chapterIds == null || it.id in chapterIds) {
-					DownloadChapter(
+					DownloadEpisode(
 						number = it.numberString(),
 						name = it.name,
-						isDownloaded = it.id in localChapters,
+						isDownloaded = it.id in localEpisodes,
 					)
 				} else {
 					null
 				}
 			}
 		}
-		emit(mapChapters())
+		emit(mapEpisodes())
 		localStorageChanges.collect {
 			if (it?.manga?.id == manga.id) {
-				emit(mapChapters())
+				emit(mapEpisodes())
 			}
 		}
 	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, null)
 
-	private suspend fun tryLoad(manga: Manga) = runCatchingCancellable {
-		mangaRepositoryFactory.create(manga.source).getDetails(manga)
+	private suspend fun tryLoad(manga: Media) = runCatchingCancellable {
+		mediaRepositoryFactory.create(manga.source).getDetails(manga)
 	}.getOrNull()
 }

@@ -10,9 +10,9 @@ import androidx.annotation.VisibleForTesting
 import com.google.common.io.ByteStreams
 import kotlinx.coroutines.runBlocking
 import org.draken.usanami.backups.data.BackupRepository
-import org.draken.usanami.core.db.MangaDatabase
+import org.draken.usanami.core.db.MediaDatabase
 import org.draken.usanami.core.prefs.AppSettings
-import org.draken.usanami.explore.data.MangaSourcesRepository
+import org.draken.usanami.explore.data.MediaSourcesRepository
 import org.draken.usanami.filter.data.SavedFiltersRepository
 import org.draken.usanami.reader.data.TapGridSettings
 import java.io.File
@@ -42,12 +42,12 @@ class AppBackupAgent : BackupAgent() {
 		val file = createBackupFile(
 			this,
 			BackupRepository(
-				database = MangaDatabase(context = applicationContext),
+				database = MediaDatabase(context = applicationContext),
 				settings = AppSettings(applicationContext),
 				tapGridSettings = TapGridSettings(applicationContext),
-				mangaSourcesRepository = MangaSourcesRepository(
+				mangaSourcesRepository = MediaSourcesRepository(
 					context = applicationContext,
-					db = MangaDatabase(context = applicationContext),
+					db = MediaDatabase(context = applicationContext),
 					settings = AppSettings(applicationContext),
 				),
 				savedFiltersRepository = SavedFiltersRepository(
@@ -76,12 +76,12 @@ class AppBackupAgent : BackupAgent() {
 				data.fileDescriptor,
 				size,
 				BackupRepository(
-					database = MangaDatabase(applicationContext),
+					database = MediaDatabase(applicationContext),
 					settings = AppSettings(applicationContext),
 					tapGridSettings = TapGridSettings(applicationContext),
-					mangaSourcesRepository = MangaSourcesRepository(
+					mangaSourcesRepository = MediaSourcesRepository(
 						context = applicationContext,
-						db = MangaDatabase(context = applicationContext),
+						db = MediaDatabase(context = applicationContext),
 						settings = AppSettings(applicationContext),
 					),
 					savedFiltersRepository = SavedFiltersRepository(

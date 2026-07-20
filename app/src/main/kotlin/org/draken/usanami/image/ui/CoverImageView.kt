@@ -43,9 +43,9 @@ import org.draken.usanami.favourites.domain.model.Cover
 import tsuki.exception.ContentUnavailableException
 import tsuki.exception.ParseException
 import tsuki.exception.TooManyRequestExceptions
-import tsuki.model.Manga
-import tsuki.model.MangaPage
-import tsuki.model.MangaSource
+import tsuki.model.Media
+import tsuki.model.MediaPage
+import tsuki.model.MediaSource
 import org.draken.usanami.reader.ui.pager.ReaderPage
 import kotlin.coroutines.resume
 import androidx.appcompat.R as appcompatR
@@ -111,12 +111,12 @@ class CoverImageView @JvmOverloads constructor(
 
 	fun setImageAsync(page: ReaderPage) = enqueueRequest(
 		newRequestBuilder()
-			.data(page.toMangaPage())
+			.data(page.toMediaPage())
 			.mangaSourceExtra(page.source)
 			.build(),
 	)
 
-	fun setImageAsync(page: MangaPage) = enqueueRequest(
+	fun setImageAsync(page: MediaPage) = enqueueRequest(
 		newRequestBuilder()
 			.data(page)
 			.mangaSourceExtra(page.source)
@@ -132,7 +132,7 @@ class CoverImageView @JvmOverloads constructor(
 
 	fun setImageAsync(
 		coverUrl: String?,
-		manga: Manga?,
+		manga: Media?,
 	) = enqueueRequest(
 		newRequestBuilder()
 			.data(coverUrl)
@@ -142,7 +142,7 @@ class CoverImageView @JvmOverloads constructor(
 
 	fun setImageAsync(
 		coverUrl: String?,
-		source: MangaSource,
+		source: MediaSource,
 	) = enqueueRequest(
 		newRequestBuilder()
 			.data(coverUrl)
@@ -154,7 +154,7 @@ class CoverImageView @JvmOverloads constructor(
 		bookmark: Bookmark
 	) = enqueueRequest(
 		newRequestBuilder()
-			.data(bookmark.toMangaPage())
+			.data(bookmark.toMediaPage())
 			.decodeRegion(bookmark.scroll)
 			.bookmarkExtra(bookmark)
 			.build(),

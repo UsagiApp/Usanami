@@ -8,8 +8,8 @@ import org.draken.usanami.core.util.ext.getBoolean
 
 @Serializable
 data class FavouriteSyncDto(
-	@SerialName("manga_id") val mangaId: Long,
-	@SerialName("manga") val manga: MangaSyncDto,
+	@SerialName("manga_id") val mediaId: Long,
+	@SerialName("manga") val manga: MediaSyncDto,
 	@SerialName("category_id") val categoryId: Int,
 	@SerialName("sort_key") val sortKey: Int,
 	@SerialName("pinned") val pinned: Boolean,
@@ -17,8 +17,8 @@ data class FavouriteSyncDto(
 	@SerialName("deleted_at") var deletedAt: Long,
 ) {
 
-	constructor(cursor: Cursor, manga: MangaSyncDto) : this(
-		mangaId = cursor.getLong(cursor.getColumnIndexOrThrow("manga_id")),
+	constructor(cursor: Cursor, manga: MediaSyncDto) : this(
+		mediaId = cursor.getLong(cursor.getColumnIndexOrThrow("manga_id")),
 		manga = manga,
 		categoryId = cursor.getInt(cursor.getColumnIndexOrThrow("category_id")),
 		sortKey = cursor.getInt(cursor.getColumnIndexOrThrow("sort_key")),
@@ -28,7 +28,7 @@ data class FavouriteSyncDto(
 	)
 
 	fun toContentValues() = buildContentValues(6) {
-		put("manga_id", mangaId)
+		put("manga_id", mediaId)
 		put("category_id", categoryId)
 		put("sort_key", sortKey)
 		put("pinned", pinned)

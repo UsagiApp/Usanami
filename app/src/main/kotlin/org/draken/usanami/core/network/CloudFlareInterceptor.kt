@@ -5,7 +5,7 @@ import okhttp3.Response
 import okio.IOException
 import org.draken.usanami.core.exceptions.CloudFlareBlockedException
 import org.draken.usanami.core.exceptions.CloudFlareProtectedException
-import tsuki.model.MangaSource
+import tsuki.model.MediaSource
 import tsuki.network.CloudFlareHelper
 
 class CloudFlareInterceptor : Interceptor {
@@ -17,14 +17,14 @@ class CloudFlareInterceptor : Interceptor {
 			CloudFlareHelper.PROTECTION_BLOCKED -> response.closeThrowing(
 				CloudFlareBlockedException(
 					url = request.url.toString(),
-					source = request.tag(MangaSource::class.java),
+					source = request.tag(MediaSource::class.java),
 				),
 			)
 
 			CloudFlareHelper.PROTECTION_CAPTCHA -> response.closeThrowing(
 				CloudFlareProtectedException(
 					url = request.url.toString(),
-					source = request.tag(MangaSource::class.java),
+					source = request.tag(MediaSource::class.java),
 					headers = request.headers,
 				),
 			)

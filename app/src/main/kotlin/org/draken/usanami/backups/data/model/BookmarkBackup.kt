@@ -3,21 +3,21 @@ package org.draken.usanami.backups.data.model
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.draken.usanami.bookmarks.data.BookmarkEntity
-import org.draken.usanami.core.db.entity.MangaWithTags
+import org.draken.usanami.core.db.entity.MediaWithTags
 import tsuki.util.mapToSet
 
 @Serializable
 class BookmarkBackup(
-	@SerialName("manga") val manga: MangaBackup,
+	@SerialName("manga") val manga: MediaBackup,
 	@SerialName("tags") val tags: Set<TagBackup>,
 	@SerialName("bookmarks") val bookmarks: List<Bookmark>,
 ) {
 
 	@Serializable
 	class Bookmark(
-		@SerialName("manga_id") val mangaId: Long,
+		@SerialName("manga_id") val mediaId: Long,
 		@SerialName("page_id") val pageId: Long,
-		@SerialName("chapter_id") val chapterId: Long,
+		@SerialName("chapter_id") val episodeId: Long,
 		@SerialName("page") val page: Int,
 		@SerialName("scroll") val scroll: Int,
 		@SerialName("image_url") val imageUrl: String,
@@ -26,9 +26,9 @@ class BookmarkBackup(
 	) {
 
 		fun toEntity() = BookmarkEntity(
-			mangaId = mangaId,
+			mediaId = mediaId,
 			pageId = pageId,
-			chapterId = chapterId,
+			episodeId = episodeId,
 			page = page,
 			scroll = scroll,
 			imageUrl = imageUrl,
@@ -37,14 +37,14 @@ class BookmarkBackup(
 		)
 	}
 
-	constructor(manga: MangaWithTags, entities: List<BookmarkEntity>) : this(
-		manga = MangaBackup(manga.copy(tags = emptyList())),
+	constructor(manga: MediaWithTags, entities: List<BookmarkEntity>) : this(
+		manga = MediaBackup(manga.copy(tags = emptyList())),
 		tags = manga.tags.mapToSet { TagBackup(it) },
 		bookmarks = entities.map {
 			Bookmark(
-				mangaId = it.mangaId,
+				mediaId = it.mediaId,
 				pageId = it.pageId,
-				chapterId = it.chapterId,
+				episodeId = it.episodeId,
 				page = it.page,
 				scroll = it.scroll,
 				imageUrl = it.imageUrl,

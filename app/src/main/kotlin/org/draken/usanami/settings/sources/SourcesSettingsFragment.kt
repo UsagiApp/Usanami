@@ -10,7 +10,7 @@ import androidx.preference.TwoStatePreference
 import dagger.hilt.android.AndroidEntryPoint
 import org.draken.usanami.R
 import org.draken.usanami.core.nav.router
-import org.draken.usanami.core.parser.MangaDynamicRepository
+import org.draken.usanami.core.parser.MediaDynamicRepository
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.prefs.TriStateOption
 import org.draken.usanami.core.ui.BasePreferenceFragment
@@ -28,7 +28,7 @@ class SourcesSettingsFragment : BasePreferenceFragment(R.string.remote_sources),
 	private val viewModel by viewModels<SourcesSettingsViewModel>()
 
 	@Inject
-	lateinit var mangaDynamicRepository: MangaDynamicRepository
+	lateinit var mangaDynamicRepository: MediaDynamicRepository
 
 	override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
 		addPreferencesFromResource(R.xml.pref_sources)

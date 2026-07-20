@@ -12,9 +12,9 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.draken.usanami.R
 import org.draken.usanami.core.model.getPreferredBranch
-import org.draken.usanami.core.model.parcelable.ParcelableManga
+import org.draken.usanami.core.model.parcelable.ParcelableMedia
 import org.draken.usanami.core.nav.AppRouter
-import org.draken.usanami.core.parser.MangaRepository
+import org.draken.usanami.core.parser.MediaRepository
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.prefs.DownloadFormat
 import org.draken.usanami.core.ui.BaseViewModel
@@ -25,9 +25,9 @@ import org.draken.usanami.core.util.ext.require
 import org.draken.usanami.download.ui.worker.DownloadTask
 import org.draken.usanami.download.ui.worker.DownloadWorker
 import org.draken.usanami.history.data.HistoryRepository
-import org.draken.usanami.local.data.LocalMangaRepository
+import org.draken.usanami.local.data.LocalMediaRepository
 import org.draken.usanami.local.data.LocalStorageManager
-import tsuki.model.Manga
+import tsuki.model.Media
 import tsuki.util.mapToSet
 import tsuki.util.runCatchingCancellable
 import tsuki.util.sizeOrZero
@@ -40,13 +40,13 @@ class DownloadDialogViewModel @Inject constructor(
 	savedStateHandle: SavedStateHandle,
 	private val scheduler: DownloadWorker.Scheduler,
 	private val localStorageManager: LocalStorageManager,
-	private val localMangaRepository: LocalMangaRepository,
-	private val mangaRepositoryFactory: MangaRepository.Factory,
+	private val localMediaRepository: LocalMediaRepository,
+	private val mediaRepositoryFactory: MediaRepository.Factory,
 	private val historyRepository: HistoryRepository,
 	private val settings: AppSettings,
 ) : BaseViewModel() {
 
-	val manga = savedStateHandle.require<Array<ParcelableManga>>(AppRouter.KEY_MANGA).map {
+	val manga = savedStateHandle.require<Array<ParcelableMedia>>(AppRouter.KEY_MANGA).map {
 		it.manga
 	}
 	private val mangaDetails = suspendLazy {
@@ -60,11 +60,11 @@ class DownloadDialogViewModel @Inject constructor(
 	val defaultFormat = MutableStateFlow<DownloadFormat?>(null)
 	val availableDestinations = MutableStateFlow(listOf(defaultDestination()))
 	val chaptersSelectOptions = MutableStateFlow(
-		ChapterSelectOptions(
-			wholeManga = ChaptersSelectMacro.WholeManga(0),
+		EpisodeSelectOptions(
+			wholeMedia = EpisodesSelectMacro.WholeMedia(0),
 			wholeBranch = null,
-			firstChapters = null,
-			unreadChapters = null,
+			firstEpisodes = null,
+			unreadEpisodes = null,
 		),
 	)
 	val isOptionsLoading = MutableStateFlow(true)
@@ -85,19 +85,19 @@ class DownloadDialogViewModel @Inject constructor(
 
 	fun confirm(
 		startNow: Boolean,
-		chaptersMacro: ChaptersSelectMacro,
+		chaptersMacro: EpisodesSelectMacro,
 		format: DownloadFormat?,
 		destination: DirectoryModel?,
 		allowMetered: Boolean,
 	) {
 		launchLoadingJob(Dispatchers.Default) {
 			val tasks = mangaDetails.get().map { m ->
-				val chapters = checkNotNull(m.chapters) { "Manga \"${m.title}\" cannot be loaded" }
+				val episodes = checkNotNull(m.episodes) { "Media \"${m.title}\" cannot be loaded" }
 				m to DownloadTask(
-					mangaId = m.id,
+					mediaId = m.id,
 					isPaused = !startNow,
 					isSilent = false,
-					chaptersIds = chaptersMacro.getChaptersIds(m.id, chapters)?.toLongArray(),
+					chaptersIds = chaptersMacro.getEpisodesIds(m.id, episodes)?.toLongArray(),
 					destination = destination?.file,
 					format = format,
 					allowMeteredNetwork = allowMetered,
@@ -115,17 +115,17 @@ class DownloadDialogViewModel @Inject constructor(
 		)
 	}
 
-	fun setFirstChaptersCount(count: Int) {
+	fun setFirstEpisodesCount(count: Int) {
 		val snapshot = chaptersSelectOptions.value
 		chaptersSelectOptions.value = snapshot.copy(
-			firstChapters = snapshot.firstChapters?.copy(count),
+			firstEpisodes = snapshot.firstEpisodes?.copy(count),
 		)
 	}
 
-	fun setUnreadChaptersCount(count: Int) {
+	fun setUnreadEpisodesCount(count: Int) {
 		val snapshot = chaptersSelectOptions.value
 		chaptersSelectOptions.value = snapshot.copy(
-			unreadChapters = snapshot.unreadChapters?.copy(count),
+			unreadEpisodes = snapshot.unreadEpisodes?.copy(count),
 		)
 	}
 
@@ -140,54 +140,54 @@ class DownloadDialogViewModel @Inject constructor(
 
 	private suspend fun loadAvailableOptions() {
 		val details = mangaDetails.get()
-		var totalChapters = 0
+		var totalEpisodes = 0
 		val branches = ArrayMap<String?, Int>()
-		var maxChapters = 0
-		var maxUnreadChapters = 0
+		var maxEpisodes = 0
+		var maxUnreadEpisodes = 0
 		val preferredBranches = ArraySet<String?>(details.size)
-		val currentChaptersIds = MutableLongLongMap(details.size)
+		val currentEpisodesIds = MutableLongLongMap(details.size)
 
 		details.forEach { m ->
 			val history = historyRepository.getOne(m)
 			if (history != null) {
-				currentChaptersIds[m.id] = history.chapterId
-				val unreadChaptersCount = m.chapters?.dropWhile { it.id != history.chapterId }.sizeOrZero()
-				maxUnreadChapters = maxOf(maxUnreadChapters, unreadChaptersCount)
+				currentEpisodesIds[m.id] = history.episodeId
+				val unreadEpisodesCount = m.episodes?.dropWhile { it.id != history.episodeId }.sizeOrZero()
+				maxUnreadEpisodes = maxOf(maxUnreadEpisodes, unreadEpisodesCount)
 			} else {
-				maxUnreadChapters = maxOf(maxUnreadChapters, m.chapters.sizeOrZero())
+				maxUnreadEpisodes = maxOf(maxUnreadEpisodes, m.episodes.sizeOrZero())
 			}
-			maxChapters = maxOf(maxChapters, m.chapters.sizeOrZero())
+			maxEpisodes = maxOf(maxEpisodes, m.episodes.sizeOrZero())
 			preferredBranches.add(m.getPreferredBranch(history))
-			m.chapters?.forEach { c ->
-				totalChapters++
+			m.episodes?.forEach { c ->
+				totalEpisodes++
 				branches.increment(c.branch)
 			}
 		}
 		val defaultBranch = preferredBranches.firstOrNull()
-		chaptersSelectOptions.value = ChapterSelectOptions(
-			wholeManga = ChaptersSelectMacro.WholeManga(totalChapters),
+		chaptersSelectOptions.value = EpisodeSelectOptions(
+			wholeMedia = EpisodesSelectMacro.WholeMedia(totalEpisodes),
 			wholeBranch = if (branches.size > 1) {
-				ChaptersSelectMacro.WholeBranch(
+				EpisodesSelectMacro.WholeBranch(
 					branches = branches,
 					selectedBranch = defaultBranch,
 				)
 			} else {
 				null
 			},
-			firstChapters = if (maxChapters > 0) {
-				ChaptersSelectMacro.FirstChapters(
-					chaptersCount = minOf(5, maxChapters),
-					maxAvailableCount = maxChapters,
+			firstEpisodes = if (maxEpisodes > 0) {
+				EpisodesSelectMacro.FirstEpisodes(
+					episodesCount = minOf(5, maxEpisodes),
+					maxAvailableCount = maxEpisodes,
 					branch = defaultBranch,
 				)
 			} else {
 				null
 			},
-			unreadChapters = if (currentChaptersIds.isNotEmpty()) {
-				ChaptersSelectMacro.UnreadChapters(
-					chaptersCount = minOf(5, maxUnreadChapters),
-					maxAvailableCount = maxUnreadChapters,
-					currentChaptersIds = currentChaptersIds,
+			unreadEpisodes = if (currentEpisodesIds.isNotEmpty()) {
+				EpisodesSelectMacro.UnreadEpisodes(
+					episodesCount = minOf(5, maxUnreadEpisodes),
+					maxAvailableCount = maxUnreadEpisodes,
+					currentEpisodesIds = currentEpisodesIds,
 				)
 			} else {
 				null
@@ -197,7 +197,7 @@ class DownloadDialogViewModel @Inject constructor(
 
 	private fun loadAvailableDestinations() = launchJob(Dispatchers.Default) {
 		val defaultDir = manga.mapToSet {
-			localMangaRepository.getOutputDir(it, null)
+			localMediaRepository.getOutputDir(it, null)
 		}.singleOrNull()
 		val dirs = localStorageManager.getWriteableDirs()
 		availableDestinations.value = buildList(dirs.size + 1) {
@@ -228,8 +228,8 @@ class DownloadDialogViewModel @Inject constructor(
 		}
 	}
 
-	private suspend fun Manga.getDetails(): Manga = runCatchingCancellable {
-		mangaRepositoryFactory.create(source).getDetails(this)
+	private suspend fun Media.getDetails(): Media = runCatchingCancellable {
+		mediaRepositoryFactory.create(source).getDetails(this)
 	}.onFailure { e ->
 		e.printStackTraceDebug()
 	}.getOrDefault(this)

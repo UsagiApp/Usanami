@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
 import org.draken.usanami.R
-import org.draken.usanami.core.parser.MangaDataRepository
+import org.draken.usanami.core.parser.MediaDataRepository
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.prefs.ListMode
 import org.draken.usanami.core.prefs.observeAsFlow
@@ -19,9 +19,9 @@ import org.draken.usanami.core.ui.model.DateTimeAgo
 import org.draken.usanami.core.util.ext.calculateTimeAgo
 import org.draken.usanami.core.util.ext.onFirst
 import org.draken.usanami.list.domain.ListFilterOption
-import org.draken.usanami.list.domain.MangaListMapper
+import org.draken.usanami.list.domain.MediaListMapper
 import org.draken.usanami.list.domain.QuickFilterListener
-import org.draken.usanami.list.ui.MangaListViewModel
+import org.draken.usanami.list.ui.MediaListViewModel
 import org.draken.usanami.list.ui.model.EmptyState
 import org.draken.usanami.list.ui.model.ListHeader
 import org.draken.usanami.list.ui.model.ListModel
@@ -29,25 +29,25 @@ import org.draken.usanami.list.ui.model.LoadingState
 import org.draken.usanami.list.ui.model.toErrorState
 import org.draken.usanami.tracker.domain.TrackingRepository
 import org.draken.usanami.tracker.domain.UpdatesListQuickFilter
-import org.draken.usanami.tracker.domain.model.MangaTracking
+import org.draken.usanami.tracker.domain.model.MediaTracking
 import javax.inject.Inject
 import org.draken.usanami.local.data.LocalStorageChanges
-import org.draken.usanami.local.domain.model.LocalManga
+import org.draken.usanami.local.domain.model.LocalMedia
 import kotlinx.coroutines.flow.SharedFlow
 
 @HiltViewModel
 class UpdatesViewModel @Inject constructor(
 	private val repository: TrackingRepository,
 	settings: AppSettings,
-	private val mangaListMapper: MangaListMapper,
+	private val mangaListMapper: MediaListMapper,
 	private val quickFilter: UpdatesListQuickFilter,
-	mangaDataRepository: MangaDataRepository,
-	@LocalStorageChanges localStorageChanges: SharedFlow<LocalManga?>,
-) : MangaListViewModel(settings, mangaDataRepository, localStorageChanges), QuickFilterListener by quickFilter {
+	mediaDataRepository: MediaDataRepository,
+	@LocalStorageChanges localStorageChanges: SharedFlow<LocalMedia?>,
+) : MediaListViewModel(settings, mediaDataRepository, localStorageChanges), QuickFilterListener by quickFilter {
 
 	override val content = combine(
 		quickFilter.appliedOptions.flatMapLatest { filterOptions ->
-			repository.observeUpdatedManga(
+			repository.observeUpdatedMedia(
 				limit = 0,
 				filterOptions = filterOptions,
 			)
@@ -93,7 +93,7 @@ class UpdatesViewModel @Inject constructor(
 		}
 	}
 
-	private suspend fun List<MangaTracking>.toUi(
+	private suspend fun List<MediaTracking>.toUi(
 		mode: ListMode,
 		filters: Set<ListFilterOption>,
 		grouped: Boolean,
@@ -103,7 +103,7 @@ class UpdatesViewModel @Inject constructor(
 		var prevHeader: DateTimeAgo? = null
 		for (item in this) {
 			if (grouped) {
-				val header = item.lastChapterDate?.let { calculateTimeAgo(it) }
+				val header = item.lastEpisodeDate?.let { calculateTimeAgo(it) }
 				if (header != prevHeader) {
 					if (header != null) {
 						result += ListHeader(header)

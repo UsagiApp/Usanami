@@ -17,8 +17,8 @@ import org.draken.usanami.core.util.ext.getQuantityStringSafe
 import org.draken.usanami.core.util.ext.setContentDescriptionAndTooltip
 import org.draken.usanami.core.util.ext.textAndVisible
 import org.draken.usanami.databinding.ItemDownloadBinding
-import org.draken.usanami.download.ui.list.chapters.DownloadChapter
-import org.draken.usanami.download.ui.list.chapters.downloadChapterAD
+import org.draken.usanami.download.ui.list.episodes.DownloadEpisode
+import org.draken.usanami.download.ui.list.episodes.downloadEpisodeAD
 import org.draken.usanami.list.ui.ListModelDiffCallback
 import org.draken.usanami.list.ui.adapter.ListItemType
 import org.draken.usanami.list.ui.model.ListModel
@@ -51,10 +51,10 @@ fun downloadItemAD(
 			return listener.onItemLongClick(item, v)
 		}
 	}
-	val chaptersAdapter = BaseListAdapter<DownloadChapter>()
-		.addDelegate(ListItemType.CHAPTER_LIST, downloadChapterAD())
+	val chaptersAdapter = BaseListAdapter<DownloadEpisode>()
+		.addDelegate(ListItemType.CHAPTER_LIST, downloadEpisodeAD())
 
-	binding.recyclerViewChapters.adapter = chaptersAdapter
+	binding.recyclerViewEpisodes.adapter = chaptersAdapter
 	binding.buttonCancel.setOnClickListener(clickListener)
 	binding.buttonPause.setOnClickListener(clickListener)
 	binding.buttonResume.setOnClickListener(clickListener)
@@ -64,16 +64,16 @@ fun downloadItemAD(
 	itemView.setOnClickListener(clickListener)
 	itemView.setOnLongClickListener(clickListener)
 
-	fun scrollToCurrentChapter() {
-		val rv = binding.recyclerViewChapters
+	fun scrollToCurrentEpisode() {
+		val rv = binding.recyclerViewEpisodes
 		if (!rv.isVisible) {
 			return
 		}
-		val chapters = chaptersAdapter.items
-		if (chapters.isEmpty()) {
+		val episodes = chaptersAdapter.items
+		if (episodes.isEmpty()) {
 			return
 		}
-		val targetPos = item.chaptersDownloaded.coerceIn(chapters.indices)
+		val targetPos = item.chaptersDownloaded.coerceIn(episodes.indices)
 		(rv.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(targetPos, rv.height / 3)
 	}
 
@@ -83,20 +83,20 @@ fun downloadItemAD(
 		if (chaptersJob == null || payloads.isEmpty()) {
 			chaptersJob?.cancel()
 			chaptersJob = lifecycleOwner.lifecycleScope.launch(start = CoroutineStart.UNDISPATCHED) {
-				item.chapters.collect { chapters ->
-					binding.buttonExpand.isGone = chapters.isNullOrEmpty()
-					chaptersAdapter.emit(chapters)
-					scrollToCurrentChapter()
+				item.episodes.collect { episodes ->
+					binding.buttonExpand.isGone = episodes.isNullOrEmpty()
+					chaptersAdapter.emit(episodes)
+					scrollToCurrentEpisode()
 				}
 			}
 		} else if (ListModelDiffCallback.PAYLOAD_CHECKED_CHANGED in payloads) {
-			binding.recyclerViewChapters.post {
-				scrollToCurrentChapter()
+			binding.recyclerViewEpisodes.post {
+				scrollToCurrentEpisode()
 			}
 		}
 		binding.buttonExpand.isChecked = item.isExpanded
 		binding.buttonExpand.setContentDescriptionAndTooltip(if (item.isExpanded) R.string.collapse else R.string.expand)
-		binding.recyclerViewChapters.isVisible = item.isExpanded
+		binding.recyclerViewEpisodes.isVisible = item.isExpanded
 		when (item.workState) {
 			WorkInfo.State.ENQUEUED,
 			WorkInfo.State.BLOCKED -> {
@@ -145,7 +145,7 @@ fun downloadItemAD(
 				binding.textViewPercent.isVisible = false
 				if (item.chaptersDownloaded > 0) {
 					binding.textViewDetails.text = context.resources.getQuantityStringSafe(
-						R.plurals.chapters,
+						R.plurals.episodes,
 						item.chaptersDownloaded,
 						item.chaptersDownloaded,
 					)

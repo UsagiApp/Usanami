@@ -14,13 +14,13 @@ import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.widget.ImageViewCompat
 import org.draken.usanami.R
-import org.draken.usanami.core.model.UnknownMangaSource
+import org.draken.usanami.core.model.UnknownMediaSource
 import org.draken.usanami.core.ui.widgets.StackLayout
 import org.draken.usanami.core.util.ext.getThemeColor
 import org.draken.usanami.databinding.ViewCoverStackBinding
 import org.draken.usanami.favourites.domain.model.Cover
-import tsuki.model.Manga
-import tsuki.model.MangaSource
+import tsuki.model.Media
+import tsuki.model.MediaSource
 
 class CoverStackView @JvmOverloads constructor(
 	context: Context,
@@ -71,8 +71,8 @@ class CoverStackView @JvmOverloads constructor(
 		}
 	}
 
-	@JvmName("setMangaCoversAsync")
-	fun setCoversAsync(manga: List<Manga>) {
+	@JvmName("setMediaCoversAsync")
+	fun setCoversAsync(manga: List<Media>) {
 		coverViews.forEachIndexed { index, view ->
 			val m = manga.getOrNull(index)
 			view.setCoverOrHide(m?.coverUrl, m, m?.source)
@@ -90,7 +90,7 @@ class CoverStackView @JvmOverloads constructor(
 		}
 	}
 
-	private fun CoverImageView.setCoverOrHide(url: String?, manga: Manga?, source: MangaSource?) {
+	private fun CoverImageView.setCoverOrHide(url: String?, manga: Media?, source: MediaSource?) {
 		if (url.isNullOrEmpty() && hideEmptyView) {
 			disposeImage()
 			isVisible = false
@@ -99,7 +99,7 @@ class CoverStackView @JvmOverloads constructor(
 			if (manga != null) {
 				setImageAsync(url, manga)
 			} else {
-				setImageAsync(url, source ?: UnknownMangaSource)
+				setImageAsync(url, source ?: UnknownMediaSource)
 			}
 		}
 	}

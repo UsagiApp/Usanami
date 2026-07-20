@@ -18,11 +18,11 @@ import org.draken.usanami.core.util.ext.sortedByOrdinal
 import org.draken.usanami.core.util.ext.withArgs
 import org.draken.usanami.databinding.FragmentListBinding
 import org.draken.usanami.list.domain.ListSortOrder
-import org.draken.usanami.list.ui.MangaListFragment
-import org.draken.usanami.list.ui.adapter.MangaListAdapter
+import org.draken.usanami.list.ui.MediaListFragment
+import org.draken.usanami.list.ui.adapter.MediaListAdapter
 
 @AndroidEntryPoint
-class FavouritesListFragment : MangaListFragment(), PopupMenu.OnMenuItemClickListener {
+class FavouritesListFragment : MediaListFragment(), PopupMenu.OnMenuItemClickListener {
 
 	override val viewModel by viewModels<FavouritesListViewModel>()
 
@@ -31,8 +31,8 @@ class FavouritesListFragment : MangaListFragment(), PopupMenu.OnMenuItemClickLis
 	val categoryId
 		get() = viewModel.categoryId
 
-	private val favouritesAdapter: MangaListAdapter?
-		get() = recyclerView?.adapter as? MangaListAdapter
+	private val favouritesAdapter: MediaListAdapter?
+		get() = recyclerView?.adapter as? MediaListAdapter
 
 	private var reorderHelper: ItemTouchHelper? = null
 
@@ -44,7 +44,7 @@ class FavouritesListFragment : MangaListFragment(), PopupMenu.OnMenuItemClickLis
 				sortOrder = { viewModel.sortOrder.value },
 				getAdapter = { favouritesAdapter },
 				getSelectedItemsIds = { selectedItemsIds },
-				saveMangaOrder = { viewModel.saveMangaOrder(it) },
+				saveMediaOrder = { viewModel.saveMediaOrder(it) },
 				onDragStateChanged = { isDrag -> recyclerView?.isNestedScrollingEnabled = !isDrag },
 				canDrag = viewModel.categoryId != NO_ID,
 			)

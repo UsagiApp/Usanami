@@ -19,21 +19,21 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
 import org.draken.usanami.R
-import org.draken.usanami.core.model.MangaSource
+import org.draken.usanami.core.model.MediaSource
 import org.draken.usanami.core.model.distinctById
-import org.draken.usanami.core.parser.MangaDataRepository
-import org.draken.usanami.core.parser.MangaRepository
+import org.draken.usanami.core.parser.MediaDataRepository
+import org.draken.usanami.core.parser.MediaRepository
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.prefs.ListMode
 import org.draken.usanami.core.util.ext.MutableEventFlow
 import org.draken.usanami.core.util.ext.call
 import org.draken.usanami.core.util.ext.getCauseUrl
 import org.draken.usanami.core.util.ext.printStackTraceDebug
-import org.draken.usanami.explore.data.MangaSourcesRepository
+import org.draken.usanami.explore.data.MediaSourcesRepository
 import org.draken.usanami.explore.domain.ExploreRepository
 import org.draken.usanami.filter.ui.FilterCoordinator
-import org.draken.usanami.list.domain.MangaListMapper
-import org.draken.usanami.list.ui.MangaListViewModel
+import org.draken.usanami.list.domain.MediaListMapper
+import org.draken.usanami.list.ui.MediaListViewModel
 import org.draken.usanami.list.ui.model.ButtonFooter
 import org.draken.usanami.list.ui.model.EmptyState
 import org.draken.usanami.list.ui.model.ListModel
@@ -42,8 +42,8 @@ import org.draken.usanami.list.ui.model.LoadingState
 import org.draken.usanami.list.ui.model.toErrorFooter
 import org.draken.usanami.list.ui.model.toErrorState
 import org.draken.usanami.local.data.LocalStorageChanges
-import org.draken.usanami.local.domain.model.LocalManga
-import tsuki.model.Manga
+import org.draken.usanami.local.domain.model.LocalMedia
+import tsuki.model.Media
 import tsuki.util.sizeOrZero
 import javax.inject.Inject
 
@@ -52,23 +52,23 @@ private const val FILTER_MIN_INTERVAL = 250L
 @HiltViewModel
 open class RemoteListViewModel @Inject constructor(
 	savedStateHandle: SavedStateHandle,
-	mangaRepositoryFactory: MangaRepository.Factory,
+	mediaRepositoryFactory: MediaRepository.Factory,
 	final override val filterCoordinator: FilterCoordinator,
 	settings: AppSettings,
-	protected val mangaListMapper: MangaListMapper,
+	protected val mangaListMapper: MediaListMapper,
 	private val exploreRepository: ExploreRepository,
-	sourcesRepository: MangaSourcesRepository,
-	mangaDataRepository: MangaDataRepository,
-	@LocalStorageChanges localStorageChanges: SharedFlow<LocalManga?>
-) : MangaListViewModel(settings, mangaDataRepository, localStorageChanges), FilterCoordinator.Owner {
+	sourcesRepository: MediaSourcesRepository,
+	mediaDataRepository: MediaDataRepository,
+	@LocalStorageChanges localStorageChanges: SharedFlow<LocalMedia?>
+) : MediaListViewModel(settings, mediaDataRepository, localStorageChanges), FilterCoordinator.Owner {
 
-	val source = MangaSource(savedStateHandle[RemoteListFragment.ARG_SOURCE])
+	val source = MediaSource(savedStateHandle[RemoteListFragment.ARG_SOURCE])
 	val isRandomLoading = MutableStateFlow(false)
-	val onOpenManga = MutableEventFlow<Manga>()
+	val onOpenMedia = MutableEventFlow<Media>()
     val onSourceBroken = MutableEventFlow<Unit>()
 
-	protected val repository = mangaRepositoryFactory.create(source)
-	private val mangaList = MutableStateFlow<List<Manga>?>(null)
+	protected val repository = mediaRepositoryFactory.create(source)
+	private val mangaList = MutableStateFlow<List<Media>?>(null)
 	private val hasNextPage = MutableStateFlow(false)
 	private val listError = MutableStateFlow<Throwable?>(null)
 	private var loadingJob: Job? = null
@@ -92,7 +92,7 @@ open class RemoteListViewModel @Inject constructor(
 				list == null -> add(LoadingState)
 				list.isEmpty() -> add(createEmptyState(canResetFilter = filterCoordinator.isFilterApplied))
 				else -> {
-					mapMangaList(this, list, mode)
+					mapMediaList(this, list, mode)
 					when {
 						error != null -> add(error.toErrorFooter())
 						hasNext -> add(LoadingFooter())
@@ -184,9 +184,9 @@ open class RemoteListViewModel @Inject constructor(
 
 	protected open suspend fun onBuildList(list: MutableList<ListModel>) = Unit
 
-	protected open suspend fun mapMangaList(
+	protected open suspend fun mapMediaList(
 		destination: MutableCollection<in ListModel>,
-		manga: Collection<Manga>,
+		manga: Collection<Media>,
 		mode: ListMode
 	) = mangaListMapper.toListModelList(destination, manga, mode)
 
@@ -208,8 +208,8 @@ open class RemoteListViewModel @Inject constructor(
 		}
 		randomJob = launchLoadingJob(Dispatchers.Default) {
 			isRandomLoading.value = true
-			val manga = exploreRepository.findRandomManga(source, 16)
-			onOpenManga.call(manga)
+			val manga = exploreRepository.findRandomMedia(source, 16)
+			onOpenMedia.call(manga)
 			isRandomLoading.value = false
 		}
 	}

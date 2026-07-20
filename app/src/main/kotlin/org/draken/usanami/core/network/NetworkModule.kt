@@ -94,8 +94,8 @@ interface NetworkModule {
 
 		@Provides
 		@Singleton
-		@MangaHttpClient
-		fun provideMangaHttpClient(
+		@MediaHttpClient
+		fun provideMediaHttpClient(
 			@BaseHttpClient baseClient: OkHttpClient,
 			commonHeadersInterceptor: CommonHeadersInterceptor,
 		): OkHttpClient = baseClient.newBuilder().apply {

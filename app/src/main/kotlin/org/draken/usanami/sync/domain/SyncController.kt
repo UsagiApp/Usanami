@@ -19,7 +19,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.draken.usanami.R
-import org.draken.usanami.core.db.MangaDatabase
+import org.draken.usanami.core.db.MediaDatabase
 import org.draken.usanami.core.db.TABLE_FAVOURITES
 import org.draken.usanami.core.db.TABLE_FAVOURITE_CATEGORIES
 import org.draken.usanami.core.db.TABLE_HISTORY
@@ -32,7 +32,7 @@ import javax.inject.Singleton
 @Singleton
 class SyncController @Inject constructor(
 	@ApplicationContext context: Context,
-	private val dbProvider: Provider<MangaDatabase>,
+	private val dbProvider: Provider<MediaDatabase>,
 ) : InvalidationTracker.Observer(arrayOf(TABLE_HISTORY, TABLE_FAVOURITES, TABLE_FAVOURITE_CATEGORIES)) {
 
 	private val authorityHistory = context.getString(R.string.sync_authority_history)
@@ -117,7 +117,7 @@ class SyncController @Inject constructor(
 		return am.getAccountsByType(accountType).firstOrNull()
 	}
 
-	private suspend fun MangaDatabase.gc(favourites: Boolean, history: Boolean) = withTransaction {
+	private suspend fun MediaDatabase.gc(favourites: Boolean, history: Boolean) = withTransaction {
 		val deletedAt = System.currentTimeMillis() - defaultGcPeriod
 		if (history) {
 			getHistoryDao().gc(deletedAt)

@@ -4,8 +4,8 @@ import android.content.Context
 import android.content.Intent
 import org.draken.usanami.BuildConfig
 import org.draken.usanami.bookmarks.domain.Bookmark
-import org.draken.usanami.core.model.parcelable.ParcelableManga
-import tsuki.model.Manga
+import org.draken.usanami.core.model.parcelable.ParcelableMedia
+import tsuki.model.Media
 import org.draken.usanami.player.ui.PlayerActivity
 
 @JvmInline
@@ -17,14 +17,14 @@ value class ReaderIntent private constructor(
 
 		private val intent = Intent(context, PlayerActivity::class.java)
 
-		fun manga(manga: Manga) = apply {
-			intent.putExtra(AppRouter.KEY_MANGA, ParcelableManga(manga))
-			intent.setData(AppRouter.shortMangaUrl(manga.id))
+		fun manga(manga: Media) = apply {
+			intent.putExtra(AppRouter.KEY_MANGA, ParcelableMedia(manga))
+			intent.setData(AppRouter.shortMediaUrl(manga.id))
 		}
 
-		fun mangaId(mangaId: Long) = apply {
-			intent.putExtra(AppRouter.KEY_ID, mangaId)
-			intent.setData(AppRouter.shortMangaUrl(mangaId))
+		fun mediaId(mediaId: Long) = apply {
+			intent.putExtra(AppRouter.KEY_ID, mediaId)
+			intent.setData(AppRouter.shortMediaUrl(mediaId))
 		}
 
 		fun incognito() = apply {
