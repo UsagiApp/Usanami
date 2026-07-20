@@ -81,6 +81,12 @@
     <string name="quality">Quality</string>
     <string name="auto">Auto</string>
     <string name="playlist_empty">Playlist is empty</string>
+    <string name="subtitles">Subtitles</string>
+    <string name="subtitle_settings">Subtitle settings</string>
+    <string name="subtitle_font_size">Font size</string>
+    <string name="subtitle_color">Text color</string>
+    <string name="subtitle_enable">Enable subtitles</string>
+    <string name="subtitle_disable">Disable subtitles</string>
     <string name="playback_speed">Playback speed</string>
     <string name="default_speed">Default speed</string>
     <string name="switch_pages">Switch pages</string>

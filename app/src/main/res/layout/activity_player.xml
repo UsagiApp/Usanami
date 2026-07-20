@@ -114,6 +114,16 @@
 			app:iconTint="@android:color/white" />
 
 		<com.google.android.material.button.MaterialButton
+			android:id="@+id/btnSubtitles"
+			style="@style/Widget.Material3.Button.IconButton"
+			android:layout_width="48dp"
+			android:layout_height="48dp"
+			android:layout_marginBottom="4dp"
+			app:backgroundTint="@android:color/transparent"
+			app:icon="@drawable/ic_action_subtitles"
+			app:iconTint="@android:color/white" />
+
+		<com.google.android.material.button.MaterialButton
 			android:id="@+id/btnFullscreen"
 			style="@style/Widget.Material3.Button.IconButton"
 			android:layout_width="48dp"

@@ -15,7 +15,7 @@
 | # | Item | Status | Notes |
 |---|---|---|---|
 | 1 | **Update App Name and Icon** | 🟢 Done | `app_name` → Usanami, package → `org.draken.usanami`, `UsanamiApp.kt` created (debug+release), Theme.Usagi → Theme.Usanami (395 refs), colors usagi_* → usanami_*, deep link schemes → usanami. Icon still needs visual replacement. |
-| 2 | **Implement Video Player** | 🟡 Partial | ExoPlayer + gestures (double-tap seek, brightness/volume swipe), speed dialog, resize cycling, fullscreen toggle, lock toggle. PiP mode (auto-enter on home, manual button, PiP actions). Quality selector (track-based dialog). Playlist with bottom sheet (episode list, prev/next, repeat/shuffle). Missing: subtitle UI. |
+| 2 | **Implement Video Player** | 🟡 Partial | ExoPlayer + gestures (double-tap seek, brightness/volume swipe), speed dialog, resize cycling, fullscreen toggle, lock toggle. PiP mode (auto-enter on home, manual button, PiP actions). Quality selector (track-based dialog). Playlist with bottom sheet (episode list, prev/next, repeat/shuffle). Subtitle track selection (on/off, language pick) + settings (font size, color, enable/disable). |
 | 3 | **Adapt Download Manager** | 🔴 Not Started | Fully intact manga page-downloader. Needs full rewrite for video caching/streaming. |
 | 4 | **Replace Manga Terminology** | 🟡 Partial | Display strings updated: manga→media, chapter→episode in strings.xml + R.string refs. Kotlin model layer still uses manga/chapter internally (not user-facing). |
 | 5 | **Update Settings Screens** | 🟢 Done | PlayerSettingsFragment added with playback speed, autoplay, HW accel, subtitles. pref_readers.xml + pref_reader.xml stubs created for compilation. Reader settings entry replaced with Player settings. |

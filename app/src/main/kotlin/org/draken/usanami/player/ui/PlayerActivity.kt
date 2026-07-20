@@ -105,6 +105,8 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			override fun onPlaybackStateChanged(playbackState: Int) {
 				if (playbackState == Player.STATE_READY) {
 					viewModel.setAvailableQualities(extractQualityOptions())
+					viewModel.setSubtitleTracks(extractSubtitleTracks())
+					applySubtitleStyle()
 				}
 			}
 
@@ -146,6 +148,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		viewBinding.btnSpeed.setOnClickListener { showSpeedDialog() }
 		viewBinding.btnResize.setOnClickListener { cycleAspectRatio() }
 		viewBinding.btnQuality.setOnClickListener { showQualityDialog() }
+		viewBinding.btnSubtitles.setOnClickListener { showSubtitleMenu() }
 		viewBinding.btnFullscreen.setOnClickListener { viewModel.toggleFullscreen() }
 		viewBinding.btnLock.setOnClickListener { viewModel.toggleLock() }
 
@@ -303,6 +306,141 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			p.trackSelectionParameters = params
 			Toast.makeText(this, "Quality: ${quality.label}", Toast.LENGTH_SHORT).show()
 		}
+	}
+
+	// ───── Subtitles ─────
+
+	private fun extractSubtitleTracks(): List<SubtitleTrack> {
+		val player = player ?: return emptyList()
+		val tracks = player.currentTracks
+		if (tracks.groups.isEmpty()) return emptyList()
+
+		val subtitles = mutableListOf<SubtitleTrack>()
+		for (group in tracks.groups) {
+			if (group.type != C.TRACK_TYPE_TEXT) continue
+			for (i in 0 until group.length) {
+				val format = group.getTrackFormat(i)
+				subtitles.add(
+					SubtitleTrack(
+						index = i,
+						label = format.label ?: format.language ?: "Unknown",
+						language = format.language,
+						isForced = format.roleFlags and C.ROLE_FLAG_FORCED != 0,
+					),
+				)
+			}
+		}
+		return subtitles
+	}
+
+	private fun showSubtitleMenu() {
+		val items = arrayOf("Off") + viewModel.subtitleTracks.value.map { it.label }
+		val checked = viewModel.selectedSubtitleIndex.value + 1 // +1 because index 0 = Off
+
+		MaterialAlertDialogBuilder(this)
+			.setTitle(R.string.subtitles)
+			.setSingleChoiceItems(items, checked) { dialog, which ->
+				val trackIndex = which - 1 // -1 means Off
+				viewModel.selectSubtitleTrack(trackIndex)
+				applySubtitleTrack(trackIndex)
+				dialog.dismiss()
+			}
+			.setNeutralButton(R.string.subtitle_settings) { _, _ -> showSubtitleSettings() }
+			.setNegativeButton(android.R.string.cancel, null)
+			.show()
+	}
+
+	private fun applySubtitleTrack(trackIndex: Int) {
+		player?.let { p ->
+			val params = p.trackSelectionParameters
+				.buildUpon()
+				.apply {
+					if (trackIndex < 0) {
+						// Disable subtitles
+						setPreferredTextLanguage(null)
+						setDisabledTextTrackSelectionFlags(C.TRACK_TYPE_TEXT)
+					} else {
+						// Enable — clear disabled flag and prefer the track's language
+						setDisabledTextTrackSelectionFlags(0)
+						val tracks = viewModel.subtitleTracks.value
+						if (trackIndex in tracks.indices) {
+							setPreferredTextLanguage(tracks[trackIndex].language)
+						}
+					}
+				}
+				.build()
+			p.trackSelectionParameters = params
+		}
+	}
+
+	private fun showSubtitleSettings() {
+		val style = viewModel.subtitleStyle.value
+		val fontSizeLabels = arrayOf("50%", "75%", "100%", "125%", "150%", "175%", "200%")
+		val fontSizeValues = floatArrayOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f)
+		val currentSizeIndex = fontSizeValues.indexOf(style.fontSizeFraction).coerceAtLeast(2)
+
+		MaterialAlertDialogBuilder(this)
+			.setTitle(R.string.subtitle_settings)
+			.setItems(
+				arrayOf(
+					getString(R.string.subtitle_font_size),
+					getString(R.string.subtitle_color),
+					if (style.isEnabled) getString(R.string.subtitle_disable) else getString(R.string.subtitle_enable),
+				),
+			) { _, which ->
+				when (which) {
+					0 -> showFontSizeDialog(fontSizeLabels, fontSizeValues, currentSizeIndex)
+					1 -> {
+						viewModel.cycleSubtitleColor()
+						applySubtitleStyle()
+					}
+					2 -> {
+						viewModel.setSubtitleEnabled(!style.isEnabled)
+						applySubtitleStyle()
+					}
+				}
+			}
+			.setNegativeButton(android.R.string.close, null)
+			.show()
+	}
+
+	private fun showFontSizeDialog(
+		labels: Array<String>,
+		values: FloatArray,
+		checked: Int,
+	) {
+		MaterialAlertDialogBuilder(this)
+			.setTitle(R.string.subtitle_font_size)
+			.setSingleChoiceItems(labels, checked) { dialog, which ->
+				viewModel.setSubtitleFontSize(values[which])
+				applySubtitleStyle()
+				dialog.dismiss()
+			}
+			.setNegativeButton(android.R.string.cancel, null)
+			.show()
+	}
+
+	private fun applySubtitleStyle() {
+		val style = viewModel.subtitleStyle.value
+		val subtitleView = viewBinding.playerView.subtitleView ?: return
+
+		subtitleView.setStyle(
+			androidx.media3.ui.CaptionStyleCompat(
+				style.textColor,
+				style.backgroundColor,
+				androidx.media3.ui.CaptionStyleCompat.DEFAULT_TRANSPARENT,
+				androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_OUTLINE,
+				style.textColor,
+				null,
+			),
+		)
+
+		// Font scaling via bottom margin trick — Media3 doesn't expose fontSize directly
+		subtitleView.alpha = if (style.isEnabled) 1.0f else 0.0f
+
+		// Apply font size through view scale
+		subtitleView.scaleX = style.fontSizeFraction
+		subtitleView.scaleY = style.fontSizeFraction
 	}
 
 	// ───── Aspect Ratio ─────

@@ -78,6 +78,16 @@ class PlayerViewModel @Inject constructor(
 	private val _selectedQualityIndex = MutableStateFlow(-1)
 	val selectedQualityIndex: StateFlow<Int> = _selectedQualityIndex.asStateFlow()
 
+	// -- Subtitle tracks
+	private val _subtitleTracks = MutableStateFlow<List<SubtitleTrack>>(emptyList())
+	val subtitleTracks: StateFlow<List<SubtitleTrack>> = _subtitleTracks.asStateFlow()
+
+	private val _selectedSubtitleIndex = MutableStateFlow(-1)
+	val selectedSubtitleIndex: StateFlow<Int> = _selectedSubtitleIndex.asStateFlow()
+
+	private val _subtitleStyle = MutableStateFlow(SubtitleStyle())
+	val subtitleStyle: StateFlow<SubtitleStyle> = _subtitleStyle.asStateFlow()
+
 	// -- Current position tracking (for PiP resume)
 	private var savedPosition: Long = 0L
 	private var savedPlayWhenReady: Boolean = true
@@ -266,6 +276,49 @@ class PlayerViewModel @Inject constructor(
 		}
 	}
 
+	// ───── Subtitles ─────
+
+	fun setSubtitleTracks(tracks: List<SubtitleTrack>) {
+		_subtitleTracks.value = tracks
+	}
+
+	fun selectSubtitleTrack(index: Int) {
+		_selectedSubtitleIndex.value = index
+	}
+
+	fun selectSubtitleByLanguage(targetLanguage: String) {
+		val idx = _subtitleTracks.value.indexOfFirst {
+			it.language?.startsWith(targetLanguage, ignoreCase = true) == true
+		}
+		_selectedSubtitleIndex.value = idx
+	}
+
+	fun updateSubtitleStyle(style: SubtitleStyle) {
+		_subtitleStyle.value = style
+	}
+
+	fun setSubtitleFontSize(fraction: Float) {
+		_subtitleStyle.value = _subtitleStyle.value.copy(fontSizeFraction = fraction.coerceIn(0.5f, 2.0f))
+	}
+
+	fun setSubtitleEnabled(enabled: Boolean) {
+		_subtitleStyle.value = _subtitleStyle.value.copy(isEnabled = enabled)
+	}
+
+	fun cycleSubtitleColor() {
+		val colors = listOf(
+			android.graphics.Color.WHITE,
+			android.graphics.Color.YELLOW,
+			android.graphics.Color.CYAN,
+			android.graphics.Color.GREEN,
+			0xFFFF8800.toInt(),
+		)
+		val current = _subtitleStyle.value.textColor
+		val nextIndex = (colors.indexOf(current) + 1).coerceAtMost(colors.size - 1)
+		val nextColor = if (nextIndex >= colors.size) colors[0] else colors[nextIndex]
+		_subtitleStyle.value = _subtitleStyle.value.copy(textColor = nextColor)
+	}
+
 	// ───── Player lifecycle ─────
 
 	fun releasePlayer() {
@@ -295,4 +348,18 @@ data class QualityOption(
 	val label: String,
 	val height: Int,
 	val bitrate: Int = 0,
+)
+
+data class SubtitleTrack(
+	val index: Int,
+	val label: String,
+	val language: String?,
+	val isForced: Boolean = false,
+)
+
+data class SubtitleStyle(
+	val fontSizeFraction: Float = 1.0f,
+	val textColor: Int = android.graphics.Color.WHITE,
+	val backgroundColor: Int = 0x99000000.toInt(),
+	val isEnabled: Boolean = true,
 )
