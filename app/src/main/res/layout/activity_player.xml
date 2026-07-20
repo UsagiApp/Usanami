@@ -13,7 +13,8 @@
 		android:layout_height="match_parent"
 		app:use_controller="true"
 		app:show_buffering="when_playing"
-		app:resize_mode="fit" />
+		app:resize_mode="fit"
+		app:use_sensor_rotation="true" />
 
 	<com.google.android.material.appbar.MaterialToolbar
 		android:id="@+id/toolbar"
@@ -24,14 +25,135 @@
 		app:navigationIcon="?attr/homeAsUpIndicator"
 		android:theme="@style/ThemeOverlay.Material3.Dark.ActionBar" />
 
-	<com.google.android.material.textview.MaterialTextView
-		android:id="@+id/textTitle"
+	<LinearLayout
+		android:id="@+id/layoutControls"
 		android:layout_width="wrap_content"
 		android:layout_height="wrap_content"
-		android:layout_gravity="bottom|center_horizontal"
+		android:layout_gravity="bottom|end"
 		android:layout_margin="16dp"
+		android:orientation="vertical"
+		android:visibility="gone">
+
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/btnSpeed"
+			style="@style/Widget.Material3.Button.IconButton"
+			android:layout_width="48dp"
+			android:layout_height="48dp"
+			android:layout_marginBottom="4dp"
+			android:text="1.0x"
+			android:textColor="@android:color/white"
+			android:textSize="12sp"
+			app:backgroundTint="@android:color/transparent"
+			app:icon="@drawable/ic_action_speed"
+			app:iconTint="@android:color/white" />
+
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/btnResize"
+			style="@style/Widget.Material3.Button.IconButton"
+			android:layout_width="48dp"
+			android:layout_height="48dp"
+			android:layout_marginBottom="4dp"
+			android:text="Fit"
+			android:textColor="@android:color/white"
+			android:textSize="12sp"
+			app:backgroundTint="@android:color/transparent"
+			app:icon="@drawable/ic_action_crop"
+			app:iconTint="@android:color/white" />
+
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/btnQuality"
+			style="@style/Widget.Material3.Button.IconButton"
+			android:layout_width="48dp"
+			android:layout_height="48dp"
+			android:layout_marginBottom="4dp"
+			android:text="Auto"
+			android:textColor="@android:color/white"
+			android:textSize="10sp"
+			app:backgroundTint="@android:color/transparent"
+			app:icon="@drawable/ic_action_quality"
+			app:iconTint="@android:color/white" />
+
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/btnSkipPrev"
+			style="@style/Widget.Material3.Button.IconButton"
+			android:layout_width="48dp"
+			android:layout_height="48dp"
+			android:layout_marginBottom="4dp"
+			app:backgroundTint="@android:color/transparent"
+			app:icon="@drawable/ic_action_skip_prev"
+			app:iconTint="@android:color/white" />
+
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/btnSkipNext"
+			style="@style/Widget.Material3.Button.IconButton"
+			android:layout_width="48dp"
+			android:layout_height="48dp"
+			android:layout_marginBottom="4dp"
+			app:backgroundTint="@android:color/transparent"
+			app:icon="@drawable/ic_action_skip_next"
+			app:iconTint="@android:color/white" />
+
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/btnPlaylist"
+			style="@style/Widget.Material3.Button.IconButton"
+			android:layout_width="48dp"
+			android:layout_height="48dp"
+			android:layout_marginBottom="4dp"
+			app:backgroundTint="@android:color/transparent"
+			app:icon="@drawable/ic_action_playlist"
+			app:iconTint="@android:color/white" />
+
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/btnPip"
+			style="@style/Widget.Material3.Button.IconButton"
+			android:layout_width="48dp"
+			android:layout_height="48dp"
+			android:layout_marginBottom="4dp"
+			app:backgroundTint="@android:color/transparent"
+			app:icon="@drawable/ic_action_pip"
+			app:iconTint="@android:color/white" />
+
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/btnSubtitles"
+			style="@style/Widget.Material3.Button.IconButton"
+			android:layout_width="48dp"
+			android:layout_height="48dp"
+			android:layout_marginBottom="4dp"
+			app:backgroundTint="@android:color/transparent"
+			app:icon="@drawable/ic_action_subtitles"
+			app:iconTint="@android:color/white" />
+
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/btnFullscreen"
+			style="@style/Widget.Material3.Button.IconButton"
+			android:layout_width="48dp"
+			android:layout_height="48dp"
+			android:layout_marginBottom="4dp"
+			app:backgroundTint="@android:color/transparent"
+			app:icon="@drawable/ic_action_fullscreen"
+			app:iconTint="@android:color/white" />
+
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/btnLock"
+			style="@style/Widget.Material3.Button.IconButton"
+			android:layout_width="48dp"
+			android:layout_height="48dp"
+			app:backgroundTint="@android:color/transparent"
+			app:icon="@drawable/ic_action_lock"
+			app:iconTint="@android:color/white" />
+
+	</LinearLayout>
+
+	<com.google.android.material.textview.MaterialTextView
+		android:id="@+id/gestureIndicator"
+		android:layout_width="wrap_content"
+		android:layout_height="wrap_content"
+		android:layout_gravity="center"
+		android:background="@drawable/bg_gesture_indicator"
+		android:paddingHorizontal="24dp"
+		android:paddingVertical="12dp"
 		android:textColor="@android:color/white"
-		android:textSize="16sp"
+		android:textSize="18sp"
 		android:visibility="gone" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
