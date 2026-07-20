@@ -160,6 +160,9 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			viewBinding.btnPip.visibility = View.GONE
 		}
 
+		// Download button
+		setupDownloadButton()
+
 		// Playlist button
 		viewBinding.btnPlaylist.setOnClickListener { showPlaylist() }
 
@@ -557,6 +560,41 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 	}
 
 	// ───── Playlist ─────
+
+	private fun setupDownloadButton() {
+		viewModel.downloadState.observe(this) { state ->
+			val btn = viewBinding.btnDownload
+			when (state) {
+				is PlayerViewModel.DownloadState.Idle -> {
+					btn.icon = resources.getDrawable(android.R.drawable.ic_menu_save, theme)
+					btn.contentDescription = getString(R.string.download)
+					btn.setOnClickListener { viewModel.downloadCurrentEpisode() }
+				}
+				is PlayerViewModel.DownloadState.Downloading -> {
+					btn.icon = resources.getDrawable(android.R.drawable.ic_menu_upload, theme)
+					btn.contentDescription = getString(R.string.downloading)
+					btn.setOnClickListener(null)
+				}
+				is PlayerViewModel.DownloadState.Progress -> {
+					val pct = if (state.total > 0L) (state.bytes * 100 / state.total).toInt() else 0
+					btn.icon = resources.getDrawable(android.R.drawable.ic_menu_upload, theme)
+					btn.text = "$pct%"
+					btn.contentDescription = getString(R.string.downloading)
+				}
+				is PlayerViewModel.DownloadState.Complete -> {
+					btn.icon = resources.getDrawable(android.R.drawable.ic_menu_delete, theme)
+					btn.text = ""
+					btn.contentDescription = getString(R.string.delete)
+					btn.setOnClickListener { viewModel.deleteDownloadedEpisode() }
+				}
+				is PlayerViewModel.DownloadState.Error -> {
+					btn.icon = resources.getDrawable(android.R.drawable.ic_menu_save, theme)
+					btn.contentDescription = getString(R.string.download)
+					btn.setOnClickListener { viewModel.downloadCurrentEpisode() }
+				}
+			}
+		}
+	}
 
 	private fun showPlaylist() {
 		if (viewModel.playlist.value.isEmpty()) {
