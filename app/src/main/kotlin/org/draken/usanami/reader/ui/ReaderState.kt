@@ -1,5 +1,10 @@
 package org.draken.usanami.reader.ui
 
+/**
+ * Stub data class kept for compilation compatibility.
+ * Reader feature has been stripped for video player functionality.
+ */
+@Deprecated("Reader feature removed - kept for compilation compatibility")
 data class ReaderState(
 	val episodeId: Long = 0,
 	val page: Int = 0,

@@ -5,11 +5,9 @@ import android.os.Bundle
 import android.view.View
 import androidx.preference.ListPreference
 import androidx.preference.MultiSelectListPreference
-import androidx.preference.Preference
 import dagger.hilt.android.AndroidEntryPoint
 import org.draken.usanami.R
 import org.draken.usanami.core.model.ZoomMode
-import org.draken.usanami.core.nav.router
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.prefs.ReaderMode
 import org.draken.usanami.core.ui.BasePreferenceFragment
@@ -51,17 +49,6 @@ class ReaderSettingsFragment :
 		super.onDestroyView()
 	}
 
-	override fun onPreferenceTreeClick(preference: Preference): Boolean {
-		return when (preference.key) {
-			AppSettings.KEY_READER_TAP_ACTIONS -> {
-				router.openReaderTapGridSettings()
-				true
-			}
-
-			else -> super.onPreferenceTreeClick(preference)
-		}
-	}
-
 	override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
 		when (key) {
 			AppSettings.KEY_READER_MODE -> updateReaderModeDependency()
@@ -69,7 +56,7 @@ class ReaderSettingsFragment :
 	}
 
 	private fun updateReaderModeDependency() {
-		findPreference<Preference>(AppSettings.KEY_READER_MODE_DETECT)?.run {
+		findPreference<androidx.preference.Preference>(AppSettings.KEY_READER_MODE_DETECT)?.run {
 			isEnabled = settings.defaultReaderMode != ReaderMode.WEBTOON
 		}
 	}
