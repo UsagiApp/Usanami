@@ -19,10 +19,83 @@
 | 3 | **Adapt Download Manager** | 🟢 Done | VideoDownloadWorker with pause/resume, HTTP Range resume, ETA tracking. VideoCacheManager with two-tier storage (ExoPlayer SimpleCache + persisted downloads). Notifications, WorkManager scheduling. |
 | 4 | **Replace Manga Terminology** | 🟢 Done | Full rename: 469 files changed (5038+/5038-). Entities, DAOs, repositories, UI adapters, ViewModels, XML layouts, imports all renamed. DB table names preserved (TABLE_MANGA, TABLE_CHAPTERS) to avoid Room migrations. Tsuki imports updated (MangaLoaderContext→MediaLoaderContext, etc.). |
 | 5 | **Update Settings Screens** | 🟢 Done | PlayerSettingsFragment added with playback speed, autoplay, HW accel, subtitles. pref_readers.xml + pref_reader.xml stubs created for compilation. Reader settings entry replaced with Player settings. |
-| 6 | **Plugin/Extension Integration** | 🟡 Partial | TsukiMix now has Aniyomi extension API (SAnime, SEpisode, Hoster, Video, AnimeHttpSource). Not yet wired into Usanami app. |
+| 6 | **Plugin/Extension Integration** | 🟡 Partial | See detailed breakdown below. |
 | 7 | **Clean Up Stubs** | 🟡 Partial | Reader stubs kept as compilation stubs (14 files, referenced by 20+ other files). Manifest stripped of 1176 lines of manga deep links (1697→528 lines). ColorFilterConfigActivity + ReaderTapGridConfigActivity commented out in manifest. |
 
 **✅ Compile blockers resolved:** `UsanamiApp.kt` created, `pref_readers.xml`/`pref_reader.xml` created, `ColorFilterConfigActivity` removed from manifest.
+
+### Step 6 — Plugin/Extension Integration (Detailed)
+
+#### Aniyomi Extension API
+
+Aniyomi extensions use the `AnimeSource` interface from the `source-api` module. Each extension implements:
+
+```kotlin
+interface AnimeSource {
+    val id: Long
+    val name: String
+    val lang: String
+    suspend fun getAnimeDetails(anime: SAnime): SAnime
+    suspend fun getEpisodeList(anime: SAnime): List<SEpisode>
+    suspend fun getSeasonList(anime: SAnime): List<SAnime>
+    suspend fun getHosterList(episode: SEpisode): List<Hoster>
+    suspend fun getVideoList(hoster: Hoster): List<Video>
+}
+```
+
+**Data flow:** `AnimeSource` → `getEpisodeList()` → `getHosterList(episode)` → `getVideoList(hoster)` → playback.
+
+The `AnimeHttpSource` base class handles HTTP parsing, while extensions override `getVideoList()` to extract streaming URLs from HTML/JSON.
+
+#### TsukiMix Compatibility Layer
+
+`TsukiMix` bridges Aniyomi-style extensions to the Tsuki core library by mapping:
+- `SAnime` → `Media`
+- `SEpisode` → `Episode`
+- `Video` / `Hoster` → `VideoSource`
+- `AnimeSource` → `MediaParser` (via adapter)
+
+This allows existing Aniyomi extensions to work with the Tsuki model system without modification.
+
+#### Usanami Plugin Loading Architecture
+
+Usanami has **three plugin loading mechanisms**:
+
+1. **JAR Plugin Loading (Primary)** — `MediaDynamicRepository`:
+   - Loads `.jar` files from `plugins/` directory at startup
+   - Creates `PluginClassLoader` (extends `DexClassLoader`) per JAR
+   - Reflectively instantiates parsers via `MediaParserFactoryKt`
+   - Registers sources in `MediaSourceRegistry` (in-memory singleton)
+   - At runtime, `MediaRepository.Factory.create()` dispatches to the correct parser
+
+2. **External ContentProvider Plugins** — `external/` package:
+   - Discovers APKs declaring `Intent("app.kotatsu.parser.PROVIDE_MANGA")`
+   - No class loading — queries ContentResolver for manga/episode data
+   - Auto-discovers installs/uninstalls via broadcast receivers
+
+3. **Video Source System** — `player/source/` package:
+   - `AnimeSourceAdapter` wraps `eu.kanade.tachiyomi.animesource.AnimeSource` into `VideoSource`
+   - Used by `PlayerViewModel` for ExoPlayer playback
+   - **Currently disconnected** from the plugin loading system
+
+#### What's Done ✅
+
+- [x] `TsukiMix` implements full Aniyomi extension API (`SAnime`, `SEpisode`, `Hoster`, `Video`, `AnimeHttpSource`)
+- [x] `MediaDynamicRepository` loads JAR plugins with classloader isolation
+- [x] `PluginClassLoader` handles `tsuki.*` delegation and legacy `org.koitharu.kotatsu.parsers.*` compat
+- [x] `MediaSourceRegistry` tracks all loaded sources with `SharedFlow` updates
+- [x] `MediaSourcesRepository` assimilates sources into Room DB, handles enable/disable/pin
+- [x] `PlayerViewModel` plays video via ExoPlayer with HLS, caching, and quality selection
+- [x] `AnimeSourceAdapter` bridges `AnimeSource` → `VideoSource` interface
+
+#### What's Remaining 🟡
+
+- [ ] Wire `AnimeSourceAdapter` into `MediaDynamicRepository` loading pipeline
+- [ ] Create `AnimeSourceParser` adapter class that wraps `AnimeSource` as a `MediaParser`
+- [ ] Bridge `getHosterList()`/`getVideoList()` → `MediaParser.getVideoSources()`/`getVideoUrl()`
+- [ ] Update `MediaLoaderContextImpl.newParserInstance()` to create `AnimeSourceParser` from JAR-loaded `AnimeSource`
+- [ ] Test with real Aniyomi extensions to verify `getHosterList()` → `getVideoList()` → ExoPlayer flow works end-to-end
+- [ ] Handle extension-specific HTTP headers and cookies in the player
 
 ### About
 
