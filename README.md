@@ -87,15 +87,17 @@ Usanami has **three plugin loading mechanisms**:
 - [x] `MediaSourcesRepository` assimilates sources into Room DB, handles enable/disable/pin
 - [x] `PlayerViewModel` plays video via ExoPlayer with HLS, caching, and quality selection
 - [x] `AnimeSourceAdapter` bridges `AnimeSource` → `VideoSource` interface
+- [x] **`AnimeSourceParser`** — New adapter class wrapping `AnimeSource` as `MediaParser`
+- [x] **`MediaDynamicRepository`** — Now detects and loads Aniyomi-style extensions from JARs
+- [x] **Model mapping** — `SAnime`↔`Media`, `SEpisode`↔`Episode`, `Video`/`Hoster`↔`VideoSource`
+- [x] **AnimeCatalogueSource support** — Uses `getPopularAnime()`/`getSearchAnime()` when available
 
 #### What's Remaining 🟡
 
-- [ ] Wire `AnimeSourceAdapter` into `MediaDynamicRepository` loading pipeline
-- [ ] Create `AnimeSourceParser` adapter class that wraps `AnimeSource` as a `MediaParser`
-- [ ] Bridge `getHosterList()`/`getVideoList()` → `MediaParser.getVideoSources()`/`getVideoUrl()`
-- [ ] Update `MediaLoaderContextImpl.newParserInstance()` to create `AnimeSourceParser` from JAR-loaded `AnimeSource`
-- [ ] Test with real Aniyomi extensions to verify `getHosterList()` → `getVideoList()` → ExoPlayer flow works end-to-end
+- [ ] End-to-end testing with real Aniyomi extensions
 - [ ] Handle extension-specific HTTP headers and cookies in the player
+- [ ] UI for managing Aniyomi extensions (install/uninstall)
+- [ ] Handle extension authentication/login flows
 
 ### About
 
