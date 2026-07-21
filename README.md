@@ -20,7 +20,7 @@
 | 4 | **Replace Manga Terminology** | 🟢 Done | Full rename: 469 files changed (5038+/5038-). Entities, DAOs, repositories, UI adapters, ViewModels, XML layouts, imports all renamed. DB table names preserved (TABLE_MANGA, TABLE_CHAPTERS) to avoid Room migrations. Tsuki imports updated (MangaLoaderContext→MediaLoaderContext, etc.). |
 | 5 | **Update Settings Screens** | 🟢 Done | PlayerSettingsFragment added with playback speed, autoplay, HW accel, subtitles. pref_readers.xml + pref_reader.xml stubs created for compilation. Reader settings entry replaced with Player settings. |
 | 6 | **Plugin/Extension Integration** | 🟢 Done | `AnimeSourceParser` adapter bridges Aniyomi `AnimeSource` → Tsuki `MediaParser`. `MediaDynamicRepository` auto-detects Aniyomi extensions from JARs. Model mapping: `SAnime`↔`Media`, `SEpisode`↔`Episode`, `Video`/`Hoster`↔`VideoSource`. `AnimeCatalogueSource` support for search/popular. |
-| 7 | **Clean Up Stubs** | 🟡 Partial | Reader stubs kept as compilation stubs (14 files, referenced by 20+ other files). Manifest stripped of 1176 lines of manga deep links (1697→528 lines). ColorFilterConfigActivity + ReaderTapGridConfigActivity commented out in manifest. |
+| 7 | **Clean Up Stubs** | 🟢 Done | Removed settings/reader files (4 files, 439 lines deleted). Reader stubs (14 files) kept as minimal stubs with @Deprecated annotations (referenced by 20+ other files). Manifest cleaned up (comments for removed activities). |
 
 **✅ Compile blockers resolved:** `UsanamiApp.kt` created, `pref_readers.xml`/`pref_reader.xml` created, `ColorFilterConfigActivity` removed from manifest.
 

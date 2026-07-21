@@ -94,7 +94,6 @@ import org.draken.usanami.search.ui.multi.SearchActivity
 import org.draken.usanami.settings.SettingsActivity
 import org.draken.usanami.settings.about.AppUpdateActivity
 import org.draken.usanami.settings.override.OverrideConfigActivity
-import org.draken.usanami.settings.reader.ReaderTapGridConfigActivity
 import org.draken.usanami.settings.sources.auth.SourceAuthActivity
 import org.draken.usanami.settings.sources.catalog.SourcesCatalogActivity
 import org.draken.usanami.settings.storage.MediaDirectorySelectDialog
@@ -278,10 +277,6 @@ class AppRouter private constructor(
     }
 
     fun openDiscordSettings() {
-        startActivity(discordSettingsIntent(contextOrNull() ?: return))
-    }
-
-    fun openReaderTapGridSettings() = startActivity(ReaderTapGridConfigActivity::class.java)
 
     fun openScrobblerSettings(scrobbler: ScrobblerService) {
         startActivity(

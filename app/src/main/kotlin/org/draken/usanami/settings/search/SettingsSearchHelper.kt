@@ -16,7 +16,6 @@ import org.draken.usanami.settings.AppearanceSettingsFragment
 import org.draken.usanami.settings.DownloadsSettingsFragment
 import org.draken.usanami.settings.ProxySettingsFragment
 import org.draken.usanami.settings.ReaderSettingsFragment
-import org.draken.usanami.settings.reader.ReaderPreviewSettingsFragment
 import org.draken.usanami.settings.ServicesSettingsFragment
 import org.draken.usanami.settings.StorageAndNetworkSettingsFragment
 import org.draken.usanami.settings.SuggestionsSettingsFragment
@@ -40,7 +39,6 @@ class SettingsSearchHelper @Inject constructor(
         preferenceManager.inflateTo(result, R.xml.pref_appearance, emptyList(), AppearanceSettingsFragment::class.java)
         preferenceManager.inflateTo(result, R.xml.pref_sources, emptyList(), SourcesSettingsFragment::class.java)
         preferenceManager.inflateTo(result, R.xml.pref_readers, emptyList(), ReaderSettingsFragment::class.java)
-        preferenceManager.inflateTo(result, R.xml.pref_reader, listOf(context.getString(R.string.reader_settings)), ReaderPreviewSettingsFragment::class.java)
         preferenceManager.inflateTo(
             result,
             R.xml.pref_network_storage,
