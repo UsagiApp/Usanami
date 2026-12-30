@@ -17,11 +17,19 @@ import org.draken.usanami.list.ui.model.ListModel
 class BookmarksAdapter(
 	clickListener: OnListItemClickListener<Bookmark>,
 	headerClickListener: ListHeaderClickListener?,
+	onVideoBookmarkClick: ((VideoBookmarkListItem) -> Unit)? = null,
+	onVideoBookmarkDelete: ((VideoBookmarkListItem) -> Unit)? = null,
 ) : BaseListAdapter<ListModel>(), FastScroller.SectionIndexer {
 
 	init {
 		addDelegate(ListItemType.PAGE_THUMB, bookmarkLargeAD(clickListener))
 		addDelegate(ListItemType.HEADER, listHeaderAD(headerClickListener))
+		if (onVideoBookmarkClick != null && onVideoBookmarkDelete != null) {
+			addDelegate(
+				ListItemType.VIDEO_BOOKMARK,
+				videoBookmarkAD(onVideoBookmarkClick, onVideoBookmarkDelete),
+			)
+		}
 		addDelegate(ListItemType.STATE_ERROR, errorStateListAD(null))
 		addDelegate(ListItemType.FOOTER_LOADING, loadingFooterAD())
 		addDelegate(ListItemType.STATE_LOADING, loadingStateAD())

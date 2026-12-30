@@ -16,6 +16,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import org.draken.usanami.R
 import org.draken.usanami.bookmarks.domain.Bookmark
 import org.draken.usanami.bookmarks.ui.adapter.BookmarksAdapter
+import org.draken.usanami.bookmarks.ui.adapter.VideoBookmarkListItem
 import org.draken.usanami.core.exceptions.resolve.SnackbarErrorObserver
 import org.draken.usanami.core.nav.ReaderIntent
 import org.draken.usanami.core.nav.router
@@ -40,6 +41,7 @@ import org.draken.usanami.list.ui.model.ListHeader
 import org.draken.usanami.main.ui.owners.AppBarOwner
 import tsuki.model.Media
 import org.draken.usanami.reader.ui.PageSaveHelper
+import org.draken.usanami.reader.ui.ReaderState
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -87,6 +89,8 @@ class AllBookmarksFragment :
 		bookmarksAdapter = BookmarksAdapter(
 			clickListener = this,
 			headerClickListener = this,
+			onVideoBookmarkClick = { item -> openVideoBookmark(item) },
+			onVideoBookmarkDelete = { item -> viewModel.deleteVideoBookmark(item) },
 		)
 		val spanSizeLookup = SpanSizeLookup()
 		with(binding.recyclerView) {
@@ -109,6 +113,22 @@ class AllBookmarksFragment :
 			SnackbarErrorObserver(binding.recyclerView, this),
 		)
 		viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(binding.recyclerView))
+	}
+
+	override fun onResume() {
+		super.onResume()
+		// Pick up bookmarks added/removed in the player.
+		viewModel.reloadVideoBookmarks()
+	}
+
+	private fun openVideoBookmark(item: VideoBookmarkListItem) {
+		val builder = ReaderIntent.Builder(requireContext())
+			.manga(item.media)
+			.seekTo(item.row.bookmark.positionMs)
+		if (item.row.episodeId > 0L) {
+			builder.state(ReaderState(item.row.episodeId, 0, 0))
+		}
+		router.openReader(builder.build())
 	}
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {

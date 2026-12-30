@@ -42,6 +42,11 @@ value class ReaderIntent private constructor(
 			intent.putExtra(EXTRA_SCROLL, state?.scroll)
 		}
 
+		/** One-shot seek (ms) applied when playback starts, e.g. opening a video bookmark. */
+		fun seekTo(positionMs: Long) = apply {
+			if (positionMs > 0L) intent.putExtra(EXTRA_SEEK_TO, positionMs)
+		}
+
 		fun bookmark(bookmark: Bookmark) = manga(
 			bookmark.manga,
 		)
@@ -55,6 +60,7 @@ value class ReaderIntent private constructor(
 		const val EXTRA_EPISODE_ID = "episode_id"
 		const val EXTRA_PAGE = "page"
 		const val EXTRA_SCROLL = "scroll"
+		const val EXTRA_SEEK_TO = "seek_to_ms"
 		const val EXTRA_BRANCH = "branch"
 		const val EXTRA_INCOGNITO = "incognito"
 	}

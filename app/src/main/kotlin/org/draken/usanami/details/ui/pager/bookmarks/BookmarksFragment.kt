@@ -11,6 +11,7 @@ import androidx.appcompat.view.ActionMode
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import dagger.hilt.android.AndroidEntryPoint
 import org.draken.usanami.R
@@ -41,6 +42,7 @@ import org.draken.usanami.list.ui.adapter.ListItemType
 import org.draken.usanami.list.ui.adapter.TypedListSpacingDecoration
 import org.draken.usanami.reader.ui.PageSaveHelper
 import org.draken.usanami.reader.ui.ReaderNavigationCallback
+import org.draken.usanami.reader.ui.ReaderState
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -63,6 +65,8 @@ class BookmarksFragment : BaseFragment<FragmentMediaBookmarksBinding>(),
 
 	private lateinit var pageSaveHelper: PageSaveHelper
 	private var bookmarksAdapter: BookmarksAdapter? = null
+	private var videoBookmarksAdapter: VideoBookmarksAdapter? = null
+	private var videoMode = false
 	private var spanResolver: GridSpanResolver? = null
 	private var selectionController: ListSelectionController? = null
 
@@ -94,6 +98,12 @@ class BookmarksFragment : BaseFragment<FragmentMediaBookmarksBinding>(),
 			clickListener = this@BookmarksFragment,
 			headerClickListener = null,
 		)
+		videoBookmarksAdapter = VideoBookmarksAdapter(
+			onClick = { row -> openVideoBookmark(row) },
+			onDelete = { row -> viewModel.deleteVideoBookmark(row) },
+		)
+		binding.tvEmpty.text = getString(R.string.no_bookmarks_yet) +
+			"\n" + getString(R.string.no_bookmarks_summary)
 		viewModel.gridScale.observe(viewLifecycleOwner, ::onGridScaleChanged) // before rv initialization
 		with(binding.recyclerView) {
 			addItemDecoration(TypedListSpacingDecoration(context, false))
@@ -114,6 +124,15 @@ class BookmarksFragment : BaseFragment<FragmentMediaBookmarksBinding>(),
 			SnackbarErrorObserver(binding.recyclerView, this),
 		)
 		viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(binding.recyclerView))
+		viewModel.isVideoMedia.observe(viewLifecycleOwner) { isVideo -> applyMediaMode(isVideo) }
+		viewModel.videoBookmarks.observe(viewLifecycleOwner) { rows -> onVideoBookmarksChanged(rows) }
+	}
+
+	override fun onResume() {
+		super.onResume()
+		if (videoMode) {
+			viewModel.reloadVideoBookmarks()
+		}
 	}
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
@@ -130,9 +149,59 @@ class BookmarksFragment : BaseFragment<FragmentMediaBookmarksBinding>(),
 	override fun onDestroyView() {
 		spanResolver = null
 		bookmarksAdapter = null
+		videoBookmarksAdapter = null
 		selectionController = null
 		spanSizeLookup.invalidateCache()
 		super.onDestroyView()
+	}
+
+	/** Video (anime) media use in-player bookmarks instead of reader page bookmarks. */
+	private fun applyMediaMode(isVideo: Boolean) {
+		videoMode = isVideo
+		val binding = viewBinding ?: return
+		if (isVideo) {
+			binding.recyclerView.layoutManager = LinearLayoutManager(binding.recyclerView.context)
+			binding.recyclerView.adapter = videoBookmarksAdapter
+			viewModel.reloadVideoBookmarks()
+			updateVideoEmptyState()
+		} else {
+			binding.recyclerView.layoutManager = GridLayoutManager(
+				binding.recyclerView.context,
+				spanResolver?.spanCount ?: 3,
+			).also {
+				it.spanSizeLookup = spanSizeLookup
+			}
+			binding.recyclerView.adapter = bookmarksAdapter
+			binding.tvEmpty.visibility = View.GONE
+		}
+	}
+
+	private fun onVideoBookmarksChanged(rows: List<VideoBookmarkRow>) {
+		if (!videoMode) return
+		videoBookmarksAdapter?.submit(rows)
+		updateVideoEmptyState()
+	}
+
+	private fun updateVideoEmptyState() {
+		val binding = viewBinding ?: return
+		if (!videoMode) {
+			binding.tvEmpty.visibility = View.GONE
+			return
+		}
+		val empty = (videoBookmarksAdapter?.itemCount ?: 0) == 0
+		binding.tvEmpty.visibility = if (empty) View.VISIBLE else View.GONE
+	}
+
+	private fun openVideoBookmark(row: VideoBookmarkRow) {
+		val media = activityViewModel.getMediaOrNull() ?: return
+		val builder = ReaderIntent.Builder(requireContext())
+			.manga(media)
+			.seekTo(row.bookmark.positionMs)
+		if (row.episodeId > 0L) {
+			builder.state(ReaderState(row.episodeId, 0, 0))
+		}
+		router.openReader(builder.build())
+		dismissParentDialog()
 	}
 
 	override fun onItemClick(item: Bookmark, view: View) {

@@ -4,11 +4,10 @@ import android.annotation.SuppressLint
 import android.os.Bundle
 import android.text.InputType
 import android.view.LayoutInflater
-import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.view.ActionMode
 import androidx.core.graphics.Insets
 import androidx.core.view.WindowInsetsCompat
 import androidx.documentfile.provider.DocumentFile
@@ -23,6 +22,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import org.draken.usanami.R
+import org.draken.usanami.core.nav.router
+import org.draken.usanami.core.parser.PluginFileLoader
 import org.draken.usanami.core.ui.BaseFragment
 import org.draken.usanami.core.ui.dialog.buildAlertDialog
 import org.draken.usanami.core.ui.dialog.setEditText
@@ -30,11 +31,12 @@ import org.draken.usanami.core.ui.util.RecyclerViewOwner
 import org.draken.usanami.core.util.ext.addMenuProvider
 import org.draken.usanami.core.util.ext.container
 import org.draken.usanami.core.util.ext.end
+import org.draken.usanami.core.util.ext.observeEvent
 import org.draken.usanami.core.util.ext.start
-import org.draken.usanami.core.parser.PluginFileLoader
 import org.draken.usanami.databinding.DialogImportBinding
 import org.draken.usanami.databinding.FragmentSettingsSourcesBinding
 import org.draken.usanami.main.ui.owners.AppBarOwner
+import org.draken.usanami.settings.SettingsActivity
 import org.draken.usanami.settings.sources.manage.plugins.model.PluginManageItem
 import kotlin.coroutines.resume
 
@@ -44,22 +46,18 @@ class PluginsManageFragment :
 	RecyclerViewOwner {
 	private val viewModel by viewModels<PluginsManageViewModel>()
 	private var pluginsAdapter: PluginManageAdapter? = null
-	private var selectionDecoration: PluginsSelectionDecoration? = null
-	private var actionMode: ActionMode? = null
 
-	private val launcher = registerForActivityResult(
-		ActivityResultContracts.OpenDocument()
-	) { uri ->
-		if (uri != null && isAdded) {
-			viewModel.importPlugin(
-				uri = uri,
-				getOriginalName = { DocumentFile.fromSingleUri(requireContext().applicationContext, it)?.name },
-				askName = { askText(R.string.set_plugin_name, it, R.string.plugin_name) },
-				askOverwrite = ::askOverwrite,
-				onResult = ::showImportResult
-			)
+	private val launcher =
+		registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+			if (uri != null && isAdded) {
+				viewModel.importPlugin(
+					uri = uri,
+					getOriginalName = { DocumentFile.fromSingleUri(requireContext().applicationContext, it)?.name },
+					askName = { askText(R.string.set_plugin_name, it, R.string.plugin_name) },
+					askOverwrite = ::askOverwrite,
+				)
+			}
 		}
-	}
 
 	override val recyclerView: RecyclerView?
 		get() = viewBinding?.recyclerView
@@ -67,40 +65,56 @@ class PluginsManageFragment :
 	override fun onCreateViewBinding(
 		inflater: LayoutInflater,
 		container: ViewGroup?,
-	): FragmentSettingsSourcesBinding {
-		return FragmentSettingsSourcesBinding.inflate(inflater, container, false)
-	}
+	) = FragmentSettingsSourcesBinding.inflate(inflater, container, false)
 
 	@SuppressLint("NotifyDataSetChanged")
-	override fun onViewBindingCreated(binding: FragmentSettingsSourcesBinding, savedInstanceState: Bundle?) {
+	override fun onViewBindingCreated(
+		binding: FragmentSettingsSourcesBinding,
+		savedInstanceState: Bundle?,
+	) {
 		super.onViewBindingCreated(binding, savedInstanceState)
-		pluginsAdapter = PluginManageAdapter(
-			onRenameClick = ::onRenameClick,
-			onUpdateClick = ::onUpdateClick,
-			onLongClick = ::onLongClick,
-			onClick = ::onClick,
-			isSelected = { item -> viewModel.isSelected(item.name) }
-		)
-		selectionDecoration = PluginsSelectionDecoration(requireContext()).also {
-			binding.recyclerView.addItemDecoration(it)
-		}
+		pluginsAdapter =
+			PluginManageAdapter(
+				onRenameClick = ::onRenameClick,
+				onUpdateClick = viewModel::updatePlugin,
+				onExtRenameClick = ::onExtRenameClick,
+				onExtLongClick = viewModel::toggleExtensionSelection,
+				onExtClick = ::onExtClick,
+				onLongClick = { viewModel.toggleSelection(it.name) },
+				onClick = { if (viewModel.selectedPlugins.value.isNotEmpty()) viewModel.toggleSelection(it.name) },
+				isSelected = { viewModel.isSelected(it.name) },
+				isExtSelected = viewModel::isExtensionSelected,
+			)
 		with(binding.recyclerView) {
 			setHasFixedSize(true)
 			layoutManager = LinearLayoutManager(context)
 			adapter = pluginsAdapter
 		}
 
-		viewLifecycleOwner.lifecycleScope.launch {
-			viewModel.content.collect { pluginsAdapter?.emit(it) }
-		}
+		val onBack =
+			object : OnBackPressedCallback(false) {
+				override fun handleOnBackPressed() = viewModel.clearSelection()
+			}
+		requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, onBack)
+		binding.fabImport.setOnClickListener { showImportDialog() }
 
+		viewLifecycleOwner.lifecycleScope.launch { viewModel.content.collect { pluginsAdapter?.emit(it) } }
+		viewModel.operationResult.observeEvent(viewLifecycleOwner) { result ->
+			viewBinding?.root?.let { Snackbar.make(it, result.messageResId, Snackbar.LENGTH_SHORT).show() }
+		}
 		viewLifecycleOwner.lifecycleScope.launch {
 			viewModel.selectedPlugins.collect { selected ->
-				selectionDecoration?.clearSelection()
-				selected.forEach { jarName ->
-					selectionDecoration?.setItemIsChecked(jarName.hashCode().toLong(), true)
+				val isSelection = selected.isNotEmpty()
+				onBack.isEnabled = isSelection
+				val bar = (activity as? androidx.appcompat.app.AppCompatActivity)?.supportActionBar
+				if (isSelection) {
+					(activity as? SettingsActivity)?.setSectionTitle(selected.size.toString())
+					bar?.setHomeAsUpIndicator(androidx.appcompat.R.drawable.abc_ic_clear_material)
+				} else {
+					(activity as? SettingsActivity)?.setSectionTitle(getString(R.string.manage_plugins))
+					bar?.setHomeAsUpIndicator(null)
 				}
-				updateActionModeTitle()
+				activity?.invalidateOptionsMenu()
 				pluginsAdapter?.notifyDataSetChanged()
 			}
 		}
@@ -108,65 +122,72 @@ class PluginsManageFragment :
 		addMenuProvider(
 			PluginsMenuProvider(
 				appBarOwner = activity as? AppBarOwner,
-				onImportClick = ::showImportDialog,
+				isSelectionMode = { viewModel.selectedPlugins.value.isNotEmpty() },
+				onClearSelection = viewModel::clearSelection,
+				onDeleteClick = ::showDeleteConfirm,
 				onSearchQueryChanged = viewModel::setQuery,
 			),
 		)
 	}
 
-	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val barsInsets = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+	override fun onApplyWindowInsets(
+		v: View,
+		insets: WindowInsetsCompat,
+	): WindowInsetsCompat {
+		val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
 		val isTablet = !resources.getBoolean(R.bool.is_tablet)
 		val isMaster = container?.id == R.id.container_master
-		v.setPaddingRelative(
-			if (isTablet && !isMaster) 0 else barsInsets.start(v),
-			0,
-			if (isTablet && isMaster) 0 else barsInsets.end(v),
-			barsInsets.bottom,
-		)
-		return WindowInsetsCompat.Builder(insets)
+		val startPad = if (isTablet && !isMaster) 0 else bars.start(v)
+		val endPad = if (isTablet && isMaster) 0 else bars.end(v)
+		v.setPaddingRelative(startPad, 0, endPad, bars.bottom)
+		return WindowInsetsCompat
+			.Builder(insets)
 			.setInsets(WindowInsetsCompat.Type.systemBars(), Insets.NONE)
 			.build()
 	}
 
+	override fun onStart() {
+		super.onStart()
+		(activity as? SettingsActivity)?.setSectionTitle(getString(R.string.manage_plugins))
+	}
+
 	override fun onResume() {
 		super.onResume()
-		activity?.setTitle(R.string.manage_plugins)
 		viewModel.runAutoUpdate()
 		viewModel.refresh()
 	}
 
 	override fun onDestroyView() {
+		(activity as? androidx.appcompat.app.AppCompatActivity)?.supportActionBar?.setHomeAsUpIndicator(null)
+		viewBinding?.recyclerView?.adapter = null
 		pluginsAdapter = null
-		selectionDecoration = null
-		actionMode?.finish()
 		super.onDestroyView()
 	}
 
 	private fun showImportDialog() {
-		val binding = DialogImportBinding.inflate(layoutInflater)
-		binding.buttonFile.title = getString(R.string.load_from_storage)
-		binding.buttonFile.subtitle = getString(R.string.load_storage_summary)
-		binding.buttonFile.setIconResource(R.drawable.ic_storage)
-		binding.buttonDir.title = getString(R.string.import_from_github)
-		binding.buttonDir.subtitle = getString(R.string.import_github_summary)
-		binding.buttonDir.setIconResource(R.drawable.ic_open_external)
-		val dialog = buildAlertDialog(requireContext()) {
-			setTitle(R.string._import)
-			setView(binding.root)
-			setNegativeButton(android.R.string.cancel, null)
-		}
-		binding.buttonFile.setOnClickListener {
+		val b = DialogImportBinding.inflate(layoutInflater)
+		b.buttonFile.title = getString(R.string.load_from_storage)
+		b.buttonFile.subtitle = getString(R.string.load_storage_summary)
+		b.buttonFile.setIconResource(R.drawable.ic_storage)
+		b.buttonDir.title = getString(R.string.import_from_url)
+		b.buttonDir.subtitle = getString(R.string.import_url_summary)
+		b.buttonDir.setIconResource(R.drawable.ic_open_external)
+
+		val dialog =
+			buildAlertDialog(requireContext()) {
+				setTitle(R.string._import)
+				setView(b.root)
+				setNegativeButton(android.R.string.cancel, null)
+			}
+		b.buttonFile.setOnClickListener {
 			dialog.dismiss()
-			launcher.launch(SUPPORTED_MIME_TYPES)
+			launcher.launch(PluginFileLoader.SUPPORTED_MIME_TYPES)
 		}
-		binding.buttonDir.setOnClickListener {
+		b.buttonDir.setOnClickListener {
 			dialog.dismiss()
-			viewModel.import(
-				askInput = { askText(R.string.import_from_github, "", null) },
-				askSelect = ::askSelect,
+			viewModel.importUrl(
+				askInput = { askText(R.string.import_from_url, "", R.string.import_url_summary) },
 				askOverwrite = ::askOverwrite,
-				onResult = ::showImportResult
 			)
 		}
 		dialog.show()
@@ -174,178 +195,79 @@ class PluginsManageFragment :
 
 	private fun onRenameClick(item: PluginManageItem.Plugin) {
 		viewLifecycleOwner.lifecycleScope.launch {
-			val newName = askText(R.string.rename, item.displayName, R.string.plugin_name)
-			if (!newName.isNullOrBlank()) {
-				val success = viewModel.rename(item, newName)
-				val binding = viewBinding ?: return@launch
-				Snackbar.make(
-					binding.recyclerView,
-					if (success) R.string.load_success else R.string.load_failed,
-					Snackbar.LENGTH_SHORT,
-				).show()
-			}
+			val name = askText(R.string.rename, item.displayName, R.string.plugin_name)
+			if (!name.isNullOrBlank()) viewModel.rename(item, name)
 		}
 	}
 
-	private fun onClick(item: PluginManageItem.Plugin) {
-		if (actionMode != null) {
-			viewModel.toggleSelection(item.name)
-		}
-	}
-
-	private fun onLongClick(item: PluginManageItem.Plugin) {
-		startSelection(item)
-	}
-
-	private fun startSelection(item: PluginManageItem.Plugin) {
-		if (actionMode == null) {
-			actionMode = (activity as? androidx.appcompat.app.AppCompatActivity)?.startSupportActionMode(ActionModeCallback())
-		}
-		viewModel.toggleSelection(item.name)
-	}
-
-	private fun updateActionModeTitle() {
-		val count = viewModel.selectedPlugins.value.size
-		if (count == 0) {
-			actionMode?.finish()
+	private fun onExtClick(item: PluginManageItem.Extension) {
+		if (viewModel.selectedPlugins.value.isNotEmpty()) {
+			viewModel.toggleExtensionSelection(item)
 		} else {
-			actionMode?.title = count.toString()
+			router.openPluginCatalog(item.repositoryUrl, item.displayName)
 		}
 	}
 
-	private fun showDeleteSelectedConfirm() {
+	private fun showDeleteConfirm() {
 		val count = viewModel.selectedPlugins.value.size
-		val itemsText = resources.getQuantityString(R.plurals.items, count, count)
 		buildAlertDialog(requireContext()) {
 			setTitle(R.string.delete_plugin)
-			setMessage(getString(R.string.confirm_delete_plugin, itemsText))
+			setMessage(getString(R.string.confirm_delete_plugin, count.toString()))
 			setNegativeButton(android.R.string.cancel, null)
-			setPositiveButton(R.string.delete) { _, _ ->
-				viewLifecycleOwner.lifecycleScope.launch {
-					val success = viewModel.delete()
-					val binding = viewBinding ?: return@launch
-					Snackbar.make(
-						binding.recyclerView,
-						if (success) R.string.removal_completed else R.string.load_failed,
-						Snackbar.LENGTH_SHORT,
-					).show()
-					actionMode?.finish()
-				}
-			}
+			setPositiveButton(R.string.delete) { _, _ -> viewModel.delete() }
 		}.show()
 	}
 
-	private fun onUpdateClick(item: PluginManageItem.Plugin) {
+	private fun onExtRenameClick(item: PluginManageItem.Extension) {
 		viewLifecycleOwner.lifecycleScope.launch {
-			val success = viewModel.updatePlugin(item)
-			val binding = viewBinding ?: return@launch
-			Snackbar.make(
-				binding.recyclerView,
-				if (success) R.string.load_success else R.string.load_failed,
-				Snackbar.LENGTH_SHORT,
-			).show()
+			val name = askText(R.string.rename, item.displayName, R.string.plugin_name)
+			if (!name.isNullOrBlank()) viewModel.renameExtension(item, name)
 		}
 	}
 
-	private suspend fun askOverwrite(fileName: String): Boolean = withContext(Dispatchers.Main) {
-		suspendCancellableCoroutine { cont ->
-			val dialog = buildAlertDialog(requireContext(), true) {
-				setIcon(R.drawable.ic_replace)
-				setTitle(R.string.overwrite_plugin)
-				setMessage(getString(R.string.overwrite_plugin_summary, fileName))
-				setNegativeButton(android.R.string.cancel) { _, _ ->
-					if (cont.isActive) cont.resume(false)
-				}
-				setPositiveButton(R.string.overwrite) { _, _ ->
-					if (cont.isActive) cont.resume(true)
-				}
+	private suspend fun askOverwrite(fileName: String): Boolean =
+		withContext(Dispatchers.Main) {
+			suspendCancellableCoroutine { cont ->
+				val d =
+					buildAlertDialog(requireContext(), true) {
+						setIcon(R.drawable.ic_replace)
+						setTitle(R.string.overwrite_plugin)
+						setMessage(getString(R.string.overwrite_plugin_summary, fileName))
+						setNegativeButton(android.R.string.cancel) { _, _ -> if (cont.isActive) cont.resume(false) }
+						setPositiveButton(R.string.overwrite) { _, _ -> if (cont.isActive) cont.resume(true) }
+					}
+				d.setOnCancelListener { if (cont.isActive) cont.resume(false) }
+				cont.invokeOnCancellation { d.dismiss() }
+				d.show()
 			}
-			dialog.setOnCancelListener {
-				if (cont.isActive) cont.resume(false)
-			}
-			dialog.show()
 		}
-	}
 
 	private suspend fun askText(
 		titleRes: Int,
 		defaultValue: String,
 		hintRes: Int?,
-	): String? = withContext(Dispatchers.Main) {
-		suspendCancellableCoroutine { cont ->
-			lateinit var input: android.widget.EditText
-			val dialog = buildAlertDialog(requireContext()) {
-				input = setEditText(InputType.TYPE_CLASS_TEXT, singleLine = true)
-				input.setText(defaultValue)
-				if (hintRes != null) {
-					input.hint = getString(hintRes)
+	): String? =
+		withContext(Dispatchers.Main) {
+			suspendCancellableCoroutine { cont ->
+				lateinit var input: android.widget.EditText
+				val d =
+					buildAlertDialog(requireContext()) {
+						input = setEditText(InputType.TYPE_CLASS_TEXT, singleLine = true)
+						input.setText(defaultValue)
+						if (hintRes != null) input.hint = getString(hintRes)
+						setTitle(titleRes)
+						setNegativeButton(android.R.string.cancel) { _, _ -> if (cont.isActive) cont.resume(null) }
+						setPositiveButton(android.R.string.ok) { _, _ -> if (cont.isActive) cont.resume(input.text?.toString()) }
+					}
+				d.setOnCancelListener { if (cont.isActive) cont.resume(null) }
+				d.setOnDismissListener { input.setCursorVisible(false) }
+				cont.invokeOnCancellation {
+					input.post {
+						input.setCursorVisible(false)
+						if (d.isShowing) d.dismiss()
+					}
 				}
-				setTitle(titleRes)
-				setNegativeButton(android.R.string.cancel) { _, _ ->
-					if (cont.isActive) cont.resume(null)
-				}
-				setPositiveButton(android.R.string.ok) { _, _ ->
-					if (cont.isActive) cont.resume(input.text?.toString())
-				}
-			}
-			dialog.setOnCancelListener {
-				if (cont.isActive) cont.resume(null)
-			}
-			dialog.show()
-		}
-	}
-
-	private suspend fun askSelect(fileNames: List<String>): Int? = withContext(Dispatchers.Main) {
-		suspendCancellableCoroutine { cont ->
-			val dialog = buildAlertDialog(requireContext()) {
-				setTitle(R.string.import_from_github)
-				setItems(fileNames.toTypedArray()) { _, w -> if (cont.isActive) cont.resume(w) }
-				setNegativeButton(android.R.string.cancel) { _, _ -> if (cont.isActive) cont.resume(null) }
-			}
-			dialog.setOnCancelListener { if (cont.isActive) cont.resume(null) }
-			dialog.show()
-		}
-	}
-
-	private fun showImportResult(isSuccess: Boolean) {
-		val binding = viewBinding ?: return
-		Snackbar.make(
-			binding.recyclerView,
-			if (isSuccess) R.string.load_success else R.string.load_failed,
-			Snackbar.LENGTH_LONG,
-		).show()
-	}
-
-	private inner class ActionModeCallback : ActionMode.Callback {
-		override fun onCreateActionMode(mode: ActionMode, menu: android.view.Menu): Boolean {
-			menu.add(0, R.id.action_remove, 0, R.string.delete).apply {
-				setIcon(R.drawable.ic_delete)
-				setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
-			}
-			return true
-		}
-
-		override fun onPrepareActionMode(mode: ActionMode, menu: android.view.Menu): Boolean = false
-
-		override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {
-			return when (item.itemId) {
-				R.id.action_remove -> {
-					showDeleteSelectedConfirm()
-					true
-				}
-				else -> false
+				d.show()
 			}
 		}
-
-		@SuppressLint("NotifyDataSetChanged")
-		override fun onDestroyActionMode(mode: ActionMode) {
-			viewModel.clearSelection()
-			actionMode = null
-			pluginsAdapter?.notifyDataSetChanged()
-		}
-	}
-
-	private companion object {
-		val SUPPORTED_MIME_TYPES = PluginFileLoader.SUPPORTED_MIME_TYPES
-	}
 }

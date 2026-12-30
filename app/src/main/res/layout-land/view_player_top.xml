@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:paddingStart="8dp"
+	android:paddingTop="8dp"
+	android:paddingEnd="8dp"
+	android:paddingBottom="4dp">
+
+	<com.google.android.material.button.MaterialButton
+		android:id="@+id/btnBack"
+		style="@style/Widget.Usanami.Player.IconButton"
+		android:layout_width="40dp"
+		android:layout_height="40dp"
+		android:layout_gravity="start|top"
+		android:contentDescription="@string/player_back"
+		app:icon="@drawable/ic_p_back" />
+
+	<LinearLayout
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:layout_marginStart="48dp"
+		android:layout_marginEnd="96dp"
+		android:orientation="vertical">
+
+		<LinearLayout
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:gravity="center_vertical"
+			android:orientation="horizontal">
+
+			<TextView
+				android:id="@+id/tvTitle"
+				android:layout_width="0dp"
+				android:layout_height="wrap_content"
+				android:layout_weight="1"
+				android:ellipsize="end"
+				android:maxLines="1"
+				android:textAppearance="?attr/textAppearanceTitleMedium"
+				android:textColor="?attr/colorOnSurface" />
+
+			<include
+				android:id="@+id/episodesPill"
+				layout="@layout/view_episodes_pill"
+				android:layout_width="wrap_content"
+				android:layout_height="32dp"
+				android:layout_marginStart="8dp" />
+		</LinearLayout>
+
+		<LinearLayout
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginTop="2dp"
+			android:gravity="center_vertical"
+			android:orientation="horizontal">
+
+			<TextView
+				android:id="@+id/tvQualityBadge"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:background="@drawable/bg_player_badge"
+				android:fontFeatureSettings="tnum"
+				android:maxLines="1"
+				android:paddingStart="6dp"
+				android:paddingTop="2dp"
+				android:paddingEnd="6dp"
+				android:paddingBottom="2dp"
+				android:textAppearance="?attr/textAppearanceLabelSmall"
+				android:textColor="?attr/colorOnSurface" />
+
+			<TextView
+				android:id="@+id/tvSubtitleLabel"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:layout_marginStart="8dp"
+				android:ellipsize="end"
+				android:maxLines="1"
+				android:textAppearance="?attr/textAppearanceBodySmall"
+				android:textColor="?attr/colorOnSurfaceVariant" />
+		</LinearLayout>
+	</LinearLayout>
+
+	<com.google.android.material.button.MaterialButton
+		android:id="@+id/btnDownload"
+		style="@style/Widget.Usanami.Player.IconButton"
+		android:layout_width="40dp"
+		android:layout_height="40dp"
+		android:layout_gravity="top|end"
+		android:layout_marginEnd="48dp"
+		android:contentDescription="@string/download"
+		app:icon="@drawable/ic_p_download" />
+
+	<com.google.android.material.button.MaterialButton
+		android:id="@+id/btnTopBookmark"
+		style="@style/Widget.Usanami.Player.IconButton"
+		android:layout_width="40dp"
+		android:layout_height="40dp"
+		android:layout_gravity="end|top"
+		android:layout_marginEnd="44dp"
+		android:contentDescription="@string/player_bookmark_action"
+		app:icon="@drawable/ic_bookmark_added" />
+
+	<com.google.android.material.button.MaterialButton
+		android:id="@+id/btnPip"
+		style="@style/Widget.Usanami.Player.IconButton"
+		android:layout_width="40dp"
+		android:layout_height="40dp"
+		android:layout_gravity="end|top"
+		android:contentDescription="@string/pip_mode"
+		app:icon="@drawable/ic_p_pip" />
+</FrameLayout>

@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:orientation="vertical">
+
+	<LinearLayout
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:gravity="center_vertical"
+		android:orientation="horizontal">
+
+		<LinearLayout
+			android:layout_width="0dp"
+			android:layout_height="wrap_content"
+			android:layout_weight="1"
+			android:orientation="vertical">
+
+			<TextView
+				android:id="@+id/tvEpisodesHeader"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:text="@string/player_episodes_title"
+				android:textAppearance="?attr/textAppearanceTitleMedium"
+				android:textColor="?attr/colorOnSurface" />
+
+			<TextView
+				android:id="@+id/tvEpisodesSubtitle"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:layout_marginTop="2dp"
+				android:ellipsize="end"
+				android:maxLines="1"
+				android:textAppearance="?attr/textAppearanceBodySmall"
+				android:textColor="?attr/colorOnSurfaceVariant" />
+		</LinearLayout>
+
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/btnEpisodesClose"
+			style="@style/Widget.Usanami.Player.IconButton"
+			android:layout_width="40dp"
+			android:layout_height="40dp"
+			android:contentDescription="@string/player_episodes_close_cd"
+			android:visibility="gone"
+			app:icon="@drawable/ic_p_close" />
+	</LinearLayout>
+
+	<HorizontalScrollView
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:layout_marginTop="12dp"
+		android:clipToPadding="false"
+		android:scrollbars="none">
+
+		<LinearLayout
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:gravity="center_vertical"
+			android:orientation="horizontal"
+			android:paddingTop="6dp"
+			android:paddingBottom="6dp">
+
+			<com.google.android.material.button.MaterialButton
+				android:id="@+id/chipFilterAll"
+				style="@style/Widget.Usanami.Player.FilterChip"
+				android:layout_width="wrap_content"
+				android:layout_height="36dp"
+				android:layout_marginEnd="8dp"
+				android:checkable="true"
+				android:text="@string/player_filter_all" />
+
+			<com.google.android.material.button.MaterialButton
+				android:id="@+id/chipFilterDownloaded"
+				style="@style/Widget.Usanami.Player.FilterChip"
+				android:layout_width="wrap_content"
+				android:layout_height="36dp"
+				android:layout_marginEnd="8dp"
+				android:checkable="true"
+				android:text="@string/player_filter_downloaded" />
+
+			<com.google.android.material.button.MaterialButton
+				android:id="@+id/chipFilterUnwatched"
+				style="@style/Widget.Usanami.Player.FilterChip"
+				android:layout_width="wrap_content"
+				android:layout_height="36dp"
+				android:layout_marginEnd="12dp"
+				android:checkable="true"
+				android:text="@string/player_filter_unwatched" />
+
+			<com.google.android.material.button.MaterialButton
+				android:id="@+id/btnEpisodeOrder"
+				style="@style/Widget.Usanami.Player.Chip"
+				android:layout_width="wrap_content"
+				android:layout_height="36dp"
+				android:layout_marginEnd="12dp"
+				android:contentDescription="@string/player_episodes_order_cd"
+				android:fontFeatureSettings="tnum"
+				app:cornerRadius="18dp"
+				app:icon="@drawable/ic_p_sort" />
+
+			<com.google.android.material.button.MaterialButton
+				android:id="@+id/btnViewList"
+				style="@style/Widget.Usanami.Player.FilterChip"
+				android:layout_width="40dp"
+				android:layout_height="36dp"
+				android:layout_marginEnd="4dp"
+				android:checkable="true"
+				android:contentDescription="@string/player_view_list_cd"
+				android:insetLeft="0dp"
+				android:insetRight="0dp"
+				android:paddingStart="0dp"
+				android:paddingEnd="0dp"
+				app:cornerRadius="18dp"
+				app:icon="@drawable/ic_p_list"
+				app:iconGravity="textStart"
+				app:iconPadding="0dp" />
+
+			<com.google.android.material.button.MaterialButton
+				android:id="@+id/btnViewGrid"
+				style="@style/Widget.Usanami.Player.FilterChip"
+				android:layout_width="40dp"
+				android:layout_height="36dp"
+				android:checkable="true"
+				android:contentDescription="@string/player_view_grid_cd"
+				android:paddingStart="0dp"
+				android:paddingEnd="0dp"
+				app:cornerRadius="18dp"
+				app:icon="@drawable/ic_p_grid"
+				app:iconGravity="textStart"
+				app:iconPadding="0dp" />
+		</LinearLayout>
+	</HorizontalScrollView>
+
+	<androidx.recyclerview.widget.RecyclerView
+		android:id="@+id/rvEpisodes"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:layout_marginTop="8dp"
+		android:clipToPadding="false"
+		android:overScrollMode="never" />
+</LinearLayout>

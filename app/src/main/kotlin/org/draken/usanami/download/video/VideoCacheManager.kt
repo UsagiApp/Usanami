@@ -49,10 +49,18 @@ class VideoCacheManager @Inject constructor(
 	 * Creates a [CacheDataSource.Factory] for use with ExoPlayer.
 	 * Wraps [DefaultHttpDataSource.Factory] so streams are cached during playback.
 	 */
-	fun createCacheDataSourceFactory(): CacheDataSource.Factory {
+	fun createCacheDataSourceFactory(headers: Map<String, String>? = null): CacheDataSource.Factory {
+		val httpFactory = DefaultHttpDataSource.Factory()
+		if (!headers.isNullOrEmpty()) {
+			headers["User-Agent"]?.takeIf { it.isNotBlank() }?.let { httpFactory.setUserAgent(it) }
+			val requestProperties = headers.filterKeys { !it.equals("User-Agent", ignoreCase = true) }
+			if (requestProperties.isNotEmpty()) {
+				httpFactory.setDefaultRequestProperties(requestProperties)
+			}
+		}
 		return CacheDataSource.Factory()
 			.setCache(simpleCache)
-			.setUpstreamDataSourceFactory(DefaultHttpDataSource.Factory())
+			.setUpstreamDataSourceFactory(httpFactory)
 			.setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
 	}
 
@@ -116,6 +124,17 @@ class VideoCacheManager @Inject constructor(
 					title = "", // populated from metadata if available
 				)
 			}
+	}
+
+	/**
+	 * Ids of all episodes with a completed local download.
+	 */
+	fun getDownloadedEpisodeIds(): Set<Long> {
+		val files = downloadDir.listFiles() ?: return emptySet()
+		return files.asSequence()
+			.filter { it.isFile && it.length() > 0L }
+			.mapNotNull { it.nameWithoutExtension.removePrefix("episode_").toLongOrNull() }
+			.toSet()
 	}
 
 	/**

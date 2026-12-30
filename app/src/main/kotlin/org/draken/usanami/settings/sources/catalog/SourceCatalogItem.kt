@@ -1,29 +1,141 @@
 package org.draken.usanami.settings.sources.catalog
 
+import android.content.Context
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import org.draken.tsukimix.core.parser.external.model.ExtArtifact
+import org.draken.tsukimix.core.parser.external.model.ExtInstalled
+import org.draken.tsukimix.core.parser.external.model.ExtSource
+import org.draken.usanami.R
+import org.draken.usanami.core.model.DirectExternalPluginMetadata
+import org.draken.usanami.core.model.PluginMediaSource
+import org.draken.usanami.core.model.getSummary
+import org.draken.usanami.core.model.titleResId
+import org.draken.usanami.core.model.unwrap
 import org.draken.usanami.list.ui.model.ListModel
+import tsuki.model.ContentType
 import tsuki.model.MediaSource
+import java.net.URI
+import java.util.Locale
 
 sealed interface SourceCatalogItem : ListModel {
-
 	data class Source(
 		val source: MediaSource,
+		val isMultiLanguage: Boolean = false,
 	) : SourceCatalogItem {
+		fun description(context: Context): String? {
+			if (!isMultiLanguage) return source.getSummary(context)
+			val type = context.getString(source.contentType.titleResId)
+			val lang = context.getString(R.string.various_languages)
+			val pLabel =
+				(source as? PluginMediaSource)?.jarName?.removeSuffix(".jar")?.removeSuffix(".apk")
+					?: when (val u = source.unwrap()) {
+						is org.draken.tsukimix.core.parser.external.model.Anime -> {
+							if (u.isPreInstalled) {
+								context.getString(R.string.external_source)
+							} else {
+								DirectExternalPluginMetadata.get(u.pkgName)
+									?: context.getString(R.string.external_source)
+							}
+						}
 
-		override fun areItemsTheSame(other: ListModel): Boolean {
-			return other is Source && other.source == source
+						is org.draken.usanami.core.parser.external.ExternalMediaSource -> {
+							context.getString(R.string.external_source)
+						}
+
+						else -> {
+							null
+						}
+					}
+			return if (pLabel != null) {
+				"$type, $lang • $pLabel"
+			} else {
+				context.getString(R.string.source_summary_pattern, type, lang)
+			}
 		}
+
+		override fun areItemsTheSame(other: ListModel) = other is Source && other.source == source
+	}
+
+	data class Extension(
+		val source: ExtSource,
+		val artifact: ExtArtifact,
+		val installed: ExtInstalled?,
+		val isLoaded: Boolean,
+		val isPreInstalledApk: Boolean,
+		val isMultiLanguage: Boolean = false,
+		val isInstalling: Boolean = false,
+		val customPluginName: String? = null,
+	) : SourceCatalogItem {
+		val isInstalled get() = installed != null
+		val hasUpdate get() = (artifact.versionCode ?: 0) > (installed?.versionCode ?: 0)
+		val contentType get() = source.contentType
+		val isNsfw get() = contentType == ContentType.HENTAI
+		val displayName get() = source.name
+
+		fun description(context: Context): String {
+			val lang =
+				if (isMultiLanguage || source.language.equals("all", true)) {
+					context.getString(R.string.various_languages)
+				} else {
+					languageDisplayName(context)
+				}
+			val typeLabel =
+				when (contentType) {
+					ContentType.ANIME -> context.getString(R.string.content_type_anime)
+					ContentType.HENTAI -> context.getString(R.string.content_type_hentai)
+					else -> context.getString(R.string.unknown)
+				}
+			val label = if (isPreInstalledApk) context.getString(R.string.external_source) else pluginName
+			return "$typeLabel, $lang • $label"
+		}
+
+		private fun languageDisplayName(context: Context): String {
+			if (source.language.equals("all", true)) return context.getString(R.string.various_languages)
+			val loc = Locale.forLanguageTag(source.language)
+			return loc.getDisplayName(loc).takeIf { it.isNotBlank() && it != source.language } ?: source.language
+		}
+
+		private val pluginName: String
+			get() =
+				customPluginName?.trim()?.takeIf { it.isNotBlank() }
+					?: DirectExternalPluginMetadata.get(artifact.packageName)
+					?: if (artifact.repositoryUrl.startsWith("local:") || artifact.repositoryUrl.startsWith("installed:")) {
+						installed
+							?.name
+							?.removePrefix("Extension: ")
+							?.removePrefix("Extension - ")
+							?.trim()
+							?.takeIf { it.isNotBlank() }
+							?: artifact.name
+								.removePrefix("Extension: ")
+								.removePrefix("Extension - ")
+								.trim()
+					} else {
+						runCatching {
+							val uri = URI(artifact.repositoryUrl)
+							val host = uri.host?.lowercase(Locale.ROOT).orEmpty()
+							val segs =
+								uri.path
+									.trim('/')
+									.split('/')
+									.filter { it.isNotBlank() }
+							when {
+								host.endsWith(".github.io") -> host.removeSuffix(".github.io")
+								segs.isNotEmpty() -> segs.first().replaceFirstChar { it.titlecase(Locale.ROOT) }
+								else -> host.ifBlank { artifact.repositoryUrl }
+							}
+						}.getOrDefault(artifact.repositoryUrl)
+					}
+
+		override fun areItemsTheSame(other: ListModel) = other is Extension && source.id == other.source.id
 	}
 
 	data class Hint(
-		@DrawableRes val icon: Int,
-		@StringRes val title: Int,
-		@StringRes val text: Int,
+		@field:DrawableRes val icon: Int,
+		@field:StringRes val title: Int,
+		@field:StringRes val text: Int,
 	) : SourceCatalogItem {
-
-		override fun areItemsTheSame(other: ListModel): Boolean {
-			return other is Hint && other.title == title
-		}
+		override fun areItemsTheSame(other: ListModel) = other is Hint && other.title == title
 	}
 }

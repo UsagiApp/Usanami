@@ -17,14 +17,17 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import org.draken.tsukimix.core.parser.external.ExtRuntime
 import org.draken.usanami.R
 import org.draken.usanami.core.model.LocalMediaSource
 import org.draken.usanami.core.model.MediaSource
+import org.draken.usanami.core.model.UnresolvedMediaSource
 import org.draken.usanami.core.model.getSummary
 import org.draken.usanami.core.model.getTitle
 import org.draken.usanami.core.model.isNsfw
 import org.draken.usanami.core.model.parcelable.ParcelableMedia
 import org.draken.usanami.core.model.parcelable.ParcelableMediaListFilter
+import org.draken.usanami.core.model.resolve
 import org.draken.usanami.core.nav.AppRouter
 import org.draken.usanami.core.nav.router
 import org.draken.usanami.core.ui.BaseActivity
@@ -50,6 +53,8 @@ import tsuki.model.MediaListFilter
 import tsuki.model.MediaSource
 import tsuki.model.SortOrder
 import org.draken.usanami.remotelist.ui.RemoteListFragment
+import javax.inject.Inject
+import org.draken.tsukimix.core.parser.external.model.Anime as ExternalSource
 import kotlin.math.absoluteValue
 import com.google.android.material.R as materialR
 
@@ -70,12 +75,15 @@ class MediaListActivity :
 
 	private lateinit var source: MediaSource
 
+	@Inject
+	lateinit var extRuntime: ExtRuntime
+
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		setContentView(ActivityMediaListBinding.inflate(layoutInflater))
 		val filter = intent.getParcelableExtraCompat<ParcelableMediaListFilter>(AppRouter.KEY_FILTER)?.filter
 		val sortOrder = intent.getSerializableExtraCompat<SortOrder>(AppRouter.KEY_SORT_ORDER)
-		source = MediaSource(intent.getStringExtra(AppRouter.KEY_SOURCE))
+		source = resolve(MediaSource(intent.getStringExtra(AppRouter.KEY_SOURCE)))
 		setDisplayHomeAsUp(isEnabled = true, showUpAsClose = false)
 		if (viewBinding.containerFilterHeader != null) {
 			viewBinding.appbar.addOnOffsetChangedListener(this)
@@ -84,6 +92,33 @@ class MediaListActivity :
 		title = source.getTitle(this)
 		initList(source, filter, sortOrder)
 	}
+
+	override fun onResume() {
+		super.onResume()
+		// should resolve source again after restart / crash
+		val active = resolve(source.resolve())
+		if (active.name != source.name || source is UnresolvedMediaSource) {
+			source = active
+			title = source.getTitle(this)
+			reload(source)
+		}
+	}
+
+	private fun reload(source: MediaSource) {
+		supportFragmentManager.commit {
+			setReorderingAllowed(true)
+			replace(R.id.container, RemoteListFragment.newInstance(source))
+			if (viewBinding.containerFilterHeader != null) {
+				replace(R.id.container_filter_header, FilterHeaderFragment::class.java, null)
+			}
+			if (viewBinding.containerSide != null) {
+				replace(R.id.container_side, FilterSheetFragment::class.java, null)
+			}
+			runOnCommit { findFilterOwner()?.let { initFilter(it) } }
+		}
+	}
+
+	private fun resolve(source: MediaSource): MediaSource = (source as? ExternalSource)?.let(extRuntime::resolve) ?: source
 
 	override fun isNsfwContent(): Flow<Boolean> = flowOf(source.isNsfw())
 

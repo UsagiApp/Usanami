@@ -10,9 +10,11 @@ import androidx.preference.Preference
 import androidx.preference.SwitchPreferenceCompat
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.filterNotNull
+import org.draken.tsukimix.core.parser.external.ExtRuntime
 import org.draken.usanami.R
 import org.draken.usanami.core.exceptions.resolve.SnackbarErrorObserver
 import org.draken.usanami.core.model.getTitle
+import org.draken.usanami.core.model.resolve
 import org.draken.usanami.core.nav.AppRouter
 import org.draken.usanami.core.nav.router
 import org.draken.usanami.core.parser.EmptyMediaRepository
@@ -25,24 +27,39 @@ import org.draken.usanami.core.util.ext.observe
 import org.draken.usanami.core.util.ext.observeEvent
 import org.draken.usanami.core.util.ext.withArgs
 import tsuki.model.MediaSource
+import javax.inject.Inject
 
 @AndroidEntryPoint
-class SourceSettingsFragment : BasePreferenceFragment(0), Preference.OnPreferenceChangeListener {
-
+class SourceSettingsFragment :
+	BasePreferenceFragment(0),
+	Preference.OnPreferenceChangeListener {
 	private val viewModel: SourceSettingsViewModel by viewModels()
+
+	@Inject
+	lateinit var extRuntime: ExtRuntime
+
+	override fun onStart() {
+		super.onStart()
+		context?.let { ctx ->
+			setTitle(viewModel.source.resolve().getTitle(ctx))
+		}
+	}
 
 	override fun onResume() {
 		super.onResume()
-		context?.let { ctx ->
-			setTitle(viewModel.source.getTitle(ctx))
-		}
 		viewModel.onResume()
 	}
 
-	override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
+	override fun onCreatePreferences(
+		savedInstanceState: Bundle?,
+		rootKey: String?,
+	) {
 		preferenceManager.sharedPreferencesName = SourceSettings.prefsName(viewModel.source)
 		addPreferencesFromResource(R.xml.pref_source)
 		addPreferencesFromRepository(viewModel.repository)
+		(viewModel.repository as? org.draken.usanami.core.parser.external.tachiyomi.ExternalMediaRepository)?.source?.let {
+			extRuntime.addLangToPref(preferenceScreen, it, getString(R.string.language), viewModel::publish)
+		}
 		val isValidSource = viewModel.repository !is EmptyMediaRepository
 
 		findPreference<SwitchPreferenceCompat>(KEY_ENABLE)?.run {
@@ -56,15 +73,19 @@ class SourceSettingsFragment : BasePreferenceFragment(0), Preference.OnPreferenc
 		findPreference<Preference>(SourceSettings.KEY_SLOWDOWN)?.isVisible = isValidSource
 	}
 
-	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+	override fun onViewCreated(
+		view: View,
+		savedInstanceState: Bundle?,
+	) {
 		super.onViewCreated(view, savedInstanceState)
 		viewModel.isAuthorized.filterNotNull().observe(viewLifecycleOwner) { isAuthorized ->
 			findPreference<Preference>(KEY_AUTH)?.isEnabled = !isAuthorized
 		}
 		viewModel.username.observe(viewLifecycleOwner) { username ->
-			findPreference<Preference>(KEY_AUTH)?.summary = username?.let {
-				getString(R.string.logged_in_as, it)
-			}
+			findPreference<Preference>(KEY_AUTH)?.summary =
+				username?.let {
+					getString(R.string.logged_in_as, it)
+				}
 		}
 		viewModel.onError.observeEvent(
 			viewLifecycleOwner,
@@ -110,12 +131,14 @@ class SourceSettingsFragment : BasePreferenceFragment(0), Preference.OnPreferenc
 				true
 			}
 
-			else -> super.onPreferenceTreeClick(preference)
+			else -> {
+				super.onPreferenceTreeClick(preference)
+			}
 		}
 	}
 
 	override fun onDisplayPreferenceDialog(preference: Preference) {
-		if (preference.key == SourceSettings.KEY_DOMAIN) {
+		if (preference is EditTextPreference && preference.key == SourceSettings.KEY_DOMAIN) {
 			if (parentFragmentManager.findFragmentByTag(DomainDialogFragment.DIALOG_FRAGMENT_TAG) != null) {
 				return
 			}
@@ -128,7 +151,10 @@ class SourceSettingsFragment : BasePreferenceFragment(0), Preference.OnPreferenc
 		super.onDisplayPreferenceDialog(preference)
 	}
 
-	override fun onPreferenceChange(preference: Preference, newValue: Any?): Boolean {
+	override fun onPreferenceChange(
+		preference: Preference,
+		newValue: Any?,
+	): Boolean {
 		when (preference.key) {
 			KEY_ENABLE -> viewModel.setEnabled(newValue == true)
 			else -> return false
@@ -137,7 +163,6 @@ class SourceSettingsFragment : BasePreferenceFragment(0), Preference.OnPreferenc
 	}
 
 	class DomainDialogFragment : EditTextPreferenceDialogFragmentCompat() {
-
 		override fun onPrepareDialogBuilder(builder: AlertDialog.Builder) {
 			super.onPrepareDialogBuilder(builder)
 			builder.setNeutralButton(R.string.reset) { _, _ ->
@@ -153,22 +178,22 @@ class SourceSettingsFragment : BasePreferenceFragment(0), Preference.OnPreferenc
 		}
 
 		companion object {
-
 			const val DIALOG_FRAGMENT_TAG: String = "androidx.preference.PreferenceFragment.DIALOG"
 
-			fun newInstance(key: String) = DomainDialogFragment().withArgs(1) {
-				putString(ARG_KEY, key)
-			}
+			fun newInstance(key: String) =
+				DomainDialogFragment().withArgs(1) {
+					putString(ARG_KEY, key)
+				}
 		}
 	}
 
 	companion object {
-
 		private const val KEY_AUTH = "auth"
 		private const val KEY_ENABLE = "enable"
 
-		fun newInstance(source: MediaSource) = SourceSettingsFragment().withArgs(1) {
-			putString(AppRouter.KEY_SOURCE, source.name)
-		}
+		fun newInstance(source: MediaSource) =
+			SourceSettingsFragment().withArgs(1) {
+				putString(AppRouter.KEY_SOURCE, source.name)
+			}
 	}
 }

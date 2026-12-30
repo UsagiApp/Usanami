@@ -27,7 +27,7 @@ abstract class TracksDao : MediaQueryBuilder.ConditionCallback {
 	@Query("SELECT * FROM tracks WHERE manga_id = :mediaId")
 	abstract suspend fun find(mediaId: Long): TrackEntity?
 
-	@Query("SELECT IFNULL(chapters_new,0) FROM tracks WHERE manga_id = :mediaId")
+	@Query("SELECT IFNULL((SELECT chapters_new FROM tracks WHERE manga_id = :mediaId), 0)")
 	abstract suspend fun findNewEpisodes(mediaId: Long): Int
 
 	@Query("SELECT COUNT(*) FROM tracks")
@@ -36,7 +36,7 @@ abstract class TracksDao : MediaQueryBuilder.ConditionCallback {
 	@Query("SELECT COUNT(*) FROM tracks WHERE chapters_new > 0")
 	abstract fun observeUpdateMediaCount(): Flow<Int>
 
-	@Query("SELECT IFNULL(chapters_new, 0) FROM tracks WHERE manga_id = :mediaId")
+	@Query("SELECT IFNULL((SELECT chapters_new FROM tracks WHERE manga_id = :mediaId), 0)")
 	abstract fun observeNewEpisodes(mediaId: Long): Flow<Int>
 
 	@Transaction

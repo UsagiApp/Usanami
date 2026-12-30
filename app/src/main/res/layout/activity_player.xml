@@ -1,169 +1,185 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:app="http://schemas.android.com/apk/res-auto"
-	android:id="@+id/root"
 	android:layout_width="match_parent"
 	android:layout_height="match_parent"
-	android:background="@android:color/black"
-	android:fitsSystemWindows="false">
+	android:background="?attr/colorSurface"
+	android:orientation="vertical">
 
-	<androidx.media3.ui.PlayerView
-		android:id="@+id/playerView"
+	<FrameLayout
+		android:id="@+id/videoContainer"
 		android:layout_width="match_parent"
-		android:layout_height="match_parent"
-		app:use_controller="true"
-		app:show_buffering="when_playing"
-		app:resize_mode="fit"
-/>
+		android:layout_height="wrap_content">
 
-	<com.google.android.material.appbar.MaterialToolbar
-		android:id="@+id/toolbar"
+		<androidx.media3.ui.PlayerView
+			android:id="@+id/playerView"
+			android:layout_width="match_parent"
+			android:layout_height="match_parent"
+			app:resize_mode="fit"
+			app:show_buffering="never"
+			app:surface_type="texture_view"
+			app:use_controller="false" />
+
+		<FrameLayout
+			android:id="@+id/controlsRoot"
+			android:layout_width="match_parent"
+			android:layout_height="match_parent"
+			android:visibility="gone">
+
+			<View
+				android:layout_width="match_parent"
+				android:layout_height="96dp"
+				android:layout_gravity="top"
+				android:background="@drawable/bg_player_scrim_top" />
+
+			<View
+				android:layout_width="match_parent"
+				android:layout_height="150dp"
+				android:layout_gravity="bottom"
+				android:background="@drawable/bg_player_scrim_bottom" />
+
+			<include
+				android:id="@+id/topBar"
+				layout="@layout/view_player_top"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_gravity="top" />
+
+			<LinearLayout
+				android:id="@+id/centerControls"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:layout_gravity="center"
+				android:gravity="center_vertical"
+				android:orientation="horizontal">
+
+				<com.google.android.material.button.MaterialButton
+					android:id="@+id/btnSkipPrev"
+					style="@style/Widget.Usanami.Player.SkipButton"
+					android:layout_width="46dp"
+					android:layout_height="46dp"
+					android:contentDescription="@string/player_previous"
+					app:icon="@drawable/ic_p_prev" />
+
+				<com.google.android.material.button.MaterialButton
+					android:id="@+id/btnPlayPause"
+					style="@style/Widget.Usanami.Player.PlayButton"
+					android:layout_width="66dp"
+					android:layout_height="66dp"
+					android:layout_marginStart="20dp"
+					android:layout_marginEnd="20dp"
+					android:contentDescription="@string/resume"
+					app:cornerRadius="22dp"
+					app:icon="@drawable/ic_p_play"
+					app:iconSize="32dp" />
+
+				<com.google.android.material.button.MaterialButton
+					android:id="@+id/btnSkipNext"
+					style="@style/Widget.Usanami.Player.SkipButton"
+					android:layout_width="46dp"
+					android:layout_height="46dp"
+					android:contentDescription="@string/player_next"
+					app:icon="@drawable/ic_p_next" />
+			</LinearLayout>
+
+			<include
+				android:id="@+id/bottomBar"
+				layout="@layout/view_player_overlay_bottom"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_gravity="bottom" />
+		</FrameLayout>
+
+		<com.google.android.material.progressindicator.CircularProgressIndicator
+			android:id="@+id/bufferingIndicator"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_gravity="center"
+			android:indeterminate="true"
+			android:visibility="gone"
+			app:indicatorColor="?attr/colorPrimary"
+			app:indicatorSize="40dp"
+			app:trackThickness="4dp" />
+
+		<TextView
+			android:id="@+id/tvSeekBack"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_gravity="start|center_vertical"
+			android:layout_marginStart="28dp"
+			android:background="@drawable/bg_player_pill"
+			android:fontFeatureSettings="tnum"
+			android:paddingStart="14dp"
+			android:paddingTop="8dp"
+			android:paddingEnd="14dp"
+			android:paddingBottom="8dp"
+			android:text="@string/player_seek_back"
+			android:textAppearance="?attr/textAppearanceLabelLarge"
+			android:textColor="?attr/colorOnSurface"
+			android:visibility="gone" />
+
+		<TextView
+			android:id="@+id/tvSeekForward"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_gravity="end|center_vertical"
+			android:layout_marginEnd="28dp"
+			android:background="@drawable/bg_player_pill"
+			android:fontFeatureSettings="tnum"
+			android:paddingStart="14dp"
+			android:paddingTop="8dp"
+			android:paddingEnd="14dp"
+			android:paddingBottom="8dp"
+			android:text="@string/player_seek_forward"
+			android:textAppearance="?attr/textAppearanceLabelLarge"
+			android:textColor="?attr/colorOnSurface"
+			android:visibility="gone" />
+
+		<TextView
+			android:id="@+id/gestureIndicator"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_gravity="center"
+			android:background="@drawable/bg_player_pill"
+			android:fontFeatureSettings="tnum"
+			android:paddingStart="16dp"
+			android:paddingTop="10dp"
+			android:paddingEnd="16dp"
+			android:paddingBottom="10dp"
+			android:textAppearance="?attr/textAppearanceTitleSmall"
+			android:textColor="?attr/colorOnSurface"
+			android:visibility="gone" />
+
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/btnUnlock"
+			style="@style/Widget.Usanami.Player.UnlockPill"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_gravity="center"
+			android:text="@string/player_locked_pill"
+			android:visibility="gone"
+			app:icon="@drawable/ic_p_lock_open" />
+
+		<include
+			android:id="@+id/videoError"
+			layout="@layout/view_player_error"
+			android:layout_width="match_parent"
+			android:layout_height="match_parent" />
+	</FrameLayout>
+
+	<androidx.core.widget.NestedScrollView
+		android:id="@+id/contentScroll"
 		android:layout_width="match_parent"
-		android:layout_height="?attr/actionBarSize"
-		android:background="@android:color/transparent"
-		app:title="@string/app_name"
-		app:navigationIcon="?attr/homeAsUpIndicator"
-		android:theme="@style/ThemeOverlay.Material3.Dark.ActionBar" />
+		android:layout_height="0dp"
+		android:layout_weight="1"
+		android:clipToPadding="false"
+		android:fillViewport="true"
+		android:scrollbars="none">
 
-	<LinearLayout
-		android:id="@+id/layoutControls"
-		android:layout_width="wrap_content"
-		android:layout_height="wrap_content"
-		android:layout_gravity="bottom|end"
-		android:layout_margin="16dp"
-		android:orientation="vertical"
-		android:visibility="gone">
-
-		<com.google.android.material.button.MaterialButton
-			android:id="@+id/btnSpeed"
-			style="@style/Widget.Material3.Button.IconButton"
-			android:layout_width="48dp"
-			android:layout_height="48dp"
-			android:layout_marginBottom="4dp"
-			android:text="1.0x"
-			android:textColor="@android:color/white"
-			android:textSize="12sp"
-			app:backgroundTint="@android:color/transparent"
-			app:icon="@drawable/ic_action_speed"
-			app:iconTint="@android:color/white" />
-
-		<com.google.android.material.button.MaterialButton
-			android:id="@+id/btnResize"
-			style="@style/Widget.Material3.Button.IconButton"
-			android:layout_width="48dp"
-			android:layout_height="48dp"
-			android:layout_marginBottom="4dp"
-			android:text="Fit"
-			android:textColor="@android:color/white"
-			android:textSize="12sp"
-			app:backgroundTint="@android:color/transparent"
-			app:icon="@drawable/ic_action_crop"
-			app:iconTint="@android:color/white" />
-
-		<com.google.android.material.button.MaterialButton
-			android:id="@+id/btnQuality"
-			style="@style/Widget.Material3.Button.IconButton"
-			android:layout_width="48dp"
-			android:layout_height="48dp"
-			android:layout_marginBottom="4dp"
-			android:text="Auto"
-			android:textColor="@android:color/white"
-			android:textSize="10sp"
-			app:backgroundTint="@android:color/transparent"
-			app:icon="@drawable/ic_action_quality"
-			app:iconTint="@android:color/white" />
-
-		<com.google.android.material.button.MaterialButton
-			android:id="@+id/btnSkipPrev"
-			style="@style/Widget.Material3.Button.IconButton"
-			android:layout_width="48dp"
-			android:layout_height="48dp"
-			android:layout_marginBottom="4dp"
-			app:backgroundTint="@android:color/transparent"
-			app:icon="@drawable/ic_action_skip_prev"
-			app:iconTint="@android:color/white" />
-
-		<com.google.android.material.button.MaterialButton
-			android:id="@+id/btnSkipNext"
-			style="@style/Widget.Material3.Button.IconButton"
-			android:layout_width="48dp"
-			android:layout_height="48dp"
-			android:layout_marginBottom="4dp"
-			app:backgroundTint="@android:color/transparent"
-			app:icon="@drawable/ic_action_skip_next"
-			app:iconTint="@android:color/white" />
-
-		<com.google.android.material.button.MaterialButton
-			android:id="@+id/btnPlaylist"
-			style="@style/Widget.Material3.Button.IconButton"
-			android:layout_width="48dp"
-			android:layout_height="48dp"
-			android:layout_marginBottom="4dp"
-			app:backgroundTint="@android:color/transparent"
-			app:icon="@drawable/ic_action_playlist"
-			app:iconTint="@android:color/white" />
-
-		<com.google.android.material.button.MaterialButton
-			android:id="@+id/btnPip"
-			style="@style/Widget.Material3.Button.IconButton"
-			android:layout_width="48dp"
-			android:layout_height="48dp"
-			android:layout_marginBottom="4dp"
-			app:backgroundTint="@android:color/transparent"
-			app:icon="@drawable/ic_action_pip"
-			app:iconTint="@android:color/white" />
-
-		<com.google.android.material.button.MaterialButton
-			android:id="@+id/btnDownload"
-			style="@style/Widget.Material3.Button.IconButton"
-			android:layout_width="48dp"
-			android:layout_height="48dp"
-			android:layout_marginBottom="4dp"
-			app:backgroundTint="@android:color/transparent"
-			app:icon="@android:drawable/ic_menu_save"
-			app:iconTint="@android:color/white" />
-
-		<com.google.android.material.button.MaterialButton
-			android:id="@+id/btnSubtitles"
-			style="@style/Widget.Material3.Button.IconButton"
-			android:layout_width="48dp"
-			android:layout_height="48dp"
-			android:layout_marginBottom="4dp"
-			app:backgroundTint="@android:color/transparent"
-			app:icon="@drawable/ic_action_subtitles"
-			app:iconTint="@android:color/white" />
-
-		<com.google.android.material.button.MaterialButton
-			android:id="@+id/btnFullscreen"
-			style="@style/Widget.Material3.Button.IconButton"
-			android:layout_width="48dp"
-			android:layout_height="48dp"
-			android:layout_marginBottom="4dp"
-			app:backgroundTint="@android:color/transparent"
-			app:icon="@drawable/ic_action_fullscreen"
-			app:iconTint="@android:color/white" />
-
-		<com.google.android.material.button.MaterialButton
-			android:id="@+id/btnLock"
-			style="@style/Widget.Material3.Button.IconButton"
-			android:layout_width="48dp"
-			android:layout_height="48dp"
-			app:backgroundTint="@android:color/transparent"
-			app:icon="@drawable/ic_action_lock"
-			app:iconTint="@android:color/white" />
-
-	</LinearLayout>
-
-	<com.google.android.material.textview.MaterialTextView
-		android:id="@+id/gestureIndicator"
-		android:layout_width="wrap_content"
-		android:layout_height="wrap_content"
-		android:layout_gravity="center"
-		android:background="@drawable/bg_gesture_indicator"
-		android:paddingHorizontal="24dp"
-		android:paddingVertical="12dp"
-		android:textColor="@android:color/white"
-		android:textSize="18sp"
-		android:visibility="gone" />
-
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+		<include
+			android:id="@+id/playerContent"
+			layout="@layout/view_player_content"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content" />
+	</androidx.core.widget.NestedScrollView>
+</LinearLayout>

@@ -27,6 +27,7 @@ import org.draken.usanami.core.nav.ReaderIntent
 import org.draken.usanami.core.util.ext.getThemeColor
 import org.draken.usanami.core.util.ext.observe
 import org.draken.usanami.details.ui.model.HistoryInfo
+import org.draken.usanami.reader.ui.ReaderState
 
 class ReadButtonDelegate(
 	private val splitButton: MaterialSplitButton,
@@ -114,6 +115,9 @@ class ReadButtonDelegate(
 			val intentBuilder = ReaderIntent.Builder(context)
 				.manga(manga)
 				.branch(viewModel.selectedBranchValue)
+			viewModel.historyInfo.value.history?.let { history ->
+				intentBuilder.state(ReaderState(history.episodeId, 0, 0))
+			}
 			if (isIncognitoMode) {
 				intentBuilder.incognito()
 			}

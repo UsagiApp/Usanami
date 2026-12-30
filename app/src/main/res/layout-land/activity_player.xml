@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	android:layout_width="match_parent"
+	android:layout_height="match_parent"
+	android:background="?attr/colorSurface">
+
+	<FrameLayout
+		android:id="@+id/videoContainer"
+		android:layout_width="match_parent"
+		android:layout_height="match_parent">
+
+		<androidx.media3.ui.PlayerView
+			android:id="@+id/playerView"
+			android:layout_width="match_parent"
+			android:layout_height="match_parent"
+			app:resize_mode="fit"
+			app:show_buffering="never"
+			app:surface_type="texture_view"
+			app:use_controller="false" />
+
+		<FrameLayout
+			android:id="@+id/controlsRoot"
+			android:layout_width="match_parent"
+			android:layout_height="match_parent"
+			android:visibility="gone">
+
+			<View
+				android:layout_width="match_parent"
+				android:layout_height="120dp"
+				android:layout_gravity="top"
+				android:background="@drawable/bg_player_scrim_top" />
+
+			<View
+				android:layout_width="match_parent"
+				android:layout_height="200dp"
+				android:layout_gravity="bottom"
+				android:background="@drawable/bg_player_scrim_bottom" />
+
+			<include
+				android:id="@+id/topBar"
+				layout="@layout/view_player_top"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_gravity="top" />
+
+			<LinearLayout
+				android:id="@+id/centerControls"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:layout_gravity="center"
+				android:gravity="center_vertical"
+				android:orientation="horizontal">
+
+				<com.google.android.material.button.MaterialButton
+					android:id="@+id/btnSkipPrev"
+					style="@style/Widget.Usanami.Player.SkipButton"
+					android:layout_width="52dp"
+					android:layout_height="52dp"
+					android:contentDescription="@string/player_previous"
+					android:padding="14dp"
+					app:icon="@drawable/ic_p_prev" />
+
+				<com.google.android.material.button.MaterialButton
+					android:id="@+id/btnPlayPause"
+					style="@style/Widget.Usanami.Player.PlayButton"
+					android:layout_width="76dp"
+					android:layout_height="76dp"
+					android:layout_marginStart="24dp"
+					android:layout_marginEnd="24dp"
+					android:contentDescription="@string/resume"
+					android:padding="20dp"
+					app:cornerRadius="22dp"
+					app:icon="@drawable/ic_p_play"
+					app:iconSize="36dp" />
+
+				<com.google.android.material.button.MaterialButton
+					android:id="@+id/btnSkipNext"
+					style="@style/Widget.Usanami.Player.SkipButton"
+					android:layout_width="52dp"
+					android:layout_height="52dp"
+					android:contentDescription="@string/player_next"
+					android:padding="14dp"
+					app:icon="@drawable/ic_p_next" />
+			</LinearLayout>
+
+			<include
+				android:id="@+id/bottomBar"
+				layout="@layout/view_player_overlay_bottom"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_gravity="bottom" />
+		</FrameLayout>
+
+		<com.google.android.material.progressindicator.CircularProgressIndicator
+			android:id="@+id/bufferingIndicator"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_gravity="center"
+			android:indeterminate="true"
+			android:visibility="gone"
+			app:indicatorColor="?attr/colorPrimary"
+			app:indicatorSize="48dp"
+			app:trackThickness="4dp" />
+
+		<TextView
+			android:id="@+id/tvSeekBack"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_gravity="start|center_vertical"
+			android:layout_marginStart="48dp"
+			android:background="@drawable/bg_player_pill"
+			android:fontFeatureSettings="tnum"
+			android:paddingStart="16dp"
+			android:paddingTop="10dp"
+			android:paddingEnd="16dp"
+			android:paddingBottom="10dp"
+			android:text="@string/player_seek_back"
+			android:textAppearance="?attr/textAppearanceLabelLarge"
+			android:textColor="?attr/colorOnSurface"
+			android:visibility="gone" />
+
+		<TextView
+			android:id="@+id/tvSeekForward"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_gravity="end|center_vertical"
+			android:layout_marginEnd="48dp"
+			android:background="@drawable/bg_player_pill"
+			android:fontFeatureSettings="tnum"
+			android:paddingStart="16dp"
+			android:paddingTop="10dp"
+			android:paddingEnd="16dp"
+			android:paddingBottom="10dp"
+			android:text="@string/player_seek_forward"
+			android:textAppearance="?attr/textAppearanceLabelLarge"
+			android:textColor="?attr/colorOnSurface"
+			android:visibility="gone" />
+
+		<TextView
+			android:id="@+id/gestureIndicator"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_gravity="center"
+			android:background="@drawable/bg_player_pill"
+			android:fontFeatureSettings="tnum"
+			android:paddingStart="18dp"
+			android:paddingTop="12dp"
+			android:paddingEnd="18dp"
+			android:paddingBottom="12dp"
+			android:textAppearance="?attr/textAppearanceTitleMedium"
+			android:textColor="?attr/colorOnSurface"
+			android:visibility="gone" />
+
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/btnUnlock"
+			style="@style/Widget.Usanami.Player.UnlockPill"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_gravity="center"
+			android:text="@string/player_locked_pill"
+			android:visibility="gone"
+			app:icon="@drawable/ic_p_lock_open" />
+
+		<include
+			android:id="@+id/videoError"
+			layout="@layout/view_player_error"
+			android:layout_width="match_parent"
+			android:layout_height="match_parent" />
+	</FrameLayout>
+
+	<!-- Shared binding stub: landscape keeps playback controls inside the video overlay. -->
+	<androidx.core.widget.NestedScrollView
+		android:id="@+id/contentScroll"
+		android:layout_width="match_parent"
+		android:layout_height="0dp"
+		android:visibility="gone">
+
+		<include
+			android:id="@+id/playerContent"
+			layout="@layout/view_player_content"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content" />
+	</androidx.core.widget.NestedScrollView>
+</FrameLayout>

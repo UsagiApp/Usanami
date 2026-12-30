@@ -21,6 +21,7 @@ import tsuki.model.MediaListFilterOptions
 import tsuki.model.MediaPage
 import tsuki.model.MediaSource
 import tsuki.model.SortOrder
+import tsuki.model.SubtitleTrack
 import tsuki.util.runCatchingCancellable
 import tsuki.util.suspendlazy.suspendLazy
 
@@ -79,6 +80,10 @@ class MediaParserRepository(
 		parser.getPageUrl(page).also { result ->
 			check(result.isNotEmpty()) { "Page url is empty" }
 		}
+	}
+
+	override suspend fun getSubtitles(page: MediaPage): List<SubtitleTrack> = withMirrors {
+		parser.getSubtitles(page)
 	}
 
 	override suspend fun getFilterOptions(): MediaListFilterOptions = filterOptionsLazy.get()

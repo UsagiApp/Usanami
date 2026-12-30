@@ -6,23 +6,72 @@ import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreferenceCompat
+import eu.kanade.tachiyomi.animesource.ConfigurableAnimeSource
+import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
+import eu.kanade.tachiyomi.animesource.preferenceKey
+import org.draken.tsukimix.core.parser.external.ExtensionSourceSettings
 import org.draken.usanami.R
 import org.draken.usanami.core.parser.EmptyMediaRepository
-import org.draken.usanami.core.parser.MediaRepository
 import org.draken.usanami.core.parser.MediaParserRepository
-import tsuki.config.ConfigKey
-import tsuki.network.UserAgents
-import tsuki.util.mapToArray
+import org.draken.usanami.core.parser.MediaRepository
+import org.draken.usanami.core.parser.external.tachiyomi.ExternalMediaRepository
+import org.draken.usanami.core.prefs.SourceSettings
 import org.draken.usanami.settings.utils.AutoCompleteTextViewPreference
 import org.draken.usanami.settings.utils.EditTextBindListener
 import org.draken.usanami.settings.utils.EditTextDefaultSummaryProvider
 import org.draken.usanami.settings.utils.validation.DomainValidator
 import org.draken.usanami.settings.utils.validation.HeaderValidator
+import tsuki.config.ConfigKey
+import tsuki.network.UserAgents
+import tsuki.util.mapToArray
 
-fun PreferenceFragmentCompat.addPreferencesFromRepository(repository: MediaRepository) = when (repository) {
-	is MediaParserRepository -> addPreferencesFromParserRepository(repository)
-	is EmptyMediaRepository -> addPreferencesFromEmptyRepository()
-	else -> Unit
+fun PreferenceFragmentCompat.addPreferencesFromRepository(repository: MediaRepository) =
+	when (repository) {
+		is MediaParserRepository -> addPreferencesFromParserRepository(repository)
+		is ExternalMediaRepository -> addPreferences(repository)
+		is EmptyMediaRepository -> addPreferencesFromEmptyRepository()
+		else -> Unit
+	}
+
+private fun PreferenceFragmentCompat.addPreferences(repository: ExternalMediaRepository) {
+	val configurableSource = repository.external as? ConfigurableAnimeSource
+	if (configurableSource != null) {
+		preferenceManager.sharedPreferencesName = configurableSource.preferenceKey()
+	}
+	// Let extension add its preferences first
+	configurableSource?.setupPreferenceScreen(preferenceScreen)
+	// Remove extension's domain preference if it added one — Usanami replaces it
+	ExtensionSourceSettings.mergeDomainPreference(requireContext(), repository.source)
+	for (key in arrayOf(ExtensionSourceSettings.KEY_DOMAIN, ExtensionSourceSettings.KEY_OVERRIDE_BASE_URL)) {
+		preferenceScreen.findPreference<Preference>(key)?.let { it.parent?.removePreference(it) }
+	}
+	// Add Usanami's EditTextPreference last so key lookup always returns it
+	addDomainPreferences(repository)
+}
+
+private fun PreferenceFragmentCompat.addDomainPreferences(repository: ExternalMediaRepository) {
+	val httpSource = repository.external as? AnimeHttpSource ?: return
+	val baseDomain =
+		httpSource.baseUrl
+			.removePrefix("https://")
+			.removePrefix("http://")
+			.substringBefore('/')
+	EditTextPreference(preferenceScreen.context).apply {
+		key = SourceSettings.KEY_DOMAIN
+		order = 5
+		isIconSpaceReserved = false
+		summaryProvider = EditTextDefaultSummaryProvider(baseDomain)
+		setOnBindEditTextListener(
+			EditTextBindListener(
+				inputType = EditorInfo.TYPE_CLASS_TEXT or EditorInfo.TYPE_TEXT_VARIATION_URI,
+				hint = baseDomain,
+				validator = DomainValidator(),
+			),
+		)
+		setTitle(R.string.domain)
+		setDialogTitle(R.string.domain)
+		preferenceScreen.addPreference(this)
+	}
 }
 
 private fun PreferenceFragmentCompat.addPreferencesFromParserRepository(repository: MediaParserRepository) {
@@ -30,78 +79,81 @@ private fun PreferenceFragmentCompat.addPreferencesFromParserRepository(reposito
 	val configKeys = repository.getConfigKeys()
 	val screen = preferenceScreen
 	for (key in configKeys) {
-		val preference: Preference = when (key) {
-			is ConfigKey.Domain -> {
-				val presetValues = key.presetValues
-				if (presetValues.size <= 1) {
-					EditTextPreference(screen.context)
-				} else {
+		val preference: Preference =
+			when (key) {
+				is ConfigKey.Domain -> {
+					val presetValues = key.presetValues
+					if (presetValues.size <= 1) {
+						EditTextPreference(screen.context)
+					} else {
+						AutoCompleteTextViewPreference(screen.context).apply {
+							entries = presetValues.toStringArray()
+						}
+					}.apply {
+						summaryProvider = EditTextDefaultSummaryProvider(key.defaultValue)
+						setOnBindEditTextListener(
+							EditTextBindListener(
+								inputType = EditorInfo.TYPE_CLASS_TEXT or EditorInfo.TYPE_TEXT_VARIATION_URI,
+								hint = key.defaultValue,
+								validator = DomainValidator(),
+							),
+						)
+						setTitle(R.string.domain)
+						setDialogTitle(R.string.domain)
+					}
+				}
+
+				is ConfigKey.UserAgent -> {
 					AutoCompleteTextViewPreference(screen.context).apply {
-						entries = presetValues.toStringArray()
+						entries =
+							arrayOf(
+								UserAgents.FIREFOX_MOBILE,
+								UserAgents.CHROME_MOBILE,
+								UserAgents.FIREFOX_DESKTOP,
+								UserAgents.CHROME_DESKTOP,
+							)
+						summaryProvider = EditTextDefaultSummaryProvider(key.defaultValue)
+						setOnBindEditTextListener(
+							EditTextBindListener(
+								inputType = EditorInfo.TYPE_CLASS_TEXT,
+								hint = key.defaultValue,
+								validator = HeaderValidator(),
+							),
+						)
+						setTitle(R.string.user_agent)
+						setDialogTitle(R.string.user_agent)
 					}
-				}.apply {
-					summaryProvider = EditTextDefaultSummaryProvider(key.defaultValue)
-					setOnBindEditTextListener(
-						EditTextBindListener(
-							inputType = EditorInfo.TYPE_CLASS_TEXT or EditorInfo.TYPE_TEXT_VARIATION_URI,
-							hint = key.defaultValue,
-							validator = DomainValidator(),
-						),
-					)
-					setTitle(R.string.domain)
-					setDialogTitle(R.string.domain)
 				}
-			}
 
-			is ConfigKey.UserAgent -> {
-				AutoCompleteTextViewPreference(screen.context).apply {
-					entries = arrayOf(
-						UserAgents.FIREFOX_MOBILE,
-						UserAgents.CHROME_MOBILE,
-						UserAgents.FIREFOX_DESKTOP,
-						UserAgents.CHROME_DESKTOP,
-					)
-					summaryProvider = EditTextDefaultSummaryProvider(key.defaultValue)
-					setOnBindEditTextListener(
-						EditTextBindListener(
-							inputType = EditorInfo.TYPE_CLASS_TEXT,
-							hint = key.defaultValue,
-							validator = HeaderValidator(),
-						),
-					)
-					setTitle(R.string.user_agent)
-					setDialogTitle(R.string.user_agent)
-				}
-			}
-
-			is ConfigKey.ShowSuspiciousContent -> {
-				SwitchPreferenceCompat(screen.context).apply {
-					setDefaultValue(key.defaultValue)
-					setTitle(R.string.show_suspicious_content)
-				}
-			}
-
-			is ConfigKey.SplitByTranslations -> {
-				SwitchPreferenceCompat(screen.context).apply {
-					setDefaultValue(key.defaultValue)
-					setTitle(R.string.split_by_translations)
-					setSummary(R.string.split_by_translations_summary)
-				}
-			}
-
-			is ConfigKey.PreferredImageServer -> {
-				ListPreference(screen.context).apply {
-					entries = key.presetValues.values.mapToArray {
-						it ?: context.getString(R.string.automatic)
+				is ConfigKey.ShowSuspiciousContent -> {
+					SwitchPreferenceCompat(screen.context).apply {
+						setDefaultValue(key.defaultValue)
+						setTitle(R.string.show_suspicious_content)
 					}
-					entryValues = key.presetValues.keys.mapToArray { it.orEmpty() }
-					setDefaultValue(key.defaultValue.orEmpty())
-					setTitle(R.string.image_server)
-					setDialogTitle(R.string.image_server)
-					summaryProvider = ListPreference.SimpleSummaryProvider.getInstance()
+				}
+
+				is ConfigKey.SplitByTranslations -> {
+					SwitchPreferenceCompat(screen.context).apply {
+						setDefaultValue(key.defaultValue)
+						setTitle(R.string.split_by_translations)
+						setSummary(R.string.split_by_translations_summary)
+					}
+				}
+
+				is ConfigKey.PreferredImageServer -> {
+					ListPreference(screen.context).apply {
+						entries =
+							key.presetValues.values.mapToArray {
+								it ?: context.getString(R.string.automatic)
+							}
+						entryValues = key.presetValues.keys.mapToArray { it.orEmpty() }
+						setDefaultValue(key.defaultValue.orEmpty())
+						setTitle(R.string.image_server)
+						setDialogTitle(R.string.image_server)
+						summaryProvider = ListPreference.SimpleSummaryProvider.getInstance()
+					}
 				}
 			}
-		}
 		preference.isIconSpaceReserved = false
 		preference.key = key.key
 		preference.order = 10
@@ -119,6 +171,4 @@ private fun PreferenceFragmentCompat.addPreferencesFromEmptyRepository() {
 	preferenceScreen.addPreference(preference)
 }
 
-private fun Array<out String?>.toStringArray(): Array<String> {
-	return Array(size) { i -> this[i].orEmpty() }
-}
+private fun Array<out String?>.toStringArray(): Array<String> = Array(size) { i -> this[i].orEmpty() }

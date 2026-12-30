@@ -25,16 +25,17 @@ object MediaSourceRegistry {
 	)
 
 	fun publish(newSources: List<MediaSource>) {
-		val name = HashMap<String, MediaSource>(newSources.size * 2)
-		val shortName = HashMap<String, MediaSource>(newSources.size)
-		for (source in newSources) {
-			name.putIfAbsent(source.name, source)
-			if (source is PluginMediaSource) {
-				shortName.putIfAbsent(source.sourceName, source)
+		val sources = newSources.distinctBy { it.name }
+		val name = HashMap<String, MediaSource>(sources.size * 2)
+		val shortName = HashMap<String, MediaSource>(sources.size)
+		for (source in sources) {
+			if (!name.containsKey(source.name)) name[source.name] = source
+			if (source is PluginMediaSource && !shortName.containsKey(source.sourceName)) {
+				shortName[source.sourceName] = source
 			}
 		}
 		snapshot = SourceSnapshot(
-			sources = newSources,
+			sources = sources,
 			version = snapshot.version + 1,
 			byName = name,
 			byShortName = shortName,

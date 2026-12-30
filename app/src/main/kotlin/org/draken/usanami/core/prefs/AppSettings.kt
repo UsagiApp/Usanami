@@ -725,6 +725,18 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		}
 	}
 
+	var isPlayerEpisodesGridView: Boolean
+		get() = prefs.getBoolean(KEY_PLAYER_EPISODES_GRID, false)
+		set(value) = prefs.edit { putBoolean(KEY_PLAYER_EPISODES_GRID, value) }
+
+	var playerEpisodesFilter: Int
+		get() = prefs.getInt(KEY_PLAYER_EPISODES_FILTER, 0)
+		set(value) = prefs.edit { putInt(KEY_PLAYER_EPISODES_FILTER, value) }
+
+	var isPlayerEpisodesReversed: Boolean
+		get() = prefs.getBoolean(KEY_PLAYER_EPISODES_REVERSED, false)
+		set(value) = prefs.edit { putBoolean(KEY_PLAYER_EPISODES_REVERSED, value) }
+
 	init {
 		migrateBackdropBlur()
 	}
@@ -906,6 +918,9 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_DISCORD_TOKEN = "discord_token"
 		const val KEY_DISCORD_REFRESH_TOKEN = "discord_refresh_token"
 		const val KEY_DISCORD_CODE_VERIFIER = "discord_code_verifier"
+		const val KEY_PLAYER_EPISODES_GRID = "player_episodes_grid"
+		const val KEY_PLAYER_EPISODES_FILTER = "player_episodes_filter"
+		const val KEY_PLAYER_EPISODES_REVERSED = "player_episodes_reversed"
 
 		// keys for non-persistent preferences
 		const val KEY_APP_VERSION = "app_version"

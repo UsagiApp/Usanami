@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.internal.platform.PlatformRegistry
 import org.conscrypt.Conscrypt
+import org.draken.tsukimix.core.parser.external.RuntimeInitializer as RuntimeInit
 import org.draken.usanami.core.db.MediaDatabase
 import org.draken.usanami.core.os.AppValidator
 import org.draken.usanami.core.model.PluginKeyResolver
@@ -66,6 +67,9 @@ open class BaseApp : Application(), Configuration.Provider {
 	lateinit var pluginKeyResolver: PluginKeyResolver
 
 	@Inject
+	lateinit var runtimeInit: dagger.Lazy<RuntimeInit>
+
+	@Inject
 	@LocalStorageChanges
 	lateinit var localStorageChanges: MutableSharedFlow<LocalMedia?>
 
@@ -92,6 +96,7 @@ open class BaseApp : Application(), Configuration.Provider {
 		}
 
 		processLifecycleScope.launch(Dispatchers.IO) {
+			runCatching { runtimeInit.get().initialize() }
 			mangaDynamicRepository.load(mangaDynamicRepository.getDir())
 			withContext(Dispatchers.Default) {
 				pluginKeyResolver.normalize(database.get(), savedFiltersRepository)

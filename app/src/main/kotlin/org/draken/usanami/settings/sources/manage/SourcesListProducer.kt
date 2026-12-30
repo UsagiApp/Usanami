@@ -17,113 +17,120 @@ import org.draken.usanami.R
 import org.draken.usanami.core.LocalizedAppContext
 import org.draken.usanami.core.db.TABLE_SOURCES
 import org.draken.usanami.core.model.getTitle
+import org.draken.usanami.core.model.isManageableSource
 import org.draken.usanami.core.model.isNsfw
-import org.draken.usanami.core.model.unwrap
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.util.ext.lifecycleScope
 import org.draken.usanami.explore.data.MediaSourcesRepository
 import org.draken.usanami.explore.data.SourcesSortOrder
-import tsuki.util.mapToSet
 import org.draken.usanami.settings.sources.model.SourceConfigItem
+import tsuki.util.mapToSet
 import javax.inject.Inject
 
 @ViewModelScoped
-class SourcesListProducer @Inject constructor(
-	lifecycle: ViewModelLifecycle,
-	@LocalizedAppContext private val context: Context,
-	private val repository: MediaSourcesRepository,
-	private val settings: AppSettings,
-) : InvalidationTracker.Observer(TABLE_SOURCES) {
+class SourcesListProducer
+	@Inject
+	constructor(
+		lifecycle: ViewModelLifecycle,
+		@LocalizedAppContext private val context: Context,
+		private val repository: MediaSourcesRepository,
+		private val settings: AppSettings,
+	) : InvalidationTracker.Observer(TABLE_SOURCES) {
+		private val scope = lifecycle.lifecycleScope
+		private var query: String = ""
 
-	private val scope = lifecycle.lifecycleScope
-	private var query: String = ""
-	val list = MutableStateFlow(emptyList<SourceConfigItem>())
+		@Volatile
+		var isSuspend: Boolean = false
+		val list = MutableStateFlow(emptyList<SourceConfigItem>())
 
-	private var job = scope.launch(Dispatchers.Default) {
-		list.value = buildList()
-	}
+		private var job =
+			scope.launch(Dispatchers.Default) {
+				list.value = buildList()
+			}
 
-	init {
-		settings.observeChanges()
-			.filter {
-				it == AppSettings.KEY_TIPS_CLOSED ||
+		init {
+			settings
+				.observeChanges()
+				.filter {
+					it == AppSettings.KEY_TIPS_CLOSED ||
 						it == AppSettings.KEY_DISABLE_NSFW ||
 						it == AppSettings.KEY_SOURCES_HIDE_BROKEN
-			}
-			.flowOn(Dispatchers.Default)
-			.onEach { onInvalidated(emptySet()) }
-			.launchIn(scope)
-	}
-
-	override fun onInvalidated(tables: Set<String>) {
-		val prevJob = job
-		job = scope.launch(Dispatchers.Default) {
-			prevJob.cancelAndJoin()
-			list.update { buildList() }
+				}.flowOn(Dispatchers.Default)
+				.onEach { onInvalidated(emptySet()) }
+				.launchIn(scope)
 		}
-	}
 
-	fun setQuery(value: String) {
-		this.query = value
-		onInvalidated(emptySet())
-	}
-
-	private suspend fun buildList(): List<SourceConfigItem> {
-		val enabledSources = repository.getEnabledSources().filter {
-            val unwrapped = it.unwrap()
-            unwrapped !is org.draken.usanami.core.parser.external.ExternalMediaSource &&
-            unwrapped !is org.draken.usanami.core.model.LocalMediaSource &&
-            unwrapped !is org.draken.usanami.core.model.TestMediaSource &&
-            unwrapped !is org.draken.usanami.core.model.UnknownMediaSource
-        }
-		val pinned = repository.getPinnedSources().mapToSet { it.name }
-		val isNsfwDisabled = settings.isNsfwContentDisabled
-		val isReorderAvailable = settings.sourcesSortOrder == SourcesSortOrder.MANUAL
-		val isDisableAvailable = !settings.isAllSourcesEnabled
-		val withTip = isReorderAvailable && settings.isTipEnabled(TIP_REORDER)
-		val enabledSet = enabledSources.toSet()
-		if (query.isNotEmpty()) {
-			return enabledSources.mapNotNull {
-				if (!it.getTitle(context).contains(query, ignoreCase = true)) {
-					return@mapNotNull null
+		override fun onInvalidated(tables: Set<String>) {
+			if (isSuspend) return
+			val prevJob = job
+			job =
+				scope.launch(Dispatchers.Default) {
+					prevJob.cancelAndJoin()
+					list.update { buildList() }
 				}
-				SourceConfigItem.SourceItem(
-					source = it,
-					isEnabled = it in enabledSet,
-					isDraggable = false,
-					isAvailable = !isNsfwDisabled || !it.isNsfw(),
-					isPinned = it.name in pinned,
-					isDisableAvailable = isDisableAvailable,
-				)
-			}.ifEmpty {
-				listOf(SourceConfigItem.EmptySearchResult)
-			}
 		}
-		val result = ArrayList<SourceConfigItem>(enabledSources.size + 1)
-		if (enabledSources.isNotEmpty()) {
-			if (withTip) {
-				result += SourceConfigItem.Tip(
-					TIP_REORDER,
-					R.drawable.ic_tap_reorder,
-					R.string.sources_reorder_tip,
-				)
-			}
-			enabledSources.mapTo(result) {
-				SourceConfigItem.SourceItem(
-					source = it,
-					isEnabled = true,
-					isDraggable = isReorderAvailable,
-					isAvailable = false,
-					isPinned = it.name in pinned,
-					isDisableAvailable = isDisableAvailable,
-				)
-			}
+
+		fun refresh() {
+			isSuspend = false
+			onInvalidated(emptySet())
 		}
-		return result
-	}
 
-	companion object {
+		fun setQuery(value: String) {
+			this.query = value
+			onInvalidated(emptySet())
+		}
 
-		const val TIP_REORDER = "src_reorder"
+		private suspend fun buildList(): List<SourceConfigItem> {
+			val enabledSources = repository.getEnabledSources().filter { it.isManageableSource() }
+			val pinned = repository.getPinnedSources().mapToSet { it.name }
+			val isNsfwDisabled = settings.isNsfwContentDisabled
+			val isReorderAvailable = settings.sourcesSortOrder == SourcesSortOrder.MANUAL
+			val isDisableAvailable = !settings.isAllSourcesEnabled
+			val withTip = isReorderAvailable && settings.isTipEnabled(TIP_REORDER)
+			val enabledSet = enabledSources.toSet()
+			if (query.isNotEmpty()) {
+				return enabledSources
+					.mapNotNull {
+						if (!it.getTitle(context).contains(query, ignoreCase = true)) {
+							return@mapNotNull null
+						}
+						SourceConfigItem.SourceItem(
+							source = it,
+							isEnabled = it in enabledSet,
+							isDraggable = false,
+							isAvailable = !isNsfwDisabled || !it.isNsfw(),
+							isPinned = it.name in pinned,
+							isDisableAvailable = isDisableAvailable,
+						)
+					}.ifEmpty {
+						listOf(SourceConfigItem.EmptySearchResult)
+					}
+			}
+			val result = ArrayList<SourceConfigItem>(enabledSources.size + 1)
+			if (enabledSources.isNotEmpty()) {
+				if (withTip) {
+					result +=
+						SourceConfigItem.Tip(
+							TIP_REORDER,
+							R.drawable.ic_tap_reorder,
+							R.string.sources_reorder_tip,
+						)
+				}
+				enabledSources.mapTo(result) {
+					SourceConfigItem.SourceItem(
+						source = it,
+						isEnabled = true,
+						isDraggable = isReorderAvailable,
+						isAvailable = false,
+						isPinned = it.name in pinned,
+						isDisableAvailable = isDisableAvailable,
+					)
+				}
+			}
+			return result
+		}
+
+		companion object {
+			const val TIP_REORDER = "src_reorder"
+		}
 	}
-}

@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:paddingStart="8dp"
+	android:paddingTop="8dp"
+	android:paddingEnd="8dp"
+	android:paddingBottom="4dp">
+
+	<com.google.android.material.button.MaterialButton
+		android:id="@+id/btnBack"
+		style="@style/Widget.Usanami.Player.IconButton"
+		android:layout_width="40dp"
+		android:layout_height="40dp"
+		android:layout_gravity="start|top"
+		android:contentDescription="@string/player_back"
+		app:icon="@drawable/ic_p_back" />
+
+	<com.google.android.material.button.MaterialButton
+		android:id="@+id/btnTopBookmark"
+		style="@style/Widget.Usanami.Player.IconButton"
+		android:layout_width="40dp"
+		android:layout_height="40dp"
+		android:layout_gravity="end|top"
+		android:layout_marginEnd="44dp"
+		android:contentDescription="@string/player_bookmark_action"
+		app:icon="@drawable/ic_bookmark_added" />
+
+	<com.google.android.material.button.MaterialButton
+		android:id="@+id/btnPip"
+		style="@style/Widget.Usanami.Player.IconButton"
+		android:layout_width="40dp"
+		android:layout_height="40dp"
+		android:layout_gravity="end|top"
+		android:contentDescription="@string/pip_mode"
+		app:icon="@drawable/ic_p_pip" />
+
+	<!-- Landscape-only controls kept as stubs so the shared binding stays non-null in portrait. -->
+	<LinearLayout
+		android:layout_width="wrap_content"
+		android:layout_height="wrap_content"
+		android:orientation="vertical"
+		android:visibility="gone">
+
+		<TextView
+			android:id="@+id/tvTitle"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content" />
+
+		<include
+			android:id="@+id/episodesPill"
+			layout="@layout/view_episodes_pill"
+			android:layout_width="wrap_content"
+			android:layout_height="32dp" />
+
+		<TextView
+			android:id="@+id/tvQualityBadge"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content" />
+
+		<TextView
+			android:id="@+id/tvSubtitleLabel"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content" />
+
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/btnDownload"
+			style="@style/Widget.Usanami.Player.IconButton"
+			android:layout_width="40dp"
+			android:layout_height="40dp"
+			android:contentDescription="@string/download"
+			app:icon="@drawable/ic_p_download" />
+	</LinearLayout>
+</FrameLayout>

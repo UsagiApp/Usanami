@@ -9,6 +9,8 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import androidx.core.text.inSpans
+import org.draken.tsukimix.core.parser.external.NativeExtManager
+import org.draken.tsukimix.core.parser.external.model.ExtInstalled
 import org.draken.usanami.R
 import org.draken.usanami.core.parser.external.ExternalMediaSource
 import org.draken.usanami.core.util.ext.getDisplayName
@@ -17,7 +19,9 @@ import org.draken.usanami.core.util.ext.toLocaleOrNull
 import tsuki.model.ContentType
 import tsuki.model.MediaSource
 import tsuki.util.splitTwoParts
+import java.net.URI
 import java.util.Locale
+import org.draken.tsukimix.core.parser.external.model.Anime as ExternalSource
 
 data class PluginMediaSource(val delegate: MediaSource, val jarName: String) : MediaSource {
     override val name: String
@@ -37,6 +41,52 @@ data class PluginMediaSource(val delegate: MediaSource, val jarName: String) : M
 
     override val isBroken: Boolean
         get() = delegate.isBroken
+}
+
+object DirectExternalPluginMetadata {
+	@Volatile
+	private var names: Map<String, String> = emptyMap()
+
+	fun update(
+		installed: Collection<ExtInstalled>,
+		resolver: ((String) -> String?)? = null,
+	) {
+		names =
+			installed
+				.mapNotNull { r ->
+					val name =
+						resolver?.invoke(r.repositoryUrl)
+							?: if (r.repositoryUrl.startsWith("local:") ||
+								r.repositoryUrl.startsWith("installed:")
+							) {
+								r.name
+									.removePrefix("Extension: ")
+									.removePrefix("Extension - ")
+									.trim()
+									.ifBlank { "Local" }
+							} else {
+								deriveName(r.repositoryUrl)
+							}
+					name?.let { r.packageName to it }
+				}.toMap()
+	}
+
+	fun get(packageName: String): String? = names[packageName]
+
+	fun deriveName(url: String): String? =
+		runCatching {
+			val uri = URI(url)
+			val host = uri.host?.lowercase(Locale.ROOT).orEmpty()
+			if (host.endsWith(".github.io")) {
+				host.removeSuffix(".github.io")
+			} else {
+				uri.path
+					.trim('/')
+					.split('/')
+					.firstOrNull { it.isNotBlank() }
+					?.replaceFirstChar { it.titlecase(Locale.ROOT) } ?: host.takeIf { it.isNotBlank() }
+			}
+		}.getOrNull()
 }
 
 data object LocalMediaSource : MediaSource {
@@ -67,12 +117,16 @@ fun MediaSource(name: String?): MediaSource {
 	if (name.startsWith("content:")) {
 		val parts = name.substringAfter(':').splitTwoParts('/') ?: return UnknownMediaSource
 		return ExternalMediaSource(packageName = parts.first, authority = parts.second)
+	} else if (name.startsWith("EXTERNAL_")) {
+		NativeExtManager.getByName(name)?.let { return it }
+		org.draken.tsukimix.core.parser.external.ExtensionManager
+			.getByName(name)
+			?.let { return it }
 	}
 	MediaSourceRegistry.resolveByName(name)?.let { return it }
 	// Backward compatibility for loaded database items saved as '1.jar:MANGADEX'
 	if (name.contains(':')) {
-		val name = name.substringAfter(":")
-		MediaSourceRegistry.resolveByName(name)?.let { return it }
+		MediaSourceRegistry.resolveByName(name.substringAfter(":"))?.let { return it }
 	}
 	return UnresolvedMediaSource(name)
 }
@@ -88,6 +142,14 @@ fun String.toBackupSourceName(): String {
 fun Collection<String>.toMediaSources() = map(::MediaSource)
 
 fun MediaSource.isNsfw(): Boolean = contentType == ContentType.HENTAI
+
+fun MediaSource.resolve(): MediaSource =
+	if (this is UnresolvedMediaSource) {
+		val resolved = MediaSource(this.name)
+		if (resolved !is UnresolvedMediaSource) resolved else this
+	} else {
+		this
+	}
 
 @get:StringRes
 val ContentType.titleResId
@@ -109,30 +171,69 @@ val ContentType.titleResId
 tailrec fun MediaSource.unwrap(): MediaSource = when (this) {
     is MediaSourceInfo -> mangaSource.unwrap()
     is PluginMediaSource -> delegate.unwrap()
+    is ExternalSource -> this
     else -> this
 }
 
 fun MediaSource.getLocale(): Locale? = locale.toLocaleOrNull()
 
+fun MediaSource.isExternalSource(): Boolean =
+	when (val source = unwrap()) {
+		is ExternalMediaSource, is ExternalSource -> true
+		else -> false
+	}
+
+fun MediaSource.isManageableSource(): Boolean =
+	when (unwrap()) {
+		is LocalMediaSource, is TestMediaSource, is UnknownMediaSource -> false
+		else -> true
+	}
+
+fun MediaSource.externalPackageName(): String? =
+	when (val source = unwrap()) {
+		is ExternalMediaSource -> source.packageName
+		is ExternalSource -> source.pkgName.takeIf { source.isPreInstalled }
+		else -> null
+	}
+
 fun MediaSource.getSummary(context: Context): String? {
-	val baseSummary = when {
-		this is MediaSourceInfo && mangaSource is ExternalMediaSource -> context.getString(R.string.external_source)
-		this is ExternalMediaSource -> context.getString(R.string.external_source)
-		this === LocalMediaSource || this === TestMediaSource || this === UnknownMediaSource -> null
+	val baseSummary = when (val source = unwrap()) {
+		is ExternalSource -> {
+			val type = context.getString(source.contentType.titleResId)
+			val language =
+				if (source.locale.equals("all", true) || source.hasLanguageSuffix) {
+					context.getString(R.string.various_languages)
+				} else {
+					source.locale.toLocaleOrNull().getDisplayName(context)
+				}
+			val label =
+				if (source.isPreInstalled) {
+					context.getString(R.string.external_source)
+				} else {
+					DirectExternalPluginMetadata.get(source.pkgName)
+						?: context.getString(R.string.external_source)
+				}
+			"$type, $language • $label"
+		}
+
+		is ExternalMediaSource -> context.getString(R.string.external_source)
+
+		LocalMediaSource, TestMediaSource, UnknownMediaSource -> null
+
 		else -> {
 			val type = context.getString(contentType.titleResId)
-			val loc = locale.toLocale().getDisplayName(context)
+			val loc =
+				if (locale.equals("all", true) || locale.isBlank()) {
+					context.getString(R.string.various_languages)
+				} else {
+					locale.toLocale().getDisplayName(context)
+				}
 			context.getString(R.string.source_summary_pattern, type, loc)
 		}
 	}
-	val pluginSource = when (this) {
-		is PluginMediaSource -> this
-		is MediaSourceInfo -> mangaSource as? PluginMediaSource
-		else -> null
-	}
-	return if (pluginSource != null && baseSummary != null) {
-		"$baseSummary • ${pluginSource.jarName}"
-	} else pluginSource?.jarName ?: baseSummary
+	val pluginSource = (this as? PluginMediaSource) ?: (this as? MediaSourceInfo)?.mangaSource as? PluginMediaSource
+	val pLabel = pluginSource?.jarName?.removeSuffix(".jar")?.removeSuffix(".apk")
+	return if (pLabel != null && baseSummary != null) "$baseSummary • $pLabel" else pLabel ?: baseSummary
 }
 
 fun MediaSource.getTitle(context: Context): String = when {
@@ -140,6 +241,7 @@ fun MediaSource.getTitle(context: Context): String = when {
 	this === TestMediaSource -> context.getString(R.string.test_parser)
 	this is ExternalMediaSource -> this.resolveName(context)
 	this is MediaSourceInfo && mangaSource is ExternalMediaSource -> mangaSource.resolveName(context)
+	this is ExternalSource -> this.displayName
 	this === UnknownMediaSource -> context.getString(R.string.unknown)
 	else -> title
 }

@@ -471,7 +471,7 @@
 
 	<androidx.fragment.app.FragmentContainerView
 		android:id="@+id/container_bottom_sheet"
-		android:name="org.draken.usanami.details.ui.pager.ChaptersPagesSheet"
+		android:name="org.draken.usanami.details.ui.pager.EpisodesPagesSheet"
 		style="@style/Widget.Material3.BottomSheet"
 		android:layout_width="match_parent"
 		android:layout_height="match_parent"

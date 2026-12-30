@@ -3,9 +3,6 @@ package org.draken.usanami.settings.sources
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
-import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
-import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -14,39 +11,68 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
+import org.draken.tsukimix.core.parser.external.ExtensionProvider
+import org.draken.tsukimix.core.parser.external.NativeExtManager
 import org.draken.usanami.core.ui.BaseViewModel
 import org.draken.usanami.explore.data.MediaSourcesRepository
 import javax.inject.Inject
 
 @HiltViewModel
-class SourcesSettingsViewModel @Inject constructor(
-	sourcesRepository: MediaSourcesRepository,
-	@ApplicationContext private val context: Context,
-) : BaseViewModel() {
+class SourcesSettingsViewModel
+	@Inject
+	constructor(
+		sourcesRepository: MediaSourcesRepository,
+		private val catalogProvider: ExtensionProvider,
+		private val directManager: NativeExtManager,
+		@param:ApplicationContext private val context: Context,
+	) : BaseViewModel() {
+		private val linksHandlerActivity = ComponentName(context, "org.draken.usanami.details.ui.DetailsByLinkActivity")
 
-	private val linksHandlerActivity = ComponentName(context, "org.draken.usanami.details.ui.DetailsByLinkActivity")
+		val sourceCounts =
+			sourcesRepository
+				.observeManageableSourcesCount()
+				.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, 0 to 0)
+		val externalPluginCount = MutableStateFlow(calcExternalCount())
+		val availableSourcesCount =
+			sourcesRepository
+				.observeAvailableSourcesCount()
+				.withErrorHandling()
+				.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, -1)
+		val isLinksEnabled = MutableStateFlow(isLinksEnabled())
 
-	val enabledSourcesCount = sourcesRepository.observeEnabledSourcesCount()
-		.withErrorHandling()
-		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, -1)
+		init {
+			refreshExternalCounts()
+		}
 
-	val availableSourcesCount = sourcesRepository.observeAvailableSourcesCount()
-		.withErrorHandling()
-		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, -1)
+		private fun calcExternalCount(): Int {
+			val cached = catalogProvider.getSavedRepositories().map { catalogProvider.canonicalKey(it) }
+			val inst = directManager.installed.value.map { catalogProvider.canonicalKey(it.repositoryUrl) }
+			return (cached + inst).filter { it.isNotBlank() }.toSet().size
+		}
 
-	val isLinksEnabled = MutableStateFlow(isLinksEnabled())
+		fun refreshExternalCounts() {
+			launchJob(Dispatchers.Default) {
+				val arts = catalogProvider.loadSavedCached()
+				val artKeys = arts.map { catalogProvider.canonicalKey(it.repositoryUrl) }
+				val instKeys =
+					directManager.installed.value.map {
+						catalogProvider.canonicalKey(it.repositoryUrl)
+					}
+				val repos = (artKeys + instKeys).filter { it.isNotBlank() }.toSet()
+				externalPluginCount.value = repos.size
+			}
+		}
 
-	fun setLinksEnabled(isEnabled: Boolean) {
-		context.packageManager.setComponentEnabledSetting(
-			linksHandlerActivity,
-			if (isEnabled) COMPONENT_ENABLED_STATE_ENABLED else COMPONENT_ENABLED_STATE_DISABLED,
-			PackageManager.DONT_KILL_APP,
-		)
-		isLinksEnabled.value = isLinksEnabled()
+		fun setLinksEnabled(isEnabled: Boolean) {
+			context.packageManager.setComponentEnabledSetting(
+				linksHandlerActivity,
+				if (isEnabled) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+				PackageManager.DONT_KILL_APP,
+			)
+			isLinksEnabled.value = isEnabled
+		}
+
+		private fun isLinksEnabled(): Boolean =
+			context.packageManager.getComponentEnabledSetting(linksHandlerActivity) ==
+				PackageManager.COMPONENT_ENABLED_STATE_ENABLED
 	}
-
-	private fun isLinksEnabled(): Boolean {
-		val state = context.packageManager.getComponentEnabledSetting(linksHandlerActivity)
-		return state == COMPONENT_ENABLED_STATE_ENABLED || state == COMPONENT_ENABLED_STATE_DEFAULT
-	}
-}

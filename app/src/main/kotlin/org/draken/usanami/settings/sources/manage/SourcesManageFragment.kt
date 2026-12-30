@@ -1,5 +1,8 @@
 package org.draken.usanami.settings.sources.manage
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.Menu
@@ -16,6 +19,7 @@ import androidx.recyclerview.widget.RecyclerView
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import org.draken.usanami.R
+import org.draken.usanami.core.model.externalPackageName
 import org.draken.usanami.core.nav.AppRouter
 import org.draken.usanami.core.nav.router
 import org.draken.usanami.core.os.AppShortcutManager
@@ -42,12 +46,12 @@ import org.draken.usanami.settings.sources.adapter.SourceConfigListener
 import org.draken.usanami.settings.sources.model.SourceConfigItem
 import javax.inject.Inject
 
+@Suppress("DEPRECATION")
 @AndroidEntryPoint
 class SourcesManageFragment :
 	BaseFragment<FragmentSettingsSourcesBinding>(),
 	SourceConfigListener,
 	RecyclerViewOwner {
-
 	@Inject
 	lateinit var settings: AppSettings
 
@@ -72,12 +76,14 @@ class SourcesManageFragment :
 	) {
 		super.onViewBindingCreated(binding, savedInstanceState)
 		sourcesAdapter = SourceConfigAdapter(this)
+		binding.fabImport.visibility = View.GONE
 		with(binding.recyclerView) {
 			setHasFixedSize(true)
 			adapter = sourcesAdapter
-			reorderHelper = ItemTouchHelper(SourcesReorderCallback()).also {
-				it.attachToRecyclerView(this)
-			}
+			reorderHelper =
+				ItemTouchHelper(SourcesReorderCallback()).also {
+					it.attachToRecyclerView(this)
+				}
 		}
 		viewModel.content.observe(viewLifecycleOwner, checkNotNull(sourcesAdapter))
 		viewModel.onActionDone.observeEvent(
@@ -87,7 +93,10 @@ class SourcesManageFragment :
 		addMenuProvider(SourcesMenuProvider())
 	}
 
-	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
+	override fun onApplyWindowInsets(
+		v: View,
+		insets: WindowInsetsCompat,
+	): WindowInsetsCompat {
 		val barsInsets = insets.systemBarsInsets
 		val isTablet = !resources.getBoolean(R.bool.is_tablet)
 		val isMaster = container?.id == R.id.container_master
@@ -100,9 +109,9 @@ class SourcesManageFragment :
 		return insets.consumeAllSystemBarsInsets()
 	}
 
-	override fun onResume() {
-		super.onResume()
-		activity?.setTitle(R.string.manage_sources)
+	override fun onStart() {
+		super.onStart()
+		(activity as? SettingsActivity)?.setSectionTitle(getString(R.string.manage_sources))
 	}
 
 	override fun onDestroyView() {
@@ -133,8 +142,27 @@ class SourcesManageFragment :
 		viewModel.setPinned(item.source, !item.isPinned)
 	}
 
-	override fun onItemEnabledChanged(item: SourceConfigItem.SourceItem, isEnabled: Boolean) {
-		viewModel.setEnabled(item.source, isEnabled)
+	override fun onItemEnabledChanged(
+		item: SourceConfigItem.SourceItem,
+		isEnabled: Boolean,
+	) {
+		val packageName = item.source.externalPackageName()
+		if (!isEnabled && packageName != null) {
+			uninstallExternalPackage(packageName)
+		} else {
+			viewModel.setEnabled(item.source, isEnabled)
+		}
+	}
+
+	private fun uninstallExternalPackage(packageName: String) {
+		val action =
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+				Intent.ACTION_DELETE
+			} else {
+				@Suppress("DEPRECATION")
+				Intent.ACTION_UNINSTALL_PACKAGE
+			}
+		startActivity(Intent(action, Uri.fromParts("package", packageName, null)))
 	}
 
 	override fun onCloseTip(tip: SourceConfigItem.Tip) {
@@ -145,8 +173,10 @@ class SourcesManageFragment :
 		MenuProvider,
 		MenuItem.OnActionExpandListener,
 		SearchView.OnQueryTextListener {
-
-		override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
+		override fun onCreateMenu(
+			menu: Menu,
+			menuInflater: MenuInflater,
+		) {
 			menuInflater.inflate(R.menu.opt_sources, menu)
 			val searchMenuItem = menu.findItem(R.id.action_search)
 			searchMenuItem.setOnActionExpandListener(this)
@@ -156,24 +186,27 @@ class SourcesManageFragment :
 			searchView.queryHint = searchMenuItem.title
 		}
 
-		override fun onMenuItemSelected(menuItem: MenuItem): Boolean = when (menuItem.itemId) {
-			R.id.action_catalog -> {
-				router.openSourcesCatalog()
-				true
-			}
+		override fun onMenuItemSelected(menuItem: MenuItem): Boolean =
+			when (menuItem.itemId) {
+				R.id.action_catalog -> {
+					router.openSourcesCatalog()
+					true
+				}
 
-			R.id.action_disable_all -> {
-				viewModel.disableAll()
-				true
-			}
+				R.id.action_disable_all -> {
+					viewModel.disableAll()
+					true
+				}
 
-			R.id.action_no_nsfw -> {
-				settings.isNsfwContentDisabled = !menuItem.isChecked
-				true
-			}
+				R.id.action_no_nsfw -> {
+					settings.isNsfwContentDisabled = !menuItem.isChecked
+					true
+				}
 
-			else -> false
-		}
+				else -> {
+					false
+				}
+			}
 
 		override fun onPrepareMenu(menu: Menu) {
 			super.onPrepareMenu(menu)
@@ -200,11 +233,11 @@ class SourcesManageFragment :
 		}
 	}
 
-	private inner class SourcesReorderCallback : ItemTouchHelper.SimpleCallback(
-		ItemTouchHelper.DOWN or ItemTouchHelper.UP,
-		ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT,
-	) {
-
+	private inner class SourcesReorderCallback :
+		ItemTouchHelper.SimpleCallback(
+			ItemTouchHelper.DOWN or ItemTouchHelper.UP,
+			ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT,
+		) {
 		override fun onMove(
 			recyclerView: RecyclerView,
 			viewHolder: RecyclerView.ViewHolder,
@@ -228,10 +261,12 @@ class SourcesManageFragment :
 			recyclerView: RecyclerView,
 			current: RecyclerView.ViewHolder,
 			target: RecyclerView.ViewHolder,
-		): Boolean = current.itemViewType == target.itemViewType && viewModel.canReorder(
-			current.bindingAdapterPosition,
-			target.bindingAdapterPosition,
-		)
+		): Boolean =
+			current.itemViewType == target.itemViewType &&
+				viewModel.canReorder(
+					current.bindingAdapterPosition,
+					target.bindingAdapterPosition,
+				)
 
 		override fun getDragDirs(
 			recyclerView: RecyclerView,
@@ -257,7 +292,10 @@ class SourcesManageFragment :
 			}
 		}
 
-		override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
+		override fun onSwiped(
+			viewHolder: RecyclerView.ViewHolder,
+			direction: Int,
+		) {
 			val item = viewHolder.getItem(SourceConfigItem.Tip::class.java)
 			if (item != null) {
 				viewModel.onTipClosed(item)
@@ -266,9 +304,23 @@ class SourcesManageFragment :
 
 		override fun isLongPressDragEnabled() = true
 
-		override fun clearView(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder) {
+		override fun onSelectedChanged(
+			view: RecyclerView.ViewHolder?,
+			state: Int,
+		) {
+			super.onSelectedChanged(view, state)
+			if (state == ItemTouchHelper.ACTION_STATE_DRAG) {
+				viewModel.setSuspend(true)
+			}
+		}
+
+		override fun clearView(
+			recyclerView: RecyclerView,
+			viewHolder: RecyclerView.ViewHolder,
+		) {
 			super.clearView(recyclerView, viewHolder)
 			viewModel.saveSourcesOrder(sourcesAdapter?.items ?: return)
+			viewModel.setSuspend(false)
 		}
 	}
 }

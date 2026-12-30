@@ -30,3 +30,13 @@ dependencyResolutionManagement {
 
 include ':app'
 rootProject.name = "Usanami"
+
+// Use the sibling Unm-TsukiMix checkout when developing locally; otherwise the
+// JitPack artifact declared in gradle/libs.versions.toml is used.
+if (file('../Unm-TsukiMix').exists()) {
+	includeBuild('../Unm-TsukiMix') {
+		dependencySubstitution {
+			substitute module('com.github.UsagiApp:Unm-TsukiMix') using project(':library')
+		}
+	}
+}

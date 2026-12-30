@@ -30,17 +30,26 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import okhttp3.OkHttpClient
+import org.draken.tsukimix.core.parser.external.ExtRuntime
+import org.draken.tsukimix.core.parser.external.ExtensionProvider
+import org.draken.tsukimix.core.parser.external.NativeExtManager
+import org.draken.tsukimix.core.parser.external.RuntimeInitializer
+import org.draken.tsukimix.core.parser.external.model.Anime
 import org.draken.usanami.BuildConfig
 import org.draken.usanami.backups.domain.BackupObserver
 import org.draken.usanami.core.db.MediaDatabase
 import org.draken.usanami.core.exceptions.resolve.CaptchaHandler
 import org.draken.usanami.core.image.AvifImageDecoder
 import org.draken.usanami.core.image.CbzFetcher
+import org.draken.usanami.core.image.ExternalSourceFetcher
 import org.draken.usanami.core.image.MediaSourceHeaderInterceptor
+import org.draken.usanami.core.model.MediaSourceRegistry
+import org.draken.usanami.core.network.BaseHttpClient
 import org.draken.usanami.core.network.MediaHttpClient
 import org.draken.usanami.core.network.imageproxy.ImageProxyInterceptor
 import org.draken.usanami.core.os.AppShortcutManager
 import org.draken.usanami.core.os.NetworkState
+import org.draken.usanami.core.network.webview.WebViewExecutor
 import org.draken.usanami.core.parser.MediaLoaderContextImpl
 import org.draken.usanami.core.parser.favicon.FaviconFetcher
 import org.draken.usanami.core.prefs.AppSettings
@@ -61,11 +70,16 @@ import org.draken.usanami.main.domain.CoverRestoreInterceptor
 import org.draken.usanami.main.ui.protect.AppProtectHelper
 import org.draken.usanami.main.ui.protect.ScreenshotPolicyHelper
 import tsuki.MediaLoaderContext
+import tsuki.network.UserAgents
 import org.draken.usanami.search.ui.MediaSuggestionsProvider
 import org.draken.usanami.sync.domain.SyncController
 import org.draken.usanami.widget.WidgetUpdater
 import javax.inject.Provider
 import javax.inject.Singleton
+import org.draken.tsukimix.core.parser.external.ExtensionBridge as Bridge
+import org.draken.tsukimix.core.parser.external.ExtensionLoader as Loader
+import org.draken.tsukimix.core.parser.external.ExtensionManager as Manager
+import org.draken.usanami.core.model.DirectExternalPluginMetadata as Metadata
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -126,6 +140,7 @@ interface AppModule {
 				.allowRgb565(context.isLowRamDevice())
 				.eventListener(captchaHandler)
 				.components {
+					add(ExternalSourceFetcher.Factory())
 					add(
 						OkHttpNetworkFetcherFactory(
 							callFactory = okHttpClientLazy::value,
@@ -219,5 +234,90 @@ interface AppModule {
 			defaultSize = FileSize.MEGABYTES.convert(8, FileSize.BYTES),
 			minSize = FileSize.MEGABYTES.convert(2, FileSize.BYTES),
 		)
+
+		@Provides
+		@Singleton
+		fun provideInjektBridge(
+			@ApplicationContext context: Context,
+			@MediaHttpClient httpClient: OkHttpClient,
+			webViewExecutor: WebViewExecutor,
+		): Bridge =
+			Bridge(
+				context = context,
+				httpClient = httpClient,
+				defaultUserAgentProvider = {
+					webViewExecutor.defaultUserAgent
+						?.replace(Regex("; Android .*?\\)"), "; Android 16; K)")
+						?.replace(Regex("Version/.* Chrome/"), "Chrome/")
+						?: UserAgents.CHROME_MOBILE
+				},
+				javaScriptEvaluator = { script -> webViewExecutor.evaluateJs(null, script) },
+			)
+
+		@Provides
+		@Singleton
+		fun provideExternalLoader(injektBridge: Provider<Bridge>): Loader = Loader { injektBridge.get() }
+
+		@Provides
+		@Singleton
+		fun provideExternalManager(
+			@ApplicationContext context: Context,
+			loader: Loader,
+		): Manager = Manager(context, loader)
+
+		@Provides
+		@Singleton
+		fun provideNativeExtManager(
+			@ApplicationContext context: Context,
+			@BaseHttpClient httpClient: OkHttpClient,
+			injektBridge: Bridge,
+		): NativeExtManager = NativeExtManager(context, httpClient, injektBridge)
+
+		@Provides
+		@Singleton
+		fun provideExtensionProvider(
+			@ApplicationContext context: Context,
+			@BaseHttpClient httpClient: OkHttpClient,
+		): ExtensionProvider = ExtensionProvider(context, httpClient)
+
+		@Provides
+		@Singleton
+		fun provideExtRuntime(
+			installedManager: Manager,
+			directManager: NativeExtManager,
+			catalogProvider: ExtensionProvider,
+			database: MediaDatabase,
+			settings: AppSettings,
+		): ExtRuntime =
+			ExtRuntime(
+				installedManager = installedManager,
+				directManager = directManager,
+				disabledSourceProvider =
+					{
+						if (settings.isAllSourcesEnabled) {
+							emptySet()
+						} else {
+							database
+								.getSourcesDao()
+								.findAll()
+								.asSequence()
+								.filterNot { it.isEnabled }
+								.map { it.source }
+								.toSet()
+						}
+					},
+				sourcesPublisher =
+					{ sources ->
+						Metadata.update(directManager.installed.value) { catalogProvider.repositoryName(it) }
+						val non = MediaSourceRegistry.sources.filterNot { it is Anime }
+						MediaSourceRegistry.publish(non + sources)
+					},
+			)
+
+		@Provides
+		@Singleton
+		fun provideExtRuntimeInitializer(
+			extRuntime: Provider<ExtRuntime>,
+		): RuntimeInitializer = RuntimeInitializer { extRuntime.get() }
 	}
 }

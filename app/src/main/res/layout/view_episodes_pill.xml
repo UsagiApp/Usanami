@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	android:layout_width="wrap_content"
+	android:layout_height="32dp"
+	android:clickable="true"
+	android:focusable="true"
+	app:cardBackgroundColor="?attr/colorSecondaryContainer"
+	app:cardCornerRadius="16dp"
+	app:cardElevation="0dp"
+	app:rippleColor="?attr/colorOnSecondaryContainer"
+	app:strokeWidth="0dp">
+
+	<LinearLayout
+		android:layout_width="wrap_content"
+		android:layout_height="match_parent"
+		android:gravity="center_vertical"
+		android:orientation="horizontal"
+		android:paddingStart="10dp"
+		android:paddingEnd="6dp">
+
+		<ImageView
+			android:layout_width="16dp"
+			android:layout_height="16dp"
+			android:importantForAccessibility="no"
+			android:src="@drawable/ic_p_playlist"
+			app:tint="?attr/colorOnSecondaryContainer" />
+
+		<TextView
+			android:id="@+id/tvEpisodesPill"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_marginStart="4dp"
+			android:fontFeatureSettings="tnum"
+			android:maxLines="1"
+			android:textAppearance="?attr/textAppearanceLabelLarge"
+			android:textColor="?attr/colorOnSecondaryContainer" />
+
+		<ImageView
+			android:layout_width="16dp"
+			android:layout_height="16dp"
+			android:layout_marginStart="2dp"
+			android:importantForAccessibility="no"
+			android:src="@drawable/ic_p_chevron"
+			app:tint="?attr/colorOnSecondaryContainer" />
+	</LinearLayout>
+</com.google.android.material.card.MaterialCardView>
