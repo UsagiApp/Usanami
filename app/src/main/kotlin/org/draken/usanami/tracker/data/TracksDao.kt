@@ -22,7 +22,7 @@ abstract class TracksDao : MediaQueryBuilder.ConditionCallback {
 	abstract fun observeAll(): Flow<List<TrackWithMedia>>
 
 	@Query("SELECT manga_id FROM tracks")
-	abstract suspend fun findAllIds(): LongArray
+	abstract suspend fun findAllIds(): List<Long>
 
 	@Query("SELECT * FROM tracks WHERE manga_id = :mediaId")
 	abstract suspend fun find(mediaId: Long): TrackEntity?

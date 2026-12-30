@@ -72,10 +72,10 @@ abstract class SuggestionDao : MediaQueryBuilder.ConditionCallback {
 	}
 
 	@Query("SELECT * FROM manga WHERE manga_id IN (:ids)")
-	protected abstract suspend fun getByIds(ids: LongArray): List<MediaWithTags>
+	protected abstract suspend fun getByIds(ids: Collection<Long>): List<MediaWithTags>
 
 	@Query("SELECT manga_id FROM suggestions ORDER BY RANDOM() LIMIT :limit")
-	protected abstract suspend fun getRandomIds(limit: Int): LongArray
+	protected abstract suspend fun getRandomIds(limit: Int): List<Long>
 
 	@Transaction
 	@RawQuery(observedEntities = [SuggestionEntity::class])

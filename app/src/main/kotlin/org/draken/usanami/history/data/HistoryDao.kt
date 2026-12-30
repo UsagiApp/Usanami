@@ -77,7 +77,7 @@ abstract class HistoryDao : MediaQueryBuilder.ConditionCallback {
 	)
 
 	@Query("SELECT manga_id FROM history WHERE deleted_at = 0")
-	abstract suspend fun findAllIds(): LongArray
+	abstract suspend fun findAllIds(): List<Long>
 
 	@Query(
 		"""SELECT tags.* FROM tags

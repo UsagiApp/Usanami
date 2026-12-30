@@ -3,7 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
 	id 'com.android.application'
 	id 'kotlin-android'
-	id 'com.google.devtools.ksp'
+	id 'kotlin-kapt'
 	id 'kotlin-parcelize'
 	id 'dagger.hilt.android.plugin'
 	id 'androidx.room'
@@ -23,9 +23,6 @@ android {
 		versionName = '0.1.0'
 		generatedDensities = []
 		testInstrumentationRunner 'org.draken.usanami.HiltTestRunner'
-		ksp {
-			arg('room.generateKotlin', 'true')
-		}
 		androidResources {
 			// https://issuetracker.google.com/issues/408030127
 			generateLocaleConfig false
@@ -153,7 +150,7 @@ dependencies {
 
 	implementation libs.androidx.room.runtime
 	implementation libs.androidx.room.ktx
-	ksp libs.androidx.room.compiler
+	kapt libs.androidx.room.compiler
 
 	implementation libs.okhttp
 	implementation libs.okhttp.tls
@@ -165,9 +162,9 @@ dependencies {
 	implementation libs.adapterdelegates.viewbinding
 
 	implementation libs.hilt.android
-	ksp libs.hilt.compiler
+	kapt libs.hilt.compiler
 	implementation libs.androidx.hilt.work
-	ksp libs.androidx.hilt.compiler
+	kapt libs.androidx.hilt.compiler
 
 	implementation libs.coil.core
 	implementation libs.coil.network
@@ -204,5 +201,5 @@ dependencies {
 	androidTestImplementation libs.moshi.kotlin
 
 	androidTestImplementation libs.hilt.android.testing
-	kspAndroidTest libs.hilt.android.compiler
+	kaptAndroidTest libs.hilt.android.compiler
 }

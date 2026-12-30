@@ -83,11 +83,11 @@ abstract class MediaSourcesDao {
 	abstract suspend fun renameSourcePrimaryKey(oldKey: String, newKey: String): Int
 
 	@Transaction
-	open suspend fun mergeLegacyPluginSourceKeys(short: String, compound: String) {
-		val shortRow = findByKey(short) ?: return
+	open suspend fun mergeLegacyPluginSourceKeys(shortKey: String, compound: String) {
+		val shortRow = findByKey(shortKey) ?: return
 		val compoundRow = findByKey(compound)
 		if (compoundRow == null) {
-			renameSourcePrimaryKey(short, compound)
+			renameSourcePrimaryKey(shortKey, compound)
 			return
 		}
 		val merged = compoundRow.copy(
@@ -99,7 +99,7 @@ abstract class MediaSourcesDao {
 			cfState = if (shortRow.cfState != 0) shortRow.cfState else compoundRow.cfState,
 		)
 		upsert(merged)
-		deleteByKey(short)
+		deleteByKey(shortKey)
 	}
 
 	fun observeAll(enabledOnly: Boolean, order: SourcesSortOrder): Flow<List<MediaSourceEntity>> =

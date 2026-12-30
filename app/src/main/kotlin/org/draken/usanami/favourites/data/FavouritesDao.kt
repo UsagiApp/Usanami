@@ -59,7 +59,7 @@ abstract class FavouritesDao : MediaQueryBuilder.ConditionCallback {
 	abstract suspend fun findAllRaw(offset: Int, limit: Int): List<FavouriteMedia>
 
 	@Query("SELECT DISTINCT manga_id FROM favourites WHERE deleted_at = 0 AND category_id IN (SELECT category_id FROM favourite_categories WHERE track = 1 AND deleted_at = 0)")
-	abstract suspend fun findIdsWithTrack(): LongArray
+	abstract suspend fun findIdsWithTrack(): List<Long>
 
 	@Transaction
 	@Query(
@@ -69,7 +69,7 @@ abstract class FavouritesDao : MediaQueryBuilder.ConditionCallback {
 	abstract suspend fun findAll(categoryId: Long): List<FavouriteMedia>
 
 	@Query("SELECT manga_id FROM favourites WHERE category_id = :categoryId AND deleted_at = 0 ORDER BY sort_key ASC, created_at DESC")
-	abstract suspend fun findAllIds(categoryId: Long): LongArray
+	abstract suspend fun findAllIds(categoryId: Long): List<Long>
 
 	fun observeAll(
 		categoryId: Long,
