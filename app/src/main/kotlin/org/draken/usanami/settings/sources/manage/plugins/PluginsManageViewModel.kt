@@ -88,9 +88,16 @@ class PluginsManageViewModel @Inject constructor(
 	}
 
 	suspend fun resolveGithubReleases(input: String): List<ExternalPluginDto> = withContext(Dispatchers.Default) {
-		val repository = updatePluginsProvider.resolve(input) ?: return@withContext emptyList()
-		val tag = updatePluginsProvider.requestTag(repository) ?: return@withContext emptyList()
-		updatePluginsProvider.requestPlugins(repository, tag)
+		val repository = updatePluginsProvider.resolve(input)
+		if (repository != null) {
+			val tag = updatePluginsProvider.requestTag(repository)
+			if (tag != null) {
+				val releases = updatePluginsProvider.requestPlugins(repository, tag)
+				if (releases.isNotEmpty()) return@withContext releases
+			}
+		}
+		val animeRepo = updatePluginsProvider.resolveAnimeRepo(input) ?: return@withContext emptyList()
+		updatePluginsProvider.requestAnimeRepoPlugins(animeRepo)
 	}
 
 	suspend fun importFromUri(uri: Uri, fileName: String): Boolean = withContext(Dispatchers.Default) {

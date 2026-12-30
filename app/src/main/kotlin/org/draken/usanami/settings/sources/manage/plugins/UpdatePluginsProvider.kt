@@ -93,11 +93,53 @@ class UpdatePluginsProvider @Inject constructor(
 	}
 
 	suspend fun requestRelease(repository: String, name: String? = null): ExternalPluginDto? {
-		val tag = requestTag(repository) ?: return null
-		val releases = requestPlugins(repository, tag)
-		if (releases.isEmpty()) return null
-		if (name != null) releases.find { it.fileName == name }?.let { return it }
-		return releases.firstOrNull()
+		val tag = requestTag(repository)
+		if (tag != null) {
+			val releases = requestPlugins(repository, tag)
+			if (releases.isNotEmpty()) {
+				if (name != null) releases.find { it.fileName == name }?.let { return it }
+				return releases.firstOrNull()
+			}
+		}
+		val repo = resolveAnimeRepo(repository) ?: return null
+		val extensions = requestAnimeRepoPlugins(repo)
+		if (name != null) extensions.find { it.fileName == name || it.fileName.removeSuffix(".apk") == name.removeSuffix(".jar").removeSuffix(".apk") }?.let { return it }
+		return extensions.firstOrNull()
+	}
+
+	/** Accepts owner/repo or a raw index URL from an Aniyomi-style extension repository. */
+	fun resolveAnimeRepo(input: String): String? {
+		val trimmed = input.trim()
+		val rawMatch = RAW_INDEX_REGEX.matchEntire(trimmed)
+		if (rawMatch != null) return "${rawMatch.groupValues[1]}/${rawMatch.groupValues[2]}"
+		return resolve(trimmed)
+	}
+
+	/** Reads Aniyomi's index.min.json and maps its APK extensions to importable plugin DTOs. */
+	suspend fun requestAnimeRepoPlugins(repository: String): List<ExternalPluginDto> {
+		val (owner, repoName) = splitRepository(repository) ?: return emptyList()
+		return runCatchingCancellable {
+			for (indexName in listOf("index.min.json", "index.json")) {
+				val indexUrl = "https://raw.githubusercontent.com/$owner/$repoName/repo/$indexName"
+				val request = Request.Builder().get().url(indexUrl).build()
+				val body = okHttpClient.newCall(request).await().use { response ->
+					if (!response.isSuccessful) return@use null
+					response.body.string()
+				} ?: continue
+				val array = JSONArray(body)
+				val baseUrl = "https://raw.githubusercontent.com/$owner/$repoName/repo/apk/"
+				val result = mutableListOf<ExternalPluginDto>()
+				for (i in 0 until array.length()) {
+					val item = array.optJSONObject(i) ?: continue
+					val apk = item.optString("apk").trim()
+					if (apk.isBlank()) continue
+					val tag = item.optString("version").ifBlank { "repo" }
+					result.add(ExternalPluginDto(repository, tag, apk, baseUrl + apk))
+				}
+				if (result.isNotEmpty()) return@runCatchingCancellable result
+			}
+			emptyList()
+		}.getOrDefault(emptyList())
 	}
 
 	suspend fun requestTag(repository: String): String? {
@@ -259,6 +301,9 @@ class UpdatePluginsProvider @Inject constructor(
 		val REPOSITORY_REGEX = Regex("""^\s*([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(?:\.git)?\s*$""")
 		val GITHUB_URL_REGEX = Regex(
 			"""(?i)^\s*(?:https?://)?(?:www\.)?github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(?:\.git)?(?:/.*)?\s*$""",
+		)
+		val RAW_INDEX_REGEX = Regex(
+			"""(?i)^\s*https?://raw\.githubusercontent\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/[^/]+/index(?:\.min)?\.json\s*$""",
 		)
 	}
 }

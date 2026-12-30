@@ -1,6 +1,7 @@
 package org.draken.usanami.core.parser
 
 import android.content.Context
+import dalvik.system.DexFile
 import dagger.hilt.android.qualifiers.ApplicationContext
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.AnimeSourceFactory
@@ -63,7 +64,7 @@ class MediaDynamicRepository @Inject constructor(
 				val loaded = loadTsukiPlugin(cl, jar.name, sources, methods, loaders)
 				if (!loaded) {
 					// Second try: Aniyomi-style extensions
-					loadAnimeSourcePlugin(cl, jar.name, sources, loaders)
+					loadAnimeSourcePlugin(cl, jar.name, sources, loaders, load.absolutePath, dir)
 				}
 			} catch (t: Throwable) {
 				e.add(PluginLoadException(jar.name, t))
@@ -72,6 +73,7 @@ class MediaDynamicRepository @Inject constructor(
 		methodMap.clear()
 		methodCache.clear()
 		cL.clear()
+		animeSourceMap.clear()
 		methodMap.putAll(methods)
 		cL.putAll(loaders)
 		MediaSourceRegistry.publish(sources)
@@ -129,6 +131,8 @@ class MediaDynamicRepository @Inject constructor(
 		jarName: String,
 		sources: MutableList<MediaSource>,
 		loaders: MutableMap<String, ClassLoader>,
+		dexPath: String,
+		optimizedDir: String,
 	) {
 		val animeSourceClass = try {
 			cl.loadClass("eu.kanade.tachiyomi.animesource.AnimeSource")
@@ -136,18 +140,12 @@ class MediaDynamicRepository @Inject constructor(
 			return // Not an Aniyomi extension
 		}
 
-		// Find all classes that implement AnimeSource
-		val candidates = findAnimeSourceImplementations(cl, animeSourceClass)
+		val candidates = findAnimeSourceImplementations(cl, animeSourceClass, dexPath, optimizedDir)
 
 		for (candidate in candidates) {
-			val source = try {
-				val instance = candidate.getDeclaredConstructor().newInstance()
-				instance as AnimeSource
-			} catch (_: Throwable) {
-				continue
-			}
+			val source = runCatching { candidate.getDeclaredConstructor().newInstance() as AnimeSource }
+				.getOrNull() ?: continue
 
-			// Wrap as a MediaSource for the registry
 			val mediaSource = AnimeSourceMediaSourceAdapter(source, jarName)
 			sources.add(mediaSource)
 			animeSourceMap[mediaSource.name] = source
@@ -157,46 +155,41 @@ class MediaDynamicRepository @Inject constructor(
 	}
 
 	/**
-	 * Find classes implementing AnimeSource using ServiceLoader or reflection
+	 * Find classes implementing AnimeSource by enumerating the plugin's DEX.
+	 * Aniyomi extensions ship classes.dex inside an APK, without package directory entries,
+	 * so resource-based package scanning cannot see them.
 	 */
-	private fun findAnimeSourceImplementations(cl: ClassLoader, animeSourceClass: Class<*>): List<Class<*>> {
+	private fun findAnimeSourceImplementations(
+		cl: ClassLoader,
+		animeSourceClass: Class<*>,
+		dexPath: String,
+		optimizedDir: String,
+	): List<Class<*>> {
 		val implementations = mutableListOf<Class<*>>()
-
-		// Try ServiceLoader first
-		try {
-			val serviceLoaderClass = Class.forName("java.util.ServiceLoader")
-			val loadMethod = serviceLoaderClass.getMethod("load", Class::class.java, ClassLoader::class.java)
-			val serviceLoader = loadMethod.invoke(null, animeSourceClass, cl)
-			val iteratorMethod = serviceLoaderClass.getMethod("iterator")
-			val iterator = iteratorMethod.invoke(serviceLoader) as Iterator<*>
-			while (iterator.hasNext()) {
-				val provider = iterator.next() ?: continue
-				val getMethod = provider.javaClass.getMethod("get")
-				val instance = getMethod.invoke(provider)
-				instance?.javaClass?.let { implementations.add(it) }
-			}
-		} catch (_: Throwable) {
-			// ServiceLoader not available or failed, try reflection
-		}
-
-		// If ServiceLoader didn't find anything, scan for AnimeSourceFactory or direct implementations
-		if (implementations.isEmpty()) {
-			// Check for AnimeSourceFactory implementations
+		val seen = HashSet<String>()
+		val optimized = File(optimizedDir, "opt_${File(dexPath).name}.dex")
+		val dex = runCatching { DexFile.loadDex(dexPath, optimized.absolutePath, 0) }.getOrNull()
+		if (dex != null) {
 			try {
-				val factoryClass = cl.loadClass("eu.kanade.tachiyomi.animesource.AnimeSourceFactory")
-				val packageClasses = scanPackageForAnimeSource(cl, animeSourceClass)
-				implementations.addAll(packageClasses)
-			} catch (_: ClassNotFoundException) {
-				// No factory found, continue scanning
-			}
-
-			// Also scan for direct AnimeSource implementations
-			if (implementations.isEmpty()) {
-				val packageClasses = scanPackageForAnimeSource(cl, animeSourceClass)
-				implementations.addAll(packageClasses)
+				val entries = dex.entries()
+				while (entries.hasMoreElements()) {
+					val name = entries.nextElement()
+					if (!name.startsWith("eu.kanade.tachiyomi.animeextension") &&
+						!name.startsWith("eu.kanade.tachiyomi.extension")
+					) continue
+					if (!seen.add(name)) continue
+					val clazz = runCatching { cl.loadClass(name) }.getOrNull() ?: continue
+					if (animeSourceClass.isAssignableFrom(clazz) && !Modifier.isAbstract(clazz.modifiers)) {
+						implementations.add(clazz)
+					}
+				}
+			} finally {
+				runCatching { dex.close() }
 			}
 		}
-
+		if (implementations.isEmpty()) {
+			implementations.addAll(scanPackageForAnimeSource(cl, animeSourceClass))
+		}
 		return implementations
 	}
 
@@ -208,6 +201,7 @@ class MediaDynamicRepository @Inject constructor(
 
 		// Try common package patterns for extensions
 		val packages = listOf(
+			"eu.kanade.tachiyomi.animeextension",
 			"eu.kanade.tachiyomi.animesource",
 			"eu.kanade.tachiyomi.extension.anime",
 			"eu.kanade.tachiyomi.extension",
