@@ -2,6 +2,7 @@ package org.draken.usanami.player.ui
 
 import android.annotation.SuppressLint
 import android.app.PendingIntent
+import android.app.PictureInPictureParams
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
@@ -30,6 +31,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import org.draken.usanami.R
 import org.draken.usanami.core.ui.BaseFullscreenActivity
+import org.draken.usanami.core.util.ext.observe
 import org.draken.usanami.core.util.ext.observeEvent
 import org.draken.usanami.databinding.ActivityPlayerBinding
 import org.draken.usanami.player.playlist.PlaylistBottomSheet
@@ -74,6 +76,8 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		// Load playlist from intent if provided
 		loadPlaylistFromIntent()
 	}
+
+	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat = insets
 
 	@Suppress("DEPRECATION")
 	private fun loadPlaylistFromIntent() {
@@ -328,7 +332,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 						index = i,
 						label = format.label ?: format.language ?: "Unknown",
 						language = format.language,
-						isForced = format.roleFlags and C.ROLE_FLAG_FORCED != 0,
+						isForced = format.selectionFlags and C.SELECTION_FLAG_FORCED != 0,
 					),
 				)
 			}
@@ -361,10 +365,10 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 					if (trackIndex < 0) {
 						// Disable subtitles
 						setPreferredTextLanguage(null)
-						setDisabledTextTrackSelectionFlags(C.TRACK_TYPE_TEXT)
+						setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
 					} else {
 						// Enable — clear disabled flag and prefer the track's language
-						setDisabledTextTrackSelectionFlags(0)
+						setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
 						val tracks = viewModel.subtitleTracks.value
 						if (trackIndex in tracks.indices) {
 							setPreferredTextLanguage(tracks[trackIndex].language)
@@ -380,7 +384,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		val style = viewModel.subtitleStyle.value
 		val fontSizeLabels = arrayOf("50%", "75%", "100%", "125%", "150%", "175%", "200%")
 		val fontSizeValues = floatArrayOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f)
-		val currentSizeIndex = fontSizeValues.indexOf(style.fontSizeFraction).coerceAtLeast(2)
+		val currentSizeIndex = fontSizeValues.indexOfFirst { it == style.fontSizeFraction }.coerceAtLeast(2)
 
 		MaterialAlertDialogBuilder(this)
 			.setTitle(R.string.subtitle_settings)
@@ -403,7 +407,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 					}
 				}
 			}
-			.setNegativeButton(android.R.string.close, null)
+			.setNegativeButton(android.R.string.cancel, null)
 			.show()
 	}
 
@@ -431,7 +435,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			androidx.media3.ui.CaptionStyleCompat(
 				style.textColor,
 				style.backgroundColor,
-				androidx.media3.ui.CaptionStyleCompat.DEFAULT_TRANSPARENT,
+				android.graphics.Color.TRANSPARENT,
 				androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_OUTLINE,
 				style.textColor,
 				null,
@@ -506,13 +510,12 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		val pipParams = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
 			PictureInPictureParams.Builder()
 				.setAspectRatio(android.util.Rational(16, 9))
-				.setAutoRotationEnabled(true)
 				.setActions(
 					listOf(
 						android.app.RemoteAction(
 							Icon.createWithResource(this, R.drawable.ic_action_play),
-							getString(android.R.string.resume_media),
-							getString(android.R.string.resume_media),
+							getString(R.string.resume),
+							getString(R.string.resume),
 							pendingIntent,
 						),
 					),

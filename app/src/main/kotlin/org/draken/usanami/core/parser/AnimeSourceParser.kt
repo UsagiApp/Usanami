@@ -16,6 +16,9 @@ import tsuki.MediaParser
 import tsuki.config.ConfigKey
 import tsuki.config.MediaSourceConfig
 import tsuki.model.*
+import tsuki.model.search.MediaSearchQuery
+import tsuki.model.search.MediaSearchQueryCapabilities
+import java.util.EnumSet
 
 /**
  * Adapter that bridges Aniyomi-style [AnimeSource] extensions to the Tsuki [MediaParser] interface.
@@ -33,7 +36,7 @@ import tsuki.model.*
 class AnimeSourceParser(
 	private val delegate: AnimeSource,
 	private val loaderContext: MediaLoaderContext,
-	private val configKeyDomain: ConfigKey.Domain,
+	private val domainKey: ConfigKey.Domain,
 	private val isNsfw: Boolean = false,
 ) : MediaParser {
 
@@ -51,26 +54,31 @@ class AnimeSourceParser(
 
 	@OptIn(InternalParsersApi::class)
 	override val config: MediaSourceConfig = object : MediaSourceConfig {
-		override val isEnabled: Boolean get() = true
+		@Suppress("UNCHECKED_CAST")
+		override fun <T> get(key: ConfigKey<T>): T = key.defaultValue
 	}
 
-	override val configKeyDomain: ConfigKey.Domain = configKeyDomain
+	@Deprecated("Too complex. Use filterCapabilities instead")
+	override val searchQueryCapabilities: MediaSearchQueryCapabilities =
+		MediaSearchQueryCapabilities()
 
-	override val domain: String get() = configKeyDomain.defaultValue
+	override val configKeyDomain: ConfigKey.Domain = domainKey
+
+	override val domain: String get() = domainKey.defaultValue
 
 	@OptIn(InternalParsersApi::class)
 	@Deprecated("Too complex. Use getList with filter instead")
 	override suspend fun getList(query: MediaSearchQuery): List<Media> {
-		val page = catalogueSource?.getPopularAnime(1)?.animes ?: delegate.getPopular(1)
+		val page = catalogueSource?.getPopularAnime(1)?.animes ?: emptyList()
 		return page.map { it.toMedia() }
 	}
 
 	@OptIn(InternalParsersApi::class)
 	override suspend fun getList(offset: Int, order: SortOrder, filter: MediaListFilter): List<Media> {
 		val page = if (filter.query != null && catalogueSource != null) {
-			catalogueSource.getSearchAnime(1, filter.query!!, eu.kanade.tachiyomi.animesource.model.AnimeFilterList()).animes
+			catalogueSource.getSearchAnime(1, filter.query!!, eu.kanade.tachiyomi.animesource.model.AnimeFilterList(emptyList())).animes
 		} else {
-			catalogueSource?.getPopularAnime(1)?.animes ?: delegate.getPopular(1)
+			catalogueSource?.getPopularAnime(1)?.animes ?: emptyList()
 		}
 		return page.map { it.toMedia() }
 	}
@@ -87,7 +95,7 @@ class AnimeSourceParser(
 			title = details.title,
 			description = details.description,
 			coverUrl = details.thumbnail_url,
-			chapters = episodes.map { it.toEpisode(media.source) },
+			episodes = episodes.map { it.toEpisode(media.source) },
 		)
 	}
 
@@ -116,18 +124,7 @@ class AnimeSourceParser(
 				}
 			}
 		} catch (_: Throwable) {
-			// Fallback to legacy video list
-			val videos = delegate.getVideoList(sEpisode)
-			videos.map { video ->
-				VideoSource(
-					id = video.videoUrl.hashCode().toLong(),
-					url = video.videoUrl,
-					quality = video.resolution?.let { "${it}p" } ?: video.videoTitle.ifBlank { "Default" },
-					format = "mp4",
-					thumbnail = null,
-					source = source,
-				)
-			}
+			emptyList()
 		}
 	}
 
@@ -135,16 +132,18 @@ class AnimeSourceParser(
 
 	@OptIn(InternalParsersApi::class)
 	override suspend fun getFilterOptions(): MediaListFilterOptions = MediaListFilterOptions(
-		availableLocales = setOf(delegate.lang).map { java.util.Locale(it) }.toSet(),
+		availableLocales = catalogueSource?.lang?.let { setOf(java.util.Locale(it)) } ?: emptySet(),
 	)
 
-	override suspend fun getFavicons(): Favicons = emptyList()
+	override suspend fun getFavicons(): Favicons = Favicons(emptyList(), null)
 
 	override fun onCreateConfig(keys: MutableCollection<ConfigKey<*>>) {
 		keys.add(configKeyDomain)
 	}
 
 	override suspend fun getRelatedMedia(seed: Media): List<Media> = emptyList()
+
+	override fun intercept(chain: Interceptor.Chain): okhttp3.Response = chain.proceed(chain.request())
 
 	override fun getRequestHeaders(): Headers = Headers.headersOf(
 		"User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
@@ -158,14 +157,13 @@ class AnimeSourceParser(
 			SAnime.COMPLETED -> MediaState.FINISHED
 			SAnime.ON_HIATUS -> MediaState.PAUSED
 			SAnime.CANCELLED -> MediaState.ABANDONED
-			SAnime.UPCOMING -> MediaState.UPCOMING
 			else -> null
 		}
 		val tags = genre?.split(",", ", ")?.filter { it.isNotBlank() }?.map { tag ->
 			MediaTag(title = tag.trim(), key = tag.trim().lowercase(), source = this@AnimeSourceParser.source)
 		}?.toSet() ?: emptySet()
 
-		val publicUrl = if (url.startsWith("http")) url else "${configKeyDomain.defaultValue}/$url"
+		val publicUrl = if (url.startsWith("http")) url else "${domainKey.defaultValue}/$url"
 
 		return Media(
 			id = title.hashCode().toLong(),
@@ -173,7 +171,7 @@ class AnimeSourceParser(
 			altTitles = emptySet(),
 			url = url,
 			publicUrl = publicUrl,
-			rating = Media.RATING_UNKNOWN,
+			rating = RATING_UNKNOWN,
 			contentRating = if (isNsfw) ContentRating.ADULT else null,
 			coverUrl = thumbnail_url,
 			tags = tags,
@@ -189,7 +187,7 @@ class AnimeSourceParser(
 		val episodeNumber = if (episode_number > 0f) episode_number else {
 			Regex("(\\d+(?:\\.\\d+)?)").find(name)?.groupValues?.get(1)?.toFloatOrNull() ?: 0f
 		}
-		val publicUrl = if (url.startsWith("http")) url else "${configKeyDomain.defaultValue}/$url"
+		val publicUrl = if (url.startsWith("http")) url else "${domainKey.defaultValue}/$url"
 
 		return Episode(
 			id = url.hashCode().toLong(),
@@ -208,7 +206,6 @@ class AnimeSourceParser(
 	 * Wrapper that implements MediaSource for an AnimeSource
 	 */
 	private class AnimeSourceMediaSource(private val delegate: AnimeSource) : MediaSource {
-		override val id: Long get() = delegate.id
 		override val name: String get() = delegate.name
 	}
 

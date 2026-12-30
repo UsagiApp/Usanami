@@ -73,7 +73,7 @@ class ImportService : CoroutineIntentService() {
 
 	@SuppressLint("InlinedApi")
 	private fun startForeground(jobContext: IntentJobContext) {
-		val title = applicationContext.getString(R.string.importing_manga)
+		val title = applicationContext.getString(R.string.importing_media)
 		val channel = NotificationChannelCompat.Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_DEFAULT)
 			.setName(title)
 			.setShowBadge(false)

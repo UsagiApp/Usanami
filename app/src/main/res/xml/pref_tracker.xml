@@ -2,13 +2,13 @@
 <PreferenceScreen
 	xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:app="http://schemas.android.com/apk/res-auto"
-	android:title="@string/check_for_new_chapters">
+	android:title="@string/check_for_new_episodes">
 
 	<SwitchPreferenceCompat
 		android:defaultValue="true"
 		android:key="tracker_enabled"
 		android:layout="@layout/preference_toggle_header"
-		android:title="@string/check_new_chapters_title" />
+		android:title="@string/check_new_episodes_title" />
 
 	<SwitchPreferenceCompat
 		android:defaultValue="false"
@@ -56,7 +56,7 @@
 		android:dependency="tracker_enabled"
 		android:entries="@array/tracker_download_strategies"
 		android:key="tracker_download"
-		android:title="@string/download_new_chapters"
+		android:title="@string/download_new_episodes"
 		app:useSimpleSummaryProvider="true" />
 
 	<PreferenceCategory android:title="@string/debug">

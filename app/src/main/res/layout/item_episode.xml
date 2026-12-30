@@ -8,7 +8,7 @@
 	android:background="@drawable/list_selector"
 	android:baselineAligned="false"
 	android:gravity="center_vertical"
-	android:minHeight="@dimen/episode_list_item_height"
+	android:minHeight="@dimen/chapter_list_item_height"
 	android:orientation="horizontal">
 
 	<LinearLayout

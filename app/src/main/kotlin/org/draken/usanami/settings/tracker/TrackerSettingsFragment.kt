@@ -33,7 +33,7 @@ import javax.inject.Inject
 
 @AndroidEntryPoint
 class TrackerSettingsFragment :
-	BasePreferenceFragment(R.string.check_for_new_chapters),
+	BasePreferenceFragment(R.string.check_for_new_episodes),
 	SharedPreferences.OnSharedPreferenceChangeListener {
 
 	private val viewModel by viewModels<TrackerSettingsViewModel>()
@@ -132,8 +132,8 @@ class TrackerSettingsFragment :
 		val pref = findPreference<Preference>(AppSettings.KEY_NOTIFICATIONS_SETTINGS) ?: return
 		pref.setSummary(
 			when {
-				notificationHelper.getAreNotificationsEnabled() -> R.string.show_notification_new_chapters_on
-				else -> R.string.show_notification_new_chapters_off
+				notificationHelper.getAreNotificationsEnabled() -> R.string.show_notification_new_episodes_on
+				else -> R.string.show_notification_new_episodes_off
 			},
 		)
 	}

@@ -38,7 +38,7 @@
 				android:layout_gravity="start"
 				android:layout_marginBottom="8dp"
 				android:contentDescription="@string/crash_oops"
-				app:srcCompat="@drawable/ic_bug"
+				app:srcCompat="@drawable/ic_error_large"
 				app:tint="?colorPrimary" />
 
 			<TextView
@@ -101,7 +101,7 @@
 				android:id="@+id/button_copy"
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
-				android:text="@string/copy" />
+				android:text="@android:string/copy" />
 
 			<Button
 				android:id="@+id/button_restart"

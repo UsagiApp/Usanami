@@ -18,6 +18,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.draken.usanami.core.util.ext.MutableEventFlow
 import kotlinx.coroutines.launch
 import org.draken.usanami.download.video.VideoCacheManager
 import org.draken.usanami.download.video.VideoDownloadTask
@@ -31,6 +32,8 @@ class PlayerViewModel @Inject constructor(
 	private val cacheManager: VideoCacheManager,
 	private val videoScheduler: VideoDownloadWorker.Scheduler,
 ) : ViewModel() {
+
+	val onError = MutableEventFlow<String>()
 
 	private val _mediaItem = MutableStateFlow<MediaItem?>(null)
 	val mediaItem: StateFlow<MediaItem?> = _mediaItem
@@ -140,7 +143,7 @@ class PlayerViewModel @Inject constructor(
 			}
 			_mediaItem.value = MediaItem.Builder()
 				.setUri(uri ?: Uri.parse(videoUrl))
-				.setTitle(videoTitle ?: "")
+				.setMediaMetadata(androidx.media3.common.MediaMetadata.Builder().setTitle(videoTitle ?: "").build())
 				.build()
 			// Update download state if already downloaded
 			if (uri != null) {
@@ -311,7 +314,6 @@ class PlayerViewModel @Inject constructor(
 	fun buildPipParams(): PictureInPictureParams {
 		return PictureInPictureParams.Builder()
 			.setAspectRatio(Rational(16, 9))
-			.setAutoRotationEnabled(true)
 			.build()
 	}
 
@@ -330,7 +332,7 @@ class PlayerViewModel @Inject constructor(
 		_title.value = item.title
 		_mediaItem.value = MediaItem.Builder()
 			.setUri(item.url)
-			.setTitle(item.title)
+			.setMediaMetadata(androidx.media3.common.MediaMetadata.Builder().setTitle(item.title).build())
 			.build()
 	}
 

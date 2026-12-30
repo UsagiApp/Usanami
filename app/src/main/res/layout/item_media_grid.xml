@@ -53,7 +53,7 @@
 			android:layout_gravity="top|end"
 			android:layout_margin="@dimen/margin_small"
 			android:visibility="gone"
-			app:maxCharacterCount="@integer/media_badge_max_character_count"
+			app:maxCharacterCount="@integer/manga_badge_max_character_count"
 			tools:number="8"
 			tools:visibility="visible" />
 

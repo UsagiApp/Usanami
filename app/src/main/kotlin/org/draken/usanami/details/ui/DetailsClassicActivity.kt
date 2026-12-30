@@ -637,7 +637,7 @@ class DetailsClassicActivity :
 				info.totalEpisodes,
 			)
 
-			info.totalEpisodes == 0 -> getString(R.string.no_chapters)
+			info.totalEpisodes == 0 -> getString(R.string.no_episodes)
 			info.totalEpisodes == -1 -> getString(R.string.error_occurred)
 			else -> resources.getQuantityStringSafe(R.plurals.episodes, info.totalEpisodes, info.totalEpisodes)
 		}

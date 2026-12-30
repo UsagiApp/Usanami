@@ -28,7 +28,7 @@ class MarkAsReadUseCase @Inject constructor(
 			manga = details,
 			episodeId = lastEpisode.id,
 			page = pages.lastIndex,
-			scroll = 0,
+			scroll = 0f,
 			percent = 1f,
 			force = true,
 		)

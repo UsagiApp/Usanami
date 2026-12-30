@@ -19,7 +19,7 @@ import org.draken.usanami.settings.utils.SliderPreference
 
 @AndroidEntryPoint
 class ReaderSettingsFragment :
-	BasePreferenceFragment(R.string.reader_settings),
+	BasePreferenceFragment(R.string.player_settings),
 	SharedPreferences.OnSharedPreferenceChangeListener {
 
 	override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {

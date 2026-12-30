@@ -56,14 +56,14 @@
 	<Preference
 		android:key="chapters_clear"
 		android:persistent="false"
-		android:summary="@string/delete_read_chapters_summary"
-		android:title="@string/delete_read_chapters"
+		android:summary="@string/delete_read_episodes_summary"
+		android:title="@string/delete_read_episodes"
 		app:allowDividerAbove="true" />
 
 	<SwitchPreferenceCompat
 		android:defaultValue="false"
 		android:key="chapters_clear_auto"
 		android:summary="@string/runs_on_app_start"
-		android:title="@string/delete_read_chapters_auto" />
+		android:title="@string/delete_read_episodes_auto" />
 
 </PreferenceScreen>

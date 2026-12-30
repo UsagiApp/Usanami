@@ -25,7 +25,7 @@ fun feedItemAD(
 		binding.imageViewCover.setImageAsync(item.imageUrl, item.manga.source)
 		binding.textViewTitle.text = item.title
 		binding.textViewSummary.text = context.resources.getQuantityStringSafe(
-			R.plurals.new_chapters,
+			R.plurals.new_episodes,
 			item.count,
 			item.count,
 		)

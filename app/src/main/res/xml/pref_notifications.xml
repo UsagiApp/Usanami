@@ -32,7 +32,7 @@
 		android:key="tracker_notifications_info"
 		android:persistent="false"
 		android:selectable="false"
-		android:summary="@string/show_notification_new_chapters_off"
+		android:summary="@string/show_notification_new_episodes_off"
 		app:allowDividerAbove="true"
 		app:isPreferenceVisible="false" />
 

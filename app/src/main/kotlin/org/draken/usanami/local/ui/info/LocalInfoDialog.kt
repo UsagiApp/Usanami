@@ -29,7 +29,7 @@ class LocalInfoDialog : AlertDialogFragment<DialogLocalInfoBinding>(), View.OnCl
 	private val viewModel: LocalInfoViewModel by viewModels()
 
 	override fun onBuildDialog(builder: MaterialAlertDialogBuilder): MaterialAlertDialogBuilder {
-		return super.onBuildDialog(builder).setTitle(R.string.saved_manga).setNegativeButton(R.string.close, null)
+		return super.onBuildDialog(builder).setTitle(R.string.saved_media).setNegativeButton(R.string.close, null)
 	}
 
 	override fun onCreateViewBinding(inflater: LayoutInflater, container: ViewGroup?): DialogLocalInfoBinding {
@@ -70,10 +70,10 @@ class LocalInfoDialog : AlertDialogFragment<DialogLocalInfoBinding>(), View.OnCl
 	private fun onCleanedUp(result: Pair<Int, Long>) {
 		val c = context ?: return
 		val text = if (result.first == 0 && result.second == 0L) {
-			c.getString(R.string.no_chapters_deleted)
+			c.getString(R.string.no_episodes_deleted)
 		} else {
 			c.getString(
-				R.string.chapters_deleted_pattern,
+				R.string.episodes_deleted_pattern,
 				c.resources.getQuantityStringSafe(R.plurals.episodes, result.first, result.first),
 				FileSize.BYTES.format(c, result.second),
 			)
@@ -90,7 +90,7 @@ class LocalInfoDialog : AlertDialogFragment<DialogLocalInfoBinding>(), View.OnCl
 		)
 		requireViewBinding().labelUsed.text = view.context.getString(
 			R.string.memory_usage_pattern,
-			getString(R.string.this_manga),
+			getString(R.string.this_media),
 			FileSize.BYTES.format(view.context, size),
 		)
 		requireViewBinding().labelAvailable.text = view.context.getString(

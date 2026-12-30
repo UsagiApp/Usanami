@@ -117,10 +117,10 @@ class DataCleanupSettingsFragment : BasePreferenceFragment(R.string.data_removal
     private fun onEpisodesCleanedUp(result: Pair<Int, Long>) {
         val c = context ?: return
         val text = if (result.first == 0 && result.second == 0L) {
-            c.getString(R.string.no_chapters_deleted)
+            c.getString(R.string.no_episodes_deleted)
         } else {
             c.getString(
-                R.string.chapters_deleted_pattern,
+                R.string.episodes_deleted_pattern,
                 c.resources.getQuantityStringSafe(R.plurals.episodes, result.first, result.first),
                 FileSize.BYTES.format(c, result.second),
             )
@@ -162,8 +162,8 @@ class DataCleanupSettingsFragment : BasePreferenceFragment(R.string.data_removal
 
     private fun cleanupEpisodes() {
         buildAlertDialog(context ?: return) {
-            setTitle(R.string.delete_read_chapters)
-            setMessage(R.string.delete_read_chapters_prompt)
+            setTitle(R.string.delete_read_episodes)
+            setMessage(R.string.delete_read_episodes_prompt)
             setNegativeButton(android.R.string.cancel, null)
             setPositiveButton(R.string.delete) { _, _ ->
                 viewModel.cleanupEpisodes()

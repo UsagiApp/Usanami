@@ -277,6 +277,8 @@ class AppRouter private constructor(
     }
 
     fun openDiscordSettings() {
+        startActivity(discordSettingsIntent(contextOrNull() ?: return))
+    }
 
     fun openScrobblerSettings(scrobbler: ScrobblerService) {
         startActivity(
@@ -419,8 +421,8 @@ class AppRouter private constructor(
             setTitle(R.string.share)
             setItems(
                 arrayOf(
-                    context.getString(R.string.link_to_manga_in_app),
-                    context.getString(R.string.link_to_manga_on_s, manga.source.getTitle(context)),
+                    context.getString(R.string.link_to_media_in_app),
+                    context.getString(R.string.link_to_media_on_s, manga.source.getTitle(context)),
                 ),
             ) { _, which ->
                 val link = when (which) {

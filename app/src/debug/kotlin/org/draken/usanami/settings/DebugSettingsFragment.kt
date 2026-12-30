@@ -5,7 +5,7 @@ import androidx.preference.Preference
 import leakcanary.LeakCanary
 import org.draken.usanami.UsanamiApp
 import org.draken.usanami.R
-import org.draken.usanami.core.model.TestMangaSource
+import org.draken.usanami.core.model.TestMediaSource
 import org.draken.usanami.core.nav.router
 import org.draken.usanami.core.ui.BasePreferenceFragment
 import org.draken.usanami.settings.utils.SplitSwitchPreference
@@ -38,7 +38,7 @@ class DebugSettingsFragment : BasePreferenceFragment(R.string.debug), Preference
 		}
 
 		KEY_TEST_PARSER -> {
-			router.openList(TestMangaSource, null, null)
+			router.openList(TestMediaSource, null, null)
 			true
 		}
 

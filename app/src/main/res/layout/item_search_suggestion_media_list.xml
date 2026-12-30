@@ -12,4 +12,4 @@
 	android:paddingEnd="?listPreferredItemPaddingEnd"
 	app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
 	tools:listitem="@layout/item_search_suggestion_media_grid"
-	android:layout_height="@dimen/search_suggestions_media_height" />
+	android:layout_height="@dimen/search_suggestions_manga_height" />

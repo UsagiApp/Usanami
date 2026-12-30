@@ -1,8 +1,11 @@
 package org.draken.usanami.reader.data
 
+import tsuki.model.Media
+
 /**
- * Stub function kept for compilation compatibility.
- * Reader feature has been stripped for video player functionality.
+ * Returns a copy of this media with episodes filtered by [branch].
+ * A null branch keeps all episodes.
  */
 @Deprecated("Reader feature removed - kept for compilation compatibility")
-fun filterEpisodes(): Boolean = false
+fun Media.filterEpisodes(branch: String?): Media =
+	if (branch == null) this else copy(episodes = episodes?.filter { it.branch == branch })

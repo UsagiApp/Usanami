@@ -51,7 +51,7 @@
 		android:backupAgent="org.draken.usanami.backups.domain.AppBackupAgent"
 		android:dataExtractionRules="@xml/backup_rules"
 		android:enableOnBackInvokedCallback="@bool/is_predictive_back_enabled"
-		android:extractNativeLibs="true"
+		android:extractNativeLibs="false"
 		android:fullBackupContent="@xml/backup_content"
 		android:fullBackupOnly="true"
 		android:hasFragileUserData="true"
@@ -130,9 +130,9 @@
 			android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize"
 			android:windowSoftInputMode="adjustResize" />
 		<activity
-			android:name="org.draken.usanami.search.ui.MangaListActivity"
+			android:name="org.draken.usanami.search.ui.MediaListActivity"
 			android:exported="true"
-			android:label="@string/manga_list">
+			android:label="@string/media_list">
 			<intent-filter>
 				<action android:name="${applicationId}.action.EXPLORE_MANGA" />
 			</intent-filter>
@@ -153,8 +153,8 @@
 			android:name="org.draken.usanami.suggestions.ui.SuggestionsActivity"
 			android:label="@string/suggestions" />
 		<activity
-			android:name="org.draken.usanami.details.ui.related.RelatedMangaActivity"
-			android:label="@string/related_manga" />
+			android:name="org.draken.usanami.details.ui.related.RelatedMediaActivity"
+			android:label="@string/related_media" />
 		<activity
 			android:name="org.draken.usanami.settings.SettingsActivity"
 			android:exported="true"
@@ -200,8 +200,8 @@
 		</activity>
 		<!-- ReaderTapGridConfigActivity removed: reader feature stripped for video player -->
 		<activity
-			android:name="org.draken.usanami.settings.storage.directories.MangaDirectoriesActivity"
-			android:label="@string/local_manga_directories" />
+			android:name="org.draken.usanami.settings.storage.directories.MediaDirectoriesActivity"
+			android:label="@string/local_media_directories" />
 		<activity
 			android:name="org.draken.usanami.browser.BrowserActivity"
 			android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
@@ -221,7 +221,7 @@
 		<activity
 			android:name="org.draken.usanami.widget.shelf.ShelfWidgetConfigActivity"
 			android:exported="true"
-			android:label="@string/manga_shelf">
+			android:label="@string/media_shelf">
 			<intent-filter>
 				<action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
 			</intent-filter>
@@ -229,7 +229,7 @@
 		<activity
 			android:name="org.draken.usanami.widget.recent.RecentWidgetConfigActivity"
 			android:exported="true"
-			android:label="@string/recent_manga">
+			android:label="@string/recent_media">
 			<intent-filter>
 				<action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
 			</intent-filter>
@@ -309,7 +309,7 @@
 		<activity
 			android:name="org.draken.usanami.picker.ui.PageImagePickActivity"
 			android:exported="true"
-			android:label="@string/pick_manga_page">
+			android:label="@string/pick_media_page">
 			<intent-filter>
 				<action android:name="android.intent.action.GET_CONTENT" />
 
@@ -344,9 +344,9 @@
 			android:foregroundServiceType="dataSync"
 			tools:node="merge" />
 		<service
-			android:name="org.draken.usanami.local.ui.LocalChaptersRemoveService"
+			android:name="org.draken.usanami.local.ui.LocalEpisodesRemoveService"
 			android:foregroundServiceType="dataSync"
-			android:label="@string/local_manga_processing" />
+			android:label="@string/local_media_processing" />
 		<service
 			android:name="org.draken.usanami.backups.ui.periodical.PeriodicalBackupService"
 			android:foregroundServiceType="dataSync"
@@ -354,10 +354,10 @@
 		<service
 			android:name="org.draken.usanami.alternatives.ui.AutoFixService"
 			android:foregroundServiceType="dataSync"
-			android:label="@string/fixing_manga" />
+			android:label="@string/fixing_media" />
 		<service
 			android:name="org.draken.usanami.local.ui.LocalIndexUpdateService"
-			android:label="@string/local_manga_processing" />
+			android:label="@string/local_media_processing" />
 		<service
 			android:name="org.draken.usanami.backups.ui.backup.BackupService"
 			android:foregroundServiceType="dataSync"
@@ -369,14 +369,14 @@
 		<service
 			android:name="org.draken.usanami.local.ui.ImportService"
 			android:foregroundServiceType="dataSync"
-			android:label="@string/importing_manga" />
+			android:label="@string/importing_media" />
 		<service
 			android:name="org.draken.usanami.widget.shelf.ShelfWidgetService"
-			android:label="@string/manga_shelf"
+			android:label="@string/media_shelf"
 			android:permission="android.permission.BIND_REMOTEVIEWS" />
 		<service
 			android:name="org.draken.usanami.widget.recent.RecentWidgetService"
-			android:label="@string/recent_manga"
+			android:label="@string/recent_media"
 			android:permission="android.permission.BIND_REMOTEVIEWS" />
 		<service
 			android:name="org.draken.usanami.sync.ui.SyncAuthenticatorService"
@@ -412,7 +412,7 @@
 				android:resource="@xml/sync_history" />
 		</service>
 		<service
-			android:name="org.draken.usanami.details.service.MangaPrefetchService"
+			android:name="org.draken.usanami.details.service.MediaPrefetchService"
 			android:exported="false"
 			android:label="@string/prefetch_content" />
 		<service
@@ -420,8 +420,8 @@
 			android:exported="false" />
 
 		<provider
-			android:name="org.draken.usanami.search.ui.MangaSuggestionsProvider"
-			android:authorities="${applicationId}.MangaSuggestionsProvider"
+			android:name="org.draken.usanami.search.ui.MediaSuggestionsProvider"
+			android:authorities="${applicationId}.MediaSuggestionsProvider"
 			android:exported="false" />
 		<provider
 			android:name="androidx.core.content.FileProvider"
@@ -465,7 +465,7 @@
 		<receiver
 			android:name="org.draken.usanami.widget.shelf.ShelfWidgetProvider"
 			android:exported="true"
-			android:label="@string/manga_shelf">
+			android:label="@string/media_shelf">
 			<intent-filter>
 				<action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
 			</intent-filter>
@@ -476,7 +476,7 @@
 		<receiver
 			android:name="org.draken.usanami.widget.recent.RecentWidgetProvider"
 			android:exported="true"
-			android:label="@string/recent_manga">
+			android:label="@string/recent_media">
 			<intent-filter>
 				<action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
 			</intent-filter>

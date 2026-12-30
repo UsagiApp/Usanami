@@ -57,7 +57,7 @@ class VideoDownloadNotificationFactory @AssistedInject constructor(
 
 	private val actionResume by lazy {
 		NotificationCompat.Action(
-			R.drawable.ic_stat_resume,
+			R.drawable.ic_action_resume,
 			context.getString(R.string.resume),
 			PausingReceiverCompat.createResumePendingIntent(context, uuid),
 		)

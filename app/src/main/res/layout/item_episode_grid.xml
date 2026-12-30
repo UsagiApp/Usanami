@@ -6,7 +6,7 @@
 	style="?materialCardViewOutlinedStyle"
 	android:layout_width="match_parent"
 	android:layout_height="wrap_content"
-	tools:layout_width="@dimen/episode_grid_width">
+	tools:layout_width="@dimen/chapter_grid_width">
 
 	<androidx.constraintlayout.widget.ConstraintLayout
 		android:layout_width="match_parent"
@@ -76,7 +76,7 @@
 			android:visibility="gone"
 			app:layout_constraintStart_toStartOf="@id/textView_title"
 			app:layout_constraintTop_toTopOf="@id/textView_title"
-			app:srcCompat="@drawable/ic_current_episode"
+			app:srcCompat="@drawable/ic_current_chapter"
 			tools:visibility="visible" />
 
 	</androidx.constraintlayout.widget.ConstraintLayout>

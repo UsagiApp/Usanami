@@ -2,9 +2,9 @@
 <PreferenceScreen
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:title="@string/reader_settings">
+    android:title="@string/player_settings">
 
-    <PreferenceCategory android:title="@string/reader_settings">
+    <PreferenceCategory android:title="@string/player_settings">
 
         <ListPreference
             android:key="reader_mode"

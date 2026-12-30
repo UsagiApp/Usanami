@@ -17,7 +17,7 @@ import org.draken.usanami.search.ui.suggestion.model.SearchSuggestionItem
 
 fun searchSuggestionMediaListAD(
 	listener: SearchSuggestionListener,
-) = adapterDelegate<SearchSuggestionItem.MediaList, SearchSuggestionItem>(R.layout.item_search_suggestion_manga_list) {
+) = adapterDelegate<SearchSuggestionItem.MediaList, SearchSuggestionItem>(R.layout.item_search_suggestion_media_list) {
 	val adapter = AsyncListDifferDelegationAdapter(
 		SuggestionMediaDiffCallback(),
 		searchSuggestionMediaGridAD(listener),

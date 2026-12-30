@@ -10,6 +10,7 @@ import org.draken.usanami.core.util.ext.isHttpUrl
 import tsuki.MediaLoaderContext
 import tsuki.exception.NotFoundException
 import tsuki.model.Media
+import tsuki.model.MediaTag
 import tsuki.model.MediaListFilter
 import tsuki.model.MediaSource
 import tsuki.util.almostEquals
@@ -108,12 +109,12 @@ class MediaLinkResolver @Inject constructor(
 		rating = 0.0f,
 		isNsfw = source.isNsfw(),
 		coverUrl = "",
-		tags = emptySet(),
+		tags = emptySet<MediaTag>(),
 		state = null,
 		author = null,
 		largeCoverUrl = null,
 		description = null,
-		episodes = null,
+		chapters = null,
 		source = source,
 	)
 

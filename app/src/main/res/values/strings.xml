@@ -407,6 +407,7 @@
     <string name="mirror_switching_summary">Automatically switch domains for media sources on errors if mirrors are available</string>
     <string name="pause">Pause</string>
     <string name="resume">Resume</string>
+    <string name="downloading">Downloading</string>
     <string name="paused">Paused</string>
     <!-- Menu item; action to remove completed items -->
     <string name="remove_completed">Remove completed</string>
@@ -531,6 +532,15 @@
     <string name="speed_value">x%.1f</string>
     <string name="lock_screen_rotation">Lock screen rotation</string>
     <string name="content_type_media">Media</string>
+    <string name="content_type_anime">Anime</string>
+    <string name="content_type_movie">Movie</string>
+    <string name="content_type_tv_series">TV series</string>
+    <string name="content_type_ova">OVA</string>
+    <string name="content_type_special">Special</string>
+    <string name="content_type_music_video">Music video</string>
+    <string name="content_type_live_action">Live action</string>
+    <string name="content_type_documentary">Documentary</string>
+    <string name="content_type_short_film">Short film</string>
     <string name="content_type_hentai">Hentai</string>
     <string name="content_type_comics">Comics</string>
     <string name="content_type_other">Other</string>

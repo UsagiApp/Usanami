@@ -110,7 +110,7 @@ class HistoryRepository @Inject constructor(
 		}
 	}
 
-	suspend fun addOrUpdate(manga: Media, episodeId: Long, page: Int, scroll: Int, percent: Float, force: Boolean) {
+	suspend fun addOrUpdate(manga: Media, episodeId: Long, page: Int, scroll: Float, percent: Float, force: Boolean) {
 		if (!force && shouldSkip(manga)) {
 			return
 		}

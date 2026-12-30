@@ -14,7 +14,7 @@
 		app:use_controller="true"
 		app:show_buffering="when_playing"
 		app:resize_mode="fit"
-		app:use_sensor_rotation="true" />
+/>
 
 	<com.google.android.material.appbar.MaterialToolbar
 		android:id="@+id/toolbar"

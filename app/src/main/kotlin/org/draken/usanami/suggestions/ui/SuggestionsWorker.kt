@@ -301,7 +301,7 @@ class SuggestionsWorker @AssistedInject constructor(
 		notificationManager.createNotificationChannel(channel)
 
 		val id = manga.url.hashCode()
-		val title = applicationContext.getString(R.string.suggestion_manga, manga.title)
+		val title = applicationContext.getString(R.string.suggestion_media, manga.title)
 		val builder = NotificationCompat.Builder(applicationContext, MANGA_CHANNEL_ID)
 		val tagsText = manga.tags.joinToString(", ") { it.title }
 		with(builder) {

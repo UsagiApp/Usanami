@@ -327,7 +327,7 @@ class DetailsActivity :
 					setMessage(title)
 					setNegativeButton(R.string.close, null)
 					setPositiveButton(androidx.preference.R.string.copy) { _, _ ->
-						copyToClipboard(getString(R.string.content_type_manga), title)
+						copyToClipboard(getString(R.string.content_type_media), title)
 					}
 				}.show()
 			}
@@ -536,7 +536,7 @@ class DetailsActivity :
 				info.currentEpisode + 1,
 				info.totalEpisodes,
 			).withEstimatedTime(info.estimatedTime)
-			info.totalEpisodes == 0 -> getString(R.string.no_chapters)
+			info.totalEpisodes == 0 -> getString(R.string.no_episodes)
 			info.totalEpisodes == -1 -> getString(R.string.error_occurred)
 			else -> resources.getQuantityStringSafe(R.plurals.episodes, info.totalEpisodes, info.totalEpisodes)
 				.withEstimatedTime(info.estimatedTime)
@@ -586,7 +586,7 @@ class DetailsActivity :
 
 	private fun String.withEstimatedTime(time: ReadingTime?): String {
 		time ?: return this
-		return getString(R.string.chapters_time_pattern, this, time.formatShort(resources))
+		return getString(R.string.episodes_time_pattern, this, time.formatShort(resources))
 	}
 
 	@SuppressLint("UseCompatLoadingForDrawables")

@@ -46,7 +46,7 @@ class DownloadDialogFragment : AlertDialogFragment<DialogDownloadBinding>(), Vie
 
 	override fun onBuildDialog(builder: MaterialAlertDialogBuilder): MaterialAlertDialogBuilder {
 		return super.onBuildDialog(builder)
-			.setTitle(R.string.save_manga)
+			.setTitle(R.string.save_media)
 			.setCancelable(true)
 	}
 
@@ -81,7 +81,7 @@ class DownloadDialogFragment : AlertDialogFragment<DialogDownloadBinding>(), Vie
 		super.onViewStateRestored(savedInstanceState)
 		showMoreOptions(requireViewBinding().textViewMore.isChecked)
 		setCheckedOption(
-			savedInstanceState?.getInt(KEY_CHECKED_OPTION, R.id.option_whole_manga) ?: R.id.option_whole_manga,
+			savedInstanceState?.getInt(KEY_CHECKED_OPTION, R.id.option_whole_media) ?: R.id.option_whole_media,
 		)
 	}
 
@@ -110,8 +110,8 @@ class DownloadDialogFragment : AlertDialogFragment<DialogDownloadBinding>(), Vie
 
 			R.id.button -> when (v.parentView?.id ?: return) {
 				R.id.option_whole_branch -> showBranchSelection(v)
-				R.id.option_first_chapters -> showFirstEpisodesCountSelection(v)
-				R.id.option_unread_chapters -> showUnreadEpisodesCountSelection(v)
+				R.id.option_first_episodes -> showFirstEpisodesCountSelection(v)
+				R.id.option_unread_episodes -> showUnreadEpisodesCountSelection(v)
 			}
 
 			else -> if (v is TwoLinesItemView) {
@@ -182,7 +182,7 @@ class DownloadDialogFragment : AlertDialogFragment<DialogDownloadBinding>(), Vie
 			optionWholeBranch.isVisible = options.wholeBranch != null
 			options.wholeBranch?.let {
 				optionWholeBranch.title = resources.getString(
-					R.string.download_option_all_chapters,
+					R.string.download_option_all_episodes,
 					it.selectedBranch,
 				)
 				optionWholeBranch.subtitle = if (it.episodesCount > 0) {
@@ -199,7 +199,7 @@ class DownloadDialogFragment : AlertDialogFragment<DialogDownloadBinding>(), Vie
 			optionFirstEpisodes.isVisible = options.firstEpisodes != null
 			options.firstEpisodes?.let {
 				optionFirstEpisodes.title = resources.getString(
-					R.string.download_option_first_n_chapters,
+					R.string.download_option_first_n_episodes,
 					resources.getQuantityStringSafe(
 						R.plurals.episodes,
 						it.episodesCount,
@@ -215,7 +215,7 @@ class DownloadDialogFragment : AlertDialogFragment<DialogDownloadBinding>(), Vie
 					resources.getString(R.string.download_option_all_unread)
 				} else {
 					resources.getString(
-						R.string.download_option_next_unread_n_chapters,
+						R.string.download_option_next_unread_n_episodes,
 						resources.getQuantityStringSafe(
 							R.plurals.episodes,
 							it.episodesCount,
@@ -286,7 +286,7 @@ class DownloadDialogFragment : AlertDialogFragment<DialogDownloadBinding>(), Vie
 		episodesCount(option.maxAvailableCount).forEach { i ->
 			menu.menu.add(i.format())
 		}
-		menu.menu.add(getString(R.string.chapters_all))
+		menu.menu.add(getString(R.string.episodes_all))
 		menu.setOnMenuItemClickListener {
 			viewModel.setUnreadEpisodesCount(it.title?.toString()?.toIntOrNull() ?: Int.MAX_VALUE)
 			true

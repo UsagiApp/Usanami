@@ -192,7 +192,7 @@ class TrackWorker @AssistedInject constructor(
 			WORKER_CHANNEL_ID,
 			NotificationManagerCompat.IMPORTANCE_LOW,
 		)
-			.setName(applicationContext.getString(R.string.check_for_new_chapters))
+			.setName(applicationContext.getString(R.string.check_for_new_episodes))
 			.setShowBadge(false)
 			.setVibrationEnabled(false)
 			.setSound(null, null)
@@ -212,7 +212,7 @@ class TrackWorker @AssistedInject constructor(
 		applicationContext,
 		WORKER_CHANNEL_ID,
 	).apply {
-		setContentTitle(applicationContext.getString(R.string.check_for_new_chapters))
+		setContentTitle(applicationContext.getString(R.string.check_for_new_episodes))
 		setPriority(NotificationCompat.PRIORITY_MIN)
 		setCategory(NotificationCompat.CATEGORY_SERVICE)
 		setDefaults(0)

@@ -76,7 +76,7 @@ class AppCrashActivity : BaseActivity<ActivityCrashBinding>() {
 		AppCompatDelegate.setDefaultNightMode(nightMode)
 		val styleRes = intent.getIntExtra(EXTRA_THEME_STYLE, 0)
 		if (styleRes != 0) setTheme(styleRes)
-		if (intent.getBooleanExtra(EXTRA_THEME_AMOLED, false)) setTheme(R.style.ThemeOverlay_Usagi_Amoled)
+		if (intent.getBooleanExtra(EXTRA_THEME_AMOLED, false)) setTheme(R.style.ThemeOverlay_Usanami_Amoled)
 	}
 
 	private fun setupView() = with(viewBinding.starView) {

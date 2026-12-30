@@ -92,18 +92,18 @@ fun MediaSource.isNsfw(): Boolean = contentType == ContentType.HENTAI
 @get:StringRes
 val ContentType.titleResId
 	get() = when (this) {
-		ContentType.MANGA -> R.string.content_type_manga
+		ContentType.ANIME -> R.string.content_type_anime
+		ContentType.MOVIE -> R.string.content_type_movie
+		ContentType.TV_SERIES -> R.string.content_type_tv_series
 		ContentType.HENTAI -> R.string.content_type_hentai
-		ContentType.COMICS -> R.string.content_type_comics
-		ContentType.OTHER -> R.string.content_type_other
-		ContentType.MANHWA -> R.string.content_type_manhwa
-		ContentType.MANHUA -> R.string.content_type_manhua
-		ContentType.NOVEL -> R.string.content_type_novel
-		ContentType.ONE_SHOT -> R.string.content_type_one_shot
-		ContentType.DOUJINSHI -> R.string.content_type_doujinshi
-		ContentType.IMAGE_SET -> R.string.content_type_image_set
-		ContentType.ARTIST_CG -> R.string.content_type_artist_cg
+		ContentType.OVA -> R.string.content_type_ova
+		ContentType.SPECIAL -> R.string.content_type_special
+		ContentType.MUSIC_VIDEO -> R.string.content_type_music_video
+		ContentType.LIVE_ACTION -> R.string.content_type_live_action
+		ContentType.DOCUMENTARY -> R.string.content_type_documentary
+		ContentType.SHORT_FILM -> R.string.content_type_short_film
 		ContentType.GAME_CG -> R.string.content_type_game_cg
+		ContentType.OTHER -> R.string.content_type_other
 	}
 
 tailrec fun MediaSource.unwrap(): MediaSource = when (this) {

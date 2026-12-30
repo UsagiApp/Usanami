@@ -170,11 +170,10 @@ class MediaDynamicRepository @Inject constructor(
 			val iteratorMethod = serviceLoaderClass.getMethod("iterator")
 			val iterator = iteratorMethod.invoke(serviceLoader) as Iterator<*>
 			while (iterator.hasNext()) {
-				val provider = iterator.next()
-				val providerClass = provider.javaClass
-				val getMethod = providerClass.getMethod("get")
+				val provider = iterator.next() ?: continue
+				val getMethod = provider.javaClass.getMethod("get")
 				val instance = getMethod.invoke(provider)
-				implementations.add(instance.javaClass)
+				instance?.javaClass?.let { implementations.add(it) }
 			}
 		} catch (_: Throwable) {
 			// ServiceLoader not available or failed, try reflection
@@ -282,7 +281,7 @@ class MediaDynamicRepository @Inject constructor(
 			return AnimeSourceParser(
 				delegate = animeSource,
 				loaderContext = loaderContext,
-				configKeyDomain = ConfigKey.Domain(extractDomain(animeSource)),
+				domainKey = ConfigKey.Domain(extractDomain(animeSource)),
 				isNsfw = source.contentType == ContentType.HENTAI,
 			)
 		}

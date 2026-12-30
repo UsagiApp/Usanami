@@ -113,7 +113,7 @@ class EpisodePagesMenuProvider(
 	private fun SearchView.setupEpisodesSearchView() {
 		setOnQueryTextListener(this@EpisodePagesMenuProvider)
 		setIconifiedByDefault(false)
-		queryHint = context.getString(R.string.search_chapters)
+		queryHint = context.getString(R.string.search_episodes)
 	}
 
 	private fun Slider.setupPagesSizeSlider() {

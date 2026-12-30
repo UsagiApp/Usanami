@@ -107,7 +107,7 @@
 			android:visibility="gone"
 			app:layout_constraintEnd_toEndOf="parent"
 			app:layout_constraintTop_toTopOf="parent"
-			app:maxCharacterCount="@integer/media_badge_max_character_count"
+			app:maxCharacterCount="@integer/manga_badge_max_character_count"
 			tools:number="8"
 			tools:visibility="visible" />
 

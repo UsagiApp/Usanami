@@ -26,8 +26,8 @@
 	<SwitchPreferenceCompat
 		android:defaultValue="true"
 		android:key="related_manga"
-		android:summary="@string/related_manga_summary"
-		android:title="@string/related_manga" />
+		android:summary="@string/related_media_summary"
+		android:title="@string/related_media" />
 
 	<org.draken.usanami.settings.utils.SplitSwitchPreference
 		android:defaultValue="false"

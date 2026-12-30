@@ -7,7 +7,7 @@
 	android:layout_width="wrap_content"
 	android:layout_height="match_parent"
 	app:shapeAppearance="?shapeAppearanceCornerSmall"
-	tools:layout_height="@dimen/search_suggestions_media_height">
+	tools:layout_height="@dimen/search_suggestions_manga_height">
 
 	<LinearLayout
 		android:layout_width="wrap_content"

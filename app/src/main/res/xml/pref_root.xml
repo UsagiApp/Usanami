@@ -36,7 +36,7 @@
         android:fragment="org.draken.usanami.settings.tracker.TrackerSettingsFragment"
         android:icon="@drawable/ic_feed"
         android:key="tracker"
-        android:title="@string/check_for_new_chapters" />
+        android:title="@string/check_for_new_episodes" />
 
     <PreferenceScreen
         android:fragment="org.draken.usanami.settings.ServicesSettingsFragment"

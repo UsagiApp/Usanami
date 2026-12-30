@@ -65,7 +65,7 @@ fun alternativeAD(
 					),
 				)
 			} else {
-				append(context.getString(R.string.no_chapters))
+				append(context.getString(R.string.no_episodes))
 			}
 			when (item.chaptersDiff.sign) {
 				-1 -> inSpans(ForegroundColorSpan(colorRed)) {

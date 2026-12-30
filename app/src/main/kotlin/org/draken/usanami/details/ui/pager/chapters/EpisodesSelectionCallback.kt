@@ -83,14 +83,14 @@ class EpisodesSelectionCallback(
 						try {
 							Snackbar.make(
 								recyclerView,
-								R.string.chapters_will_removed_background,
+								R.string.episodes_will_removed_background,
 								Snackbar.LENGTH_LONG,
 							).show()
 						} catch (e: IllegalArgumentException) {
 							e.printStackTraceDebug()
 							Toast.makeText(
 								recyclerView.context,
-								R.string.chapters_will_removed_background,
+								R.string.episodes_will_removed_background,
 								Toast.LENGTH_SHORT,
 							).show()
 						}

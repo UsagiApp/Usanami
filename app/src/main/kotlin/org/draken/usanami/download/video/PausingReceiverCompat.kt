@@ -22,7 +22,7 @@ class PausingReceiverCompat(
 		when (intent.action) {
 			ACTION_PAUSE -> handle.pause()
 			ACTION_RESUME -> handle.resume()
-			ACTION_SKIP -> handle.skipOnce()
+			ACTION_SKIP -> handle.skip()
 			ACTION_SKIP_ALL -> handle.skipAll()
 		}
 	}
@@ -46,7 +46,7 @@ class PausingReceiverCompat(
 				getPauseIntent(context, id),
 				PendingIntent.FLAG_UPDATE_CURRENT,
 				false,
-			)
+			)!!
 
 		fun createResumePendingIntent(context: Context, id: UUID): PendingIntent =
 			PendingIntentCompat.getBroadcast(
@@ -55,7 +55,7 @@ class PausingReceiverCompat(
 				getResumeIntent(context, id),
 				PendingIntent.FLAG_UPDATE_CURRENT,
 				false,
-			)
+			)!!
 
 		fun createSkipPendingIntent(context: Context, id: UUID): PendingIntent {
 			return PendingIntentCompat.getBroadcast(
@@ -64,7 +64,7 @@ class PausingReceiverCompat(
 				Intent(ACTION_SKIP).setPackage(context.packageName),
 				PendingIntent.FLAG_UPDATE_CURRENT,
 				false,
-			)
+			)!!
 		}
 
 		fun createSkipAllIntent(context: Context, id: UUID): PendingIntent {
@@ -74,7 +74,7 @@ class PausingReceiverCompat(
 				Intent(ACTION_SKIP_ALL).setPackage(context.packageName),
 				PendingIntent.FLAG_UPDATE_CURRENT,
 				false,
-			)
+			)!!
 		}
 
 		fun createIntentFilter(id: UUID): IntentFilter {

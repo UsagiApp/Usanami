@@ -7,6 +7,7 @@ import org.draken.usanami.bookmarks.domain.Bookmark
 import org.draken.usanami.core.model.parcelable.ParcelableMedia
 import tsuki.model.Media
 import org.draken.usanami.player.ui.PlayerActivity
+import org.draken.usanami.reader.ui.ReaderState
 
 @JvmInline
 value class ReaderIntent private constructor(
@@ -35,8 +36,10 @@ value class ReaderIntent private constructor(
 			intent.putExtra(EXTRA_BRANCH, branch)
 		}
 
-		fun state(state: Int?) = apply {
-			intent.putExtra(EXTRA_STATE, state)
+		fun state(state: ReaderState?) = apply {
+			intent.putExtra(EXTRA_EPISODE_ID, state?.episodeId)
+			intent.putExtra(EXTRA_PAGE, state?.page)
+			intent.putExtra(EXTRA_SCROLL, state?.scroll)
 		}
 
 		fun bookmark(bookmark: Bookmark) = manga(
@@ -49,6 +52,9 @@ value class ReaderIntent private constructor(
 	companion object {
 		const val ACTION_MANGA_READ = "${BuildConfig.APPLICATION_ID}.action.READ_MANGA"
 		const val EXTRA_STATE = "state"
+		const val EXTRA_EPISODE_ID = "episode_id"
+		const val EXTRA_PAGE = "page"
+		const val EXTRA_SCROLL = "scroll"
 		const val EXTRA_BRANCH = "branch"
 		const val EXTRA_INCOGNITO = "incognito"
 	}

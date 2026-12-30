@@ -23,7 +23,7 @@ class MediaPickerFragment : MediaListFragment() {
 
 	override fun onResume() {
 		super.onResume()
-		activity?.setTitle(R.string.pick_manga_page)
+		activity?.setTitle(R.string.pick_media_page)
 	}
 
 	override fun onItemLongClick(item: MediaListModel, view: View): Boolean = false

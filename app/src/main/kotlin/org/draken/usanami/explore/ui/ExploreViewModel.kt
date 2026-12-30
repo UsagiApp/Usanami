@@ -183,8 +183,8 @@ class ExploreViewModel @Inject constructor(
 		} else {
 			result += EmptyHint(
 				icon = R.drawable.ic_empty_common,
-				textPrimary = R.string.no_manga_sources,
-				textSecondary = R.string.no_manga_sources_text,
+				textPrimary = R.string.no_media_sources,
+				textSecondary = R.string.no_media_sources_text,
 				actionStringRes = R.string.catalog,
 			)
 		}

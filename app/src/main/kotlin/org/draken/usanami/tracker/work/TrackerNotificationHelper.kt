@@ -58,7 +58,7 @@ class TrackerNotificationHelper @Inject constructor(
 		val id = manga.url.hashCode()
 		val builder = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
 		val summary = applicationContext.resources.getQuantityStringSafe(
-			R.plurals.new_chapters,
+			R.plurals.new_episodes,
 			newEpisodes.size,
 			newEpisodes.size,
 		)
@@ -110,7 +110,7 @@ class TrackerNotificationHelper @Inject constructor(
 		val builder = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
 		with(builder) {
 			val title = applicationContext.resources.getQuantityStringSafe(
-				R.plurals.new_chapters,
+				R.plurals.new_episodes,
 				newEpisodesCount,
 				newEpisodesCount,
 			)
@@ -158,7 +158,7 @@ class TrackerNotificationHelper @Inject constructor(
 
 		val channel = NotificationChannelCompat.Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_DEFAULT)
 			.setName(applicationContext.getString(R.string.new_episodes))
-			.setDescription(applicationContext.getString(R.string.show_notification_new_chapters_on))
+			.setDescription(applicationContext.getString(R.string.show_notification_new_episodes_on))
 			.setShowBadge(true)
 			.setLightColor(ContextCompat.getColor(applicationContext, R.color.blue_primary))
 			.build()

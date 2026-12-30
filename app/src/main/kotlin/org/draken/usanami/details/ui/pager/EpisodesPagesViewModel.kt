@@ -209,7 +209,7 @@ abstract class EpisodesPagesViewModel(
 				manga = manga.toMedia(),
 				episodeId = episodeId,
 				page = 0,
-				scroll = 0,
+				scroll = 0f,
 				percent = percent,
 				force = true,
 			)
@@ -270,11 +270,11 @@ abstract class EpisodesPagesViewModel(
 				return if (viewModel == null) {
 					val activity = fragment.requireActivity()
 					val vmClass = getViewModelClass(activity)
-					ViewModelProvider.create(
+					(ViewModelProvider.create(
 						store = activity.viewModelStore,
 						factory = activity.defaultViewModelProviderFactory,
 						extras = activity.defaultViewModelCreationExtras,
-					)[vmClass].also { cached = it }
+					)[vmClass] as EpisodesPagesViewModel).also { cached = it }
 				} else {
 					viewModel
 				}

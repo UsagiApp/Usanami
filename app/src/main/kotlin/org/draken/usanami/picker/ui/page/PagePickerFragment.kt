@@ -79,7 +79,7 @@ class PagePickerFragment :
 		viewModel.isLoading.observe(viewLifecycleOwner) { binding.progressBar.showOrHide(it) }
 		viewModel.isLoadingDown.observe(viewLifecycleOwner) { binding.progressBarBottom.showOrHide(it) }
 		viewModel.manga.observe(viewLifecycleOwner, Lifecycle.State.RESUMED) {
-			activity?.title = it?.toMedia()?.title.ifNullOrEmpty { getString(R.string.pick_manga_page) }
+			activity?.title = it?.toMedia()?.title.ifNullOrEmpty { getString(R.string.pick_media_page) }
 		}
 	}
 

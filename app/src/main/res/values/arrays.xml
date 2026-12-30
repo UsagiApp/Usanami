@@ -85,7 +85,7 @@
 	</string-array>
 	<string-array name="details_tabs" translatable="false">
 		<item>@string/last_used</item>
-		<item>@string/chapters</item>
+		<item>@string/episodes</item>
 		<item>@string/pages</item>
 		<item>@string/bookmarks</item>
 	</string-array>
@@ -112,12 +112,12 @@
 		<item>@string/disabled</item>
 		<item>@string/percent_read</item>
 		<item>@string/percent_left</item>
-		<item>@string/chapters_read</item>
-		<item>@string/chapters_left</item>
+		<item>@string/episodes_read</item>
+		<item>@string/episodes_left</item>
 	</string-array>
 	<string-array name="tracker_download_strategies" translatable="false">
 		<item>@string/never</item>
-		<item>@string/manga_with_downloaded_chapters</item>
+		<item>@string/media_with_downloaded_episodes</item>
 	</string-array>
 	<string-array name="metered_network_options" translatable="false">
 		<item>@string/allow_always</item>
@@ -134,7 +134,7 @@
 		<item>@string/prev_chapter</item>
 		<item>@string/next_chapter</item>
 		<item>@string/pages_slider</item>
-		<item>@string/chapters_and_pages</item>
+		<item>@string/episodes_and_pages</item>
 		<item>@string/screen_orientation</item>
 		<item>@string/save_page</item>
 		<item>@string/automatic_scroll</item>
@@ -142,7 +142,7 @@
 	</string-array>
 	<string-array name="list_badges" translatable="false">
 		<item>@string/favourites</item>
-		<item>@string/saved_manga</item>
+		<item>@string/saved_media</item>
 	</string-array>
 	<string-array name="incognito_nsfw_options" translatable="false">
 		<item>@string/enable</item>

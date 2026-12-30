@@ -8,7 +8,7 @@
 		android:id="@+id/action_search"
 		android:icon="?actionModeWebSearchDrawable"
 		android:orderInCategory="10"
-		android:title="@string/search_chapters"
+		android:title="@string/search_episodes"
 		app:actionViewClass="androidx.appcompat.widget.SearchView"
 		app:showAsAction="always|collapseActionView"
 		tools:ignore="AlwaysShowAction" />
@@ -31,7 +31,7 @@
 		android:id="@+id/action_grid_view"
 		android:checkable="true"
 		android:orderInCategory="30"
-		android:title="@string/chapters_grid_view"
+		android:title="@string/episodes_grid_view"
 		app:showAsAction="never" />
 
 </menu>

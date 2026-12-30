@@ -91,7 +91,7 @@ class NavConfigViewModel @Inject constructor(
 	private fun getUnavailabilityHint(item: NavItem) = if (item.isAvailable(settings)) {
 		0
 	} else when (item) {
-		NavItem.FEED -> R.string.check_for_new_chapters_disabled
+		NavItem.FEED -> R.string.check_for_new_episodes_disabled
 		NavItem.SUGGESTIONS -> R.string.suggestions_unavailable_text
 		else -> 0
 	}

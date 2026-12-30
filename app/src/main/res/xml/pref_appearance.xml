@@ -26,7 +26,7 @@
         android:key="app_locale"
         android:title="@string/language" />
 
-    <PreferenceCategory android:title="@string/manga_list">
+    <PreferenceCategory android:title="@string/media_list">
 
         <ListPreference
             android:entries="@array/list_modes"

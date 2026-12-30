@@ -8,13 +8,13 @@ import eu.kanade.tachiyomi.animesource.model.Video
 
 class AnimeSourceAdapter(
 	private val delegate: AnimeSource,
-	private val isNsfw: Boolean = false,
+	private val nsfw: Boolean = false,
 ) : VideoSource {
 
 	override val id: Long get() = delegate.id
 	override val name: String get() = delegate.name
 	override val lang: String get() = ""
-	override val isNsfw: Boolean get() = isNsfw
+	override val isNsfw: Boolean get() = nsfw
 
 	override suspend fun getAnimeDetails(anime: SAnime): SAnime = delegate.getAnimeDetails(anime)
 	override suspend fun getEpisodeList(anime: SAnime): List<SEpisode> = delegate.getEpisodeList(anime)

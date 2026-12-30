@@ -46,7 +46,7 @@ class FeedMenuProvider(
 				setTitle(R.string.clear_updates_feed)
 				setMessage(R.string.text_clear_updates_feed_prompt)
 				setNegativeButton(android.R.string.cancel, null)
-				setCheckbox(R.string.clear_new_chapters_counters, true, checkListener)
+				setCheckbox(R.string.clear_new_episodes_counters, true, checkListener)
 				setPositiveButton(R.string.clear) { _, _ ->
 					viewModel.clearFeed(checkListener.isChecked)
 				}

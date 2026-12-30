@@ -204,7 +204,7 @@ fun Episode.getLocalizedTitle(resources: Resources, index: Int = -1): String {
 		num != null && vol != null -> resources.getString(R.string.episode_volume_number, vol, num)
 		num != null -> resources.getString(R.string.episode_number, num)
 		index > 0 -> resources.getString(
-			R.string.chapters_time_pattern,
+			R.string.episodes_time_pattern,
 			resources.getString(R.string.unnamed_chapter),
 			index.toString(),
 		)

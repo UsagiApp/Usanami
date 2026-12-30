@@ -63,14 +63,14 @@ import javax.inject.Inject
 @HiltWorker
 class VideoDownloadWorker @AssistedInject constructor(
 	@Assisted appContext: Context,
-	@Assisted params: WorkerParameters,
+	@Assisted private val workerParams: WorkerParameters,
 	@MediaHttpClient private val okHttp: OkHttpClient,
 	private val cacheManager: VideoCacheManager,
 	private val notificationFactoryFactory: VideoDownloadNotificationFactory.Factory,
-) : CoroutineWorker(appContext, params) {
+) : CoroutineWorker(appContext, workerParams) {
 
-	private val task = VideoDownloadTask(params.inputData)
-	private val notificationFactory = notificationFactoryFactory.create(uuid = params.id, isSilent = task.isSilent)
+	private val task = VideoDownloadTask(workerParams.inputData)
+	private val notificationFactory = notificationFactoryFactory.create(uuid = workerParams.id, isSilent = task.isSilent)
 	private val notificationManager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
 	private var lastPublishedProgress: VideoDownloadProgress? = null
@@ -103,7 +103,7 @@ class VideoDownloadWorker @AssistedInject constructor(
 				val progress = lastPublishedProgress?.copy(isComplete = false, isPaused = true)
 				if (progress != null) {
 					val notification = notificationFactory.create(progress, task.episodeTitle)
-					notificationManager.notify(params.id.hashCode(), notification)
+					notificationManager.notify(workerParams.id.hashCode(), notification)
 				}
 			}
 			Result.failure()
@@ -116,34 +116,34 @@ class VideoDownloadWorker @AssistedInject constructor(
 			)
 		} finally {
 			withContext(NonCancellable) {
-				notificationManager.cancel(params.id.hashCode())
+				notificationManager.cancel(workerParams.id.hashCode())
 			}
 		}
 	}
 
-	override suspend fun getForegroundInfo(progress: VideoDownloadProgress?): ForegroundInfo {
+	suspend fun getForegroundInfo(progress: VideoDownloadProgress?): ForegroundInfo {
 		val notification = notificationFactory.create(
 			progress ?: VideoDownloadProgress(isIndeterminate = true),
 			task.episodeTitle,
 		)
 		return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
 			ForegroundInfo(
-				params.id.hashCode(),
+				workerParams.id.hashCode(),
 				notification,
 				ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
 			)
 		} else {
-			ForegroundInfo(params.id.hashCode(), notification)
+			ForegroundInfo(workerParams.id.hashCode(), notification)
 		}
 	}
 
 	private suspend fun downloadVideo(destination: File, pausingHandle: PausingHandle) {
-		val pausingReceiver = PausingReceiverCompat(params.id, pausingHandle)
+		val pausingReceiver = PausingReceiverCompat(workerParams.id, pausingHandle)
 		try {
 			ContextCompat.registerReceiver(
 				applicationContext,
 				pausingReceiver,
-				PausingReceiverCompat.createIntentFilter(params.id),
+				PausingReceiverCompat.createIntentFilter(workerParams.id),
 				ContextCompat.RECEIVER_NOT_EXPORTED,
 			)
 
@@ -218,7 +218,7 @@ class VideoDownloadWorker @AssistedInject constructor(
 
 						val now = System.currentTimeMillis()
 						if (now - lastUpdate >= PROGRESS_INTERVAL_MS) {
-							etaEstimator.onProgressChanged(downloadedBytes.toFloat(), actualTotal.toFloat())
+							etaEstimator.onProgressChanged(downloadedBytes.toInt(), actualTotal.toInt())
 							publishState(
 								VideoDownloadProgress(
 									bytesDownloaded = downloadedBytes,
@@ -268,10 +268,10 @@ class VideoDownloadWorker @AssistedInject constructor(
 		val notification = notificationFactory.create(p, task.episodeTitle)
 		if (p.isComplete || p.errorMessage != null) {
 			if (!notificationFactory.isSilent) {
-				notificationManager.notify(params.id.toString(), params.id.hashCode(), notification)
+				notificationManager.notify(workerParams.id.toString(), workerParams.id.hashCode(), notification)
 			}
 		} else if (notificationThrottler.throttle()) {
-			notificationManager.notify(params.id.hashCode(), notification)
+			notificationManager.notify(workerParams.id.hashCode(), notification)
 		}
 		setProgress(
 			Data.Builder()
@@ -323,7 +323,7 @@ class VideoDownloadWorker @AssistedInject constructor(
 		)
 
 		suspend fun delete(id: UUID) {
-			workManager.deleteWork(id)
+			workManager.cancelWorkById(id).await()
 		}
 
 		suspend fun delete(ids: Collection<UUID>) {

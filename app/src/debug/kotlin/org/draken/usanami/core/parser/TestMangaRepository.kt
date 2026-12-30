@@ -1,14 +1,14 @@
 package org.draken.usanami.core.parser
 
 import org.draken.usanami.core.cache.MemoryContentCache
-import org.draken.usanami.core.model.TestMangaSource
-import tsuki.MangaLoaderContext
-import tsuki.model.Manga
-import tsuki.model.MangaChapter
-import tsuki.model.MangaListFilter
-import tsuki.model.MangaListFilterCapabilities
-import tsuki.model.MangaListFilterOptions
-import tsuki.model.MangaPage
+import org.draken.usanami.core.model.TestMediaSource
+import tsuki.MediaLoaderContext
+import tsuki.model.Episode
+import tsuki.model.Media
+import tsuki.model.MediaListFilter
+import tsuki.model.MediaListFilterCapabilities
+import tsuki.model.MediaListFilterOptions
+import tsuki.model.MediaPage
 import tsuki.model.SortOrder
 import java.util.EnumSet
 
@@ -16,12 +16,12 @@ import java.util.EnumSet
  This class is for parser development and testing purposes
  You can open it in the app via Settings -> Debug
  */
-class TestMangaRepository(
-	@Suppress("unused") private val loaderContext: MangaLoaderContext,
+class TestMediaRepository(
+	@Suppress("unused") private val loaderContext: MediaLoaderContext,
 	cache: MemoryContentCache
-) : CachingMangaRepository(cache) {
+) : CachingMediaRepository(cache) {
 
-	override val source = TestMangaSource
+	override val source = TestMediaSource
 
 	override val sortOrders: Set<SortOrder> = EnumSet.allOf(SortOrder::class.java)
 
@@ -29,29 +29,29 @@ class TestMangaRepository(
 		get() = sortOrders.first()
 		set(value) = Unit
 
-	override val filterCapabilities = MangaListFilterCapabilities()
+	override val filterCapabilities = MediaListFilterCapabilities()
 
-	override suspend fun getFilterOptions() = MangaListFilterOptions()
+	override suspend fun getFilterOptions() = MediaListFilterOptions()
 
 	override suspend fun getList(
 		offset: Int,
 		order: SortOrder?,
-		filter: MangaListFilter?
-	): List<Manga> = TODO("Get manga list by filter")
+		filter: MediaListFilter?
+	): List<Media> = TODO("Get media list by filter")
 
 	override suspend fun getDetailsImpl(
-		manga: Manga
-	): Manga = TODO("Fetch manga details")
+		manga: Media
+	): Media = TODO("Fetch media details")
 
 	override suspend fun getPagesImpl(
-		chapter: MangaChapter
-	): List<MangaPage> = TODO("Get pages for specific chapter")
+		chapter: Episode
+	): List<MediaPage> = TODO("Get pages for specific episode")
 
 	override suspend fun getPageUrl(
-		page: MangaPage
+		page: MediaPage
 	): String = TODO("Return direct url of page image or page.url if it is already a direct url")
 
-	override suspend fun getRelatedMangaImpl(
-		seed: Manga
-	): List<Manga> = TODO("Get list of related manga. This method is optional and parser library has a default implementation")
+	override suspend fun getRelatedMediaImpl(
+		seed: Media
+	): List<Media> = TODO("Get list of related media. This method is optional and parser library has a default implementation")
 }

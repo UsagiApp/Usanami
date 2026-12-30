@@ -7,12 +7,12 @@
 	<Preference
 		android:key="local_manga_dirs"
 		android:persistent="false"
-		android:title="@string/local_manga_directories" />
+		android:title="@string/local_media_directories" />
 
 	<Preference
 		android:key="local_storage"
 		android:persistent="false"
-		android:title="@string/manga_save_location" />
+		android:title="@string/media_save_location" />
 
 	<ListPreference
 		android:entries="@array/download_formats"

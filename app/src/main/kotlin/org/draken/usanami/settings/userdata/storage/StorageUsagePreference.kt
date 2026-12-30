@@ -47,7 +47,7 @@ class StorageUsagePreference @JvmOverloads constructor(
 
 		with(binding) {
 			bar.animateSegments(listOf(storageSegment, pagesSegment, otherSegment).filter { it.percent > 0f })
-			labelStorage.text = formatLabel(usage?.savedMedia, R.string.saved_manga)
+			labelStorage.text = formatLabel(usage?.savedMedia, R.string.saved_media)
 			labelPagesCache.text = formatLabel(usage?.pagesCache, R.string.pages_cache)
 			labelOtherCache.text = formatLabel(usage?.otherCache, R.string.other_cache)
 			labelAvailable.text = formatLabel(usage?.available, R.string.available, R.string.available)

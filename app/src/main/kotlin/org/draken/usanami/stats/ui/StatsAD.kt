@@ -20,7 +20,7 @@ fun statsAD(
 	}
 
 	bind {
-		binding.textViewTitle.text = item.manga?.title ?: getString(R.string.other_manga)
+		binding.textViewTitle.text = item.manga?.title ?: getString(R.string.other_media)
 		binding.textViewSummary.text = item.time.format(context.resources)
 		binding.imageViewBadge.imageTintList = ColorStateList.valueOf(UsagiColors.ofMedia(context, item.manga))
 		binding.root.isClickable = item.manga != null
