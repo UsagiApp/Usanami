@@ -29,14 +29,20 @@ abstract class CachingMediaRepository(
 
 	final override suspend fun getDetails(manga: Media): Media = getDetails(manga, CachePolicy.ENABLED)
 
-	final override suspend fun getPages(chapter: Episode): List<MediaPage> = pagesMutex.withLock(chapter.id) {
-		cache.getPages(source, chapter.url)?.let { return it }
-		val pages = asyncSafe {
-			getPagesImpl(chapter).distinctById()
-		}
-		cache.putPages(source, chapter.url, pages)
-		pages
-	}.await()
+	final override suspend fun getPages(chapter: Episode): List<MediaPage> = getPages(chapter, null)
+
+	final override suspend fun getPages(chapter: Episode, serverId: String?): List<MediaPage> {
+		val cacheKey = if (serverId == null) chapter.url else "server:$serverId\n${chapter.url}"
+		val mutexKey = if (serverId == null) chapter.id else cacheKey.hashCode().toLong()
+		return pagesMutex.withLock(mutexKey) {
+			cache.getPages(source, cacheKey)?.let { return it }
+			val pages = asyncSafe {
+				getPagesImpl(chapter, serverId).distinctById()
+			}
+			cache.putPages(source, cacheKey, pages)
+			pages
+		}.await()
+	}
 
 	final override suspend fun getRelated(seed: Media): List<Media> = relatedMediaMutex.withLock(seed.id) {
 		cache.getRelatedMedia(source, seed.url)?.let { return it }
@@ -73,6 +79,9 @@ abstract class CachingMediaRepository(
 	protected abstract suspend fun getRelatedMediaImpl(seed: Media): List<Media>
 
 	protected abstract suspend fun getPagesImpl(chapter: Episode): List<MediaPage>
+
+	protected open suspend fun getPagesImpl(chapter: Episode, serverId: String?): List<MediaPage> =
+		getPagesImpl(chapter)
 
 	private suspend fun <T> asyncSafe(block: suspend CoroutineScope.() -> T): SafeDeferred<T> {
 		var dispatcher = currentCoroutineContext()[CoroutineDispatcher.Key]

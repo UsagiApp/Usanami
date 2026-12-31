@@ -426,7 +426,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 	}
 
 	private fun dismissTransientSheets() {
-		listOf(TAG_SPEED_SHEET, TAG_QUALITY_SHEET, TAG_SUBTITLE_SHEET).forEach { tag ->
+		listOf(TAG_SPEED_SHEET, TAG_QUALITY_SHEET, TAG_SUBTITLE_SHEET, TAG_SERVER_SHEET).forEach { tag ->
 			(supportFragmentManager.findFragmentByTag(tag) as? OptionSheet)?.dismissAllowingStateLoss()
 		}
 		(supportFragmentManager.findFragmentByTag(TAG_SUBTITLE_STYLE_SHEET) as? SubtitleStyleSheet)
@@ -593,6 +593,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		}
 
 		bottom.chipSpeed.setOnClickListener { showSpeedSheet() }
+		bottom.chipServer.setOnClickListener { showServerSheet() }
 		bottom.chipQuality.setOnClickListener { showQualitySheet() }
 		bottom.chipSubtitles.setOnClickListener { showSubtitleSheet() }
 		bottom.chipResize.setOnClickListener {
@@ -607,6 +608,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		content.btnActionSubtitles.setOnClickListener { showSubtitleSheet() }
 		content.btnActionSpeed.setOnClickListener { showSpeedSheet() }
 		content.btnActionQuality.setOnClickListener { showQualitySheet() }
+		content.btnActionServer.setOnClickListener { showServerSheet() }
 		content.btnDescriptionToggle.setOnClickListener { toggleDescription() }
 
 		viewBinding.root.post { setupTouchTargets() }
@@ -628,6 +630,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			if (chipRow != null) {
 				chipRow.touchDelegate = TouchDelegateGroup(chipRow).apply {
 					addHitArea(bottom.chipSpeed, min)
+					addHitArea(bottom.chipServer, min)
 					addHitArea(bottom.chipQuality, min)
 					addHitArea(bottom.chipSubtitles, min)
 					addHitArea(bottom.chipResize, min)
@@ -722,6 +725,8 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		}
 		viewModel.availableQualities.observe(this) { updateQualityUi() }
 		viewModel.selectedQualityIndex.observe(this) { updateQualityUi() }
+		viewModel.availableServers.observe(this) { updateServerUi() }
+		viewModel.selectedServerIndex.observe(this) { updateServerUi() }
 		viewModel.subtitleTracks.observe(this) { updateSubtitleUi() }
 		viewModel.selectedSubtitleIndex.observe(this) { updateSubtitleUi() }
 		viewModel.subtitleStyle.observe(this) { applySubtitleStyle() }
@@ -763,6 +768,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		updateRatingBadge()
 		updateHeaderUi()
 		updateQualityUi()
+		updateServerUi()
 		updateSubtitleUi()
 		updateSpeedUi()
 		updateResizeUi()
@@ -1823,6 +1829,23 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		}
 	}
 
+	private fun showServerSheet() {
+		val servers = viewModel.availableServers.value
+		if (servers.size <= 1) {
+			Toast.makeText(this, R.string.server_unavailable, Toast.LENGTH_SHORT).show()
+			return
+		}
+		showOptionSheet(
+			tag = TAG_SERVER_SHEET,
+			title = getString(R.string.server),
+			options = servers.map { it.name },
+			selectedIndex = viewModel.selectedServerIndex.value,
+		) { index ->
+			viewModel.selectServer(index)
+			scheduleHideControls()
+		}
+	}
+
 	private fun showSubtitleSheet() {
 		if (supportFragmentManager.findFragmentByTag(TAG_SUBTITLE_SHEET) != null) return
 		val tracks = viewModel.subtitleTracks.value
@@ -2048,6 +2071,22 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		bottom.chipQuality.isSelected = isFixed
 		viewBinding.playerContent.btnActionQuality.text = islandText
 		viewBinding.playerContent.btnActionQuality.isSelected = isFixed
+	}
+
+	private fun updateServerUi() {
+		val servers = viewModel.availableServers.value
+		val show = servers.size > 1
+		val selected = servers.getOrNull(viewModel.selectedServerIndex.value)
+		val label = selected?.name ?: getString(R.string.server)
+		val bottom = viewBinding.bottomBar
+		val content = viewBinding.playerContent
+		val visibility = if (show) View.VISIBLE else View.GONE
+		val changed = bottom.chipServer.visibility != visibility
+		bottom.chipServer.text = label
+		content.btnActionServer.text = label
+		bottom.chipServer.visibility = visibility
+		content.btnActionServer.visibility = visibility
+		if (changed) viewBinding.root.post { setupTouchTargets() }
 	}
 
 	private fun selectedQuality(): QualityOption? =
@@ -2585,6 +2624,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		private const val TAG_SPEED_SHEET = "speed_sheet"
 		private const val TAG_QUALITY_SHEET = "quality_sheet"
 		private const val TAG_SUBTITLE_SHEET = "subtitle_sheet"
+		private const val TAG_SERVER_SHEET = "server_sheet"
 		private const val TAG_SUBTITLE_STYLE_SHEET = "subtitle_style_sheet"
 		private const val TAG_BOOKMARK_SHEET = "bookmark_sheet"
 	}

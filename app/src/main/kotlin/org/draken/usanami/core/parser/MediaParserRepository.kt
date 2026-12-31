@@ -22,6 +22,7 @@ import tsuki.model.MediaPage
 import tsuki.model.MediaSource
 import tsuki.model.SortOrder
 import tsuki.model.SubtitleTrack
+import tsuki.model.VideoServer
 import tsuki.util.runCatchingCancellable
 import tsuki.util.suspendlazy.suspendLazy
 
@@ -70,11 +71,23 @@ class MediaParserRepository(
 		}.map { it.copy(source = compoundSource) }
 	}
 
+	override suspend fun getVideoServers(episode: Episode): List<VideoServer> =
+		parser.getVideoServers(episode)
+
 	override suspend fun getPagesImpl(
 		chapter: Episode
 	): List<MediaPage> = withMirrors {
 		parser.getPages(chapter)
 	}
+
+	override suspend fun getPagesImpl(chapter: Episode, serverId: String?): List<MediaPage> =
+		if (serverId == null) {
+			getPagesImpl(chapter)
+		} else {
+			withMirrors {
+				parser.getPages(chapter, serverId)
+			}
+		}
 
 	override suspend fun getPageUrl(page: MediaPage): String = withMirrors {
 		parser.getPageUrl(page).also { result ->

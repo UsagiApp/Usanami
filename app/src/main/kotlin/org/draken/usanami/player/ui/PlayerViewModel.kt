@@ -48,6 +48,7 @@ import tsuki.model.Episode
 import tsuki.model.Media
 import tsuki.model.MediaSource
 import tsuki.model.SubtitleTrack as TsukiSubtitleTrack
+import tsuki.model.VideoServer
 import tsuki.util.formatSimple
 import java.io.File
 import java.text.Normalizer
@@ -127,6 +128,13 @@ class PlayerViewModel @Inject constructor(
 	private val _selectedQualityIndex = MutableStateFlow(-1)
 	val selectedQualityIndex: StateFlow<Int> = _selectedQualityIndex.asStateFlow()
 
+	// -- Video servers (parser mirrors)
+	private val _availableServers = MutableStateFlow<List<VideoServer>>(emptyList())
+	val availableServers: StateFlow<List<VideoServer>> = _availableServers.asStateFlow()
+
+	private val _selectedServerIndex = MutableStateFlow(-1)
+	val selectedServerIndex: StateFlow<Int> = _selectedServerIndex.asStateFlow()
+
 	// -- Subtitle tracks
 	private val _subtitleTracks = MutableStateFlow<List<SubtitleTrack>>(emptyList())
 	val subtitleTracks: StateFlow<List<SubtitleTrack>> = _subtitleTracks.asStateFlow()
@@ -161,6 +169,11 @@ class PlayerViewModel @Inject constructor(
 	// -- Subtitle style persistence
 	private val stylePrefs: SharedPreferences by lazy {
 		appContext.getSharedPreferences(STYLE_PREFS_NAME, Context.MODE_PRIVATE)
+	}
+
+	// -- Video server persistence (per source)
+	private val serverPrefs: SharedPreferences by lazy {
+		appContext.getSharedPreferences(SERVER_PREFS_NAME, Context.MODE_PRIVATE)
 	}
 
 	// -- Player bookmarks (per episode, JSON metadata + captured frame files)
@@ -649,6 +662,8 @@ class PlayerViewModel @Inject constructor(
 		_currentVideoUrl = ""
 		_downloadState.value = DownloadState.Idle
 		playJob?.cancel()
+		_availableServers.value = emptyList()
+		_selectedServerIndex.value = -1
 		_subtitleTracks.value = emptyList()
 		_selectedSubtitleIndex.value = -1
 		subtitleUserSelected = false
@@ -676,7 +691,33 @@ class PlayerViewModel @Inject constructor(
 			_isLoading.value = true
 			try {
 				val repo = repositoryFactory.create(source)
-				val pages = repo.getPages(episode)
+				val servers = try {
+					repo.getVideoServers(episode)
+				} catch (e: CancellationException) {
+					throw e
+				} catch (_: Throwable) {
+					emptyList()
+				}
+				if (_currentIndex.value != index) return@launch
+				val serverId: String? = if (servers.isEmpty()) {
+					_availableServers.value = emptyList()
+					_selectedServerIndex.value = -1
+					null
+				} else {
+					val savedId = serverPrefs.getString(serverPrefKey(source), null)
+					val selected = servers.indexOfFirst { it.id == savedId }
+						.takeIf { it >= 0 }
+						?: servers.indexOfFirst { it.default }.takeIf { it >= 0 }
+						?: 0
+					_availableServers.value = servers
+					_selectedServerIndex.value = selected
+					servers[selected].id
+				}
+				val pages = if (serverId != null) {
+					repo.getPages(episode, serverId)
+				} else {
+					repo.getPages(episode)
+				}
 				val page = pages.firstOrNull { it.preview.isNullOrBlank() } ?: pages.firstOrNull()
 				if (page == null) {
 					onError.call(ERROR_NO_VIDEO)
@@ -852,6 +893,19 @@ class PlayerViewModel @Inject constructor(
 	fun resetQualitySelection() {
 		_selectedQualityIndex.value = -1
 	}
+
+	// ───── Video servers ─────
+
+	fun selectServer(index: Int) {
+		val servers = _availableServers.value
+		if (index !in servers.indices || index == _selectedServerIndex.value) return
+		_source?.let { source ->
+			serverPrefs.edit().putString(serverPrefKey(source), servers[index].id).apply()
+		}
+		playIndex(_currentIndex.value)
+	}
+
+	private fun serverPrefKey(source: MediaSource): String = source.name
 
 	// ───── Subtitles ─────
 
@@ -1078,6 +1132,7 @@ class PlayerViewModel @Inject constructor(
 		private const val ERROR_NO_VIDEO = "Không tìm thấy nguồn video"
 		private const val HISTORY_SAVE_INTERVAL_MS = 5_000L
 		private const val POSITION_PREFS_NAME = "player_positions"
+		private const val SERVER_PREFS_NAME = "player_servers"
 		private const val POSITION_END_MARGIN_MS = 2_000L
 		private const val STYLE_PREFS_NAME = "player_subtitle_style"
 		private const val BOOKMARK_PREFS_NAME = "player_bookmarks"

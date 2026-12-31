@@ -30,6 +30,7 @@ import tsuki.model.MediaPage
 import tsuki.model.MediaSource
 import tsuki.model.SortOrder
 import tsuki.model.SubtitleTrack
+import tsuki.model.VideoServer
 import java.lang.ref.WeakReference
 import javax.inject.Inject
 import javax.inject.Provider
@@ -56,6 +57,18 @@ interface MediaRepository {
 	suspend fun getDetails(manga: Media): Media
 
 	suspend fun getPages(chapter: Episode): List<MediaPage>
+
+	/**
+	 * Parse pages for [chapter] using the parser server [serverId], or the
+	 * parser default when [serverId] is null.
+	 */
+	suspend fun getPages(chapter: Episode, serverId: String?): List<MediaPage> = getPages(chapter)
+
+	/**
+	 * Video servers offered by the parser for the specified episode.
+	 * Parsers without server selection return an empty list.
+	 */
+	suspend fun getVideoServers(episode: Episode): List<VideoServer> = emptyList()
 
 	suspend fun getPageUrl(page: MediaPage): String
 

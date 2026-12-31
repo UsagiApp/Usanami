@@ -97,6 +97,8 @@
     <string name="subtitle_disable">Disable subtitles</string>
     <string name="subtitle_off">Off</string>
     <string name="quality_unavailable">No quality options available</string>
+    <string name="server">Server</string>
+    <string name="server_unavailable">No servers available</string>
     <string name="playback_speed">Playback speed</string>
     <string name="default_speed">Default speed</string>
     <string name="switch_pages">Switch pages</string>

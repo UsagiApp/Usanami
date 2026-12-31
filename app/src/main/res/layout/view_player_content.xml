@@ -177,6 +177,17 @@
 				android:contentDescription="@string/quality"
 				android:text="@string/auto"
 				app:icon="@drawable/ic_p_quality" />
+
+			<com.google.android.material.button.MaterialButton
+				android:id="@+id/btnActionServer"
+				style="@style/Widget.Usanami.Player.IslandSegment.Action"
+				android:layout_width="0dp"
+				android:layout_height="match_parent"
+				android:layout_weight="1"
+				android:contentDescription="@string/server"
+				android:text="@string/server"
+				android:visibility="gone"
+				app:icon="@drawable/ic_p_server" />
 		</LinearLayout>
 	</com.google.android.material.card.MaterialCardView>
 
