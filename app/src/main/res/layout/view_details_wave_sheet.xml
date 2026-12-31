@@ -4,20 +4,23 @@
 	xmlns:app="http://schemas.android.com/apk/res-auto"
 	android:layout_width="match_parent"
 	android:layout_height="match_parent"
-	android:visibility="gone">
+	android:clipChildren="false"
+	android:clipToPadding="false">
 
 	<View
 		android:id="@+id/scrim"
 		android:layout_width="match_parent"
 		android:layout_height="match_parent"
+		android:alpha="0"
 		android:background="#000000"
 		android:clickable="true"
-		android:focusable="true" />
+		android:focusable="true"
+		android:visibility="gone" />
 
 	<LinearLayout
 		android:id="@+id/sheetPanel"
 		android:layout_width="match_parent"
-		android:layout_height="match_parent"
+		android:layout_height="wrap_content"
 		android:layout_gravity="bottom"
 		android:clickable="true"
 		android:clipChildren="false"
@@ -33,100 +36,199 @@
 			android:id="@+id/sheetSurface"
 			android:layout_width="match_parent"
 			android:layout_height="0dp"
-			android:layout_marginTop="-1dp"
 			android:layout_weight="1"
-			android:background="?attr/colorSurface"
+			android:background="?attr/colorSurfaceContainer"
 			android:clipChildren="false"
 			android:orientation="vertical">
 
 			<LinearLayout
-				android:id="@+id/sheetHeader"
+				android:id="@+id/sheetExpandedContent"
 				android:layout_width="match_parent"
-				android:layout_height="wrap_content"
+				android:layout_height="0dp"
+				android:layout_weight="1"
 				android:orientation="vertical">
 
-				<View
-					android:id="@+id/sheetDragHandle"
-					android:layout_width="36dp"
-					android:layout_height="4dp"
-					android:layout_gravity="center_horizontal"
-					android:layout_marginTop="6dp"
-					android:layout_marginBottom="2dp"
-					android:background="@drawable/bg_details_drag_handle" />
-
 				<LinearLayout
+					android:id="@+id/sheetHeader"
 					android:layout_width="match_parent"
 					android:layout_height="wrap_content"
-					android:baselineAligned="false"
-					android:gravity="center_vertical"
-					android:orientation="horizontal"
-					android:paddingStart="20dp"
-					android:paddingTop="2dp"
-					android:paddingEnd="8dp"
-					android:paddingBottom="2dp">
+					android:orientation="vertical">
 
-					<TextView
-						android:id="@+id/sheetTitle"
-						android:layout_width="0dp"
+					<View
+						android:id="@+id/sheetDragHandle"
+						android:layout_width="36dp"
+						android:layout_height="4dp"
+						android:layout_gravity="center_horizontal"
+						android:layout_marginTop="6dp"
+						android:layout_marginBottom="2dp"
+						android:background="@drawable/bg_details_drag_handle" />
+
+					<LinearLayout
+						android:layout_width="match_parent"
 						android:layout_height="wrap_content"
-						android:layout_weight="1"
-						android:ellipsize="end"
-						android:singleLine="true"
-						android:text="@string/episodes"
-						android:textAppearance="?attr/textAppearanceTitleLarge" />
+						android:baselineAligned="false"
+						android:gravity="center_vertical"
+						android:orientation="horizontal"
+						android:paddingStart="20dp"
+						android:paddingTop="2dp"
+						android:paddingEnd="8dp"
+						android:paddingBottom="2dp">
 
-					<ImageButton
-						android:id="@+id/sheetClose"
-						android:layout_width="48dp"
-						android:layout_height="48dp"
-						android:background="?attr/selectableItemBackgroundBorderless"
-						android:contentDescription="@string/close"
-						android:padding="12dp"
-						android:tooltipText="@string/close"
-						app:srcCompat="?attr/actionModeCloseDrawable"
-						app:tint="?attr/colorOnSurface" />
+						<TextView
+							android:id="@+id/sheetTitle"
+							android:layout_width="0dp"
+							android:layout_height="wrap_content"
+							android:layout_weight="1"
+							android:ellipsize="end"
+							android:singleLine="true"
+							android:text="@string/episodes"
+							android:textAppearance="?attr/textAppearanceTitleLarge" />
+
+						<ImageButton
+							android:id="@+id/sheetClose"
+							android:layout_width="48dp"
+							android:layout_height="48dp"
+							android:background="?attr/selectableItemBackgroundBorderless"
+							android:contentDescription="@string/close"
+							android:padding="12dp"
+							android:tooltipText="@string/close"
+							app:srcCompat="?attr/actionModeCloseDrawable"
+							app:tint="?attr/colorOnSurface" />
+
+					</LinearLayout>
 
 				</LinearLayout>
 
+				<com.google.android.material.appbar.MaterialToolbar
+					android:id="@+id/toolbar"
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content">
+
+					<com.google.android.material.tabs.TabLayout
+						android:id="@+id/tabs"
+						style="?attr/tabSecondaryStyle"
+						android:layout_width="match_parent"
+						android:layout_height="wrap_content"
+						android:layout_gravity="start|center_vertical"
+						android:background="@null"
+						app:tabGravity="start"
+						app:tabIndicator="@drawable/bg_tab_pill"
+						app:tabIndicatorAnimationMode="fade"
+						app:tabIndicatorColor="?attr/colorSurfaceDim"
+						app:tabIndicatorFullWidth="true"
+						app:tabIndicatorGravity="stretch"
+						app:tabInlineLabel="true"
+						app:tabMinWidth="0dp"
+						app:tabMode="scrollable"
+						app:tabUnboundedRipple="true" />
+
+				</com.google.android.material.appbar.MaterialToolbar>
+
+				<org.draken.usanami.core.ui.widgets.TouchBlockLayout
+					android:id="@+id/layoutTouchBlock"
+					android:layout_width="match_parent"
+					android:layout_height="0dp"
+					android:layout_weight="1">
+
+					<androidx.viewpager2.widget.ViewPager2
+						android:id="@+id/pager"
+						android:layout_width="match_parent"
+						android:layout_height="match_parent" />
+
+				</org.draken.usanami.core.ui.widgets.TouchBlockLayout>
+
 			</LinearLayout>
 
-			<com.google.android.material.appbar.MaterialToolbar
-				android:id="@+id/toolbar"
+			<LinearLayout
+				android:id="@+id/barControls"
 				android:layout_width="match_parent"
-				android:layout_height="wrap_content">
+				android:layout_height="wrap_content"
+				android:baselineAligned="false"
+				android:gravity="center_vertical"
+				android:orientation="horizontal"
+				android:paddingStart="10dp"
+				android:paddingTop="10dp"
+				android:paddingEnd="10dp"
+				android:paddingBottom="10dp">
 
-				<com.google.android.material.tabs.TabLayout
-					android:id="@+id/tabs"
-					style="?attr/tabSecondaryStyle"
-					android:layout_width="match_parent"
-					android:layout_height="wrap_content"
-					android:layout_gravity="start|center_vertical"
-					android:background="@null"
-					app:tabGravity="start"
-					app:tabIndicator="@drawable/bg_tab_pill"
-					app:tabIndicatorAnimationMode="fade"
-					app:tabIndicatorColor="?attr/colorSurfaceDim"
-					app:tabIndicatorFullWidth="true"
-					app:tabIndicatorGravity="stretch"
-					app:tabInlineLabel="true"
-					app:tabMinWidth="0dp"
-					app:tabMode="scrollable"
-					app:tabUnboundedRipple="true" />
+				<com.google.android.material.button.MaterialButton
+					android:id="@+id/btnEpisodesList"
+					style="@style/Widget.Material3Expressive.Button.IconButton.Tonal"
+					android:layout_width="52dp"
+					android:layout_height="52dp"
+					android:backgroundTint="?attr/colorPrimaryContainer"
+					android:contentDescription="@string/episodes"
+					app:icon="@drawable/ic_list_detailed"
+					app:iconGravity="textStart"
+					app:iconPadding="0dp"
+					app:iconSize="22dp"
+					app:iconTint="?attr/colorOnPrimaryContainer" />
 
-			</com.google.android.material.appbar.MaterialToolbar>
+				<com.google.android.material.button.MaterialButton
+					android:id="@+id/btnDetailsBookmark"
+					style="@style/Widget.Material3Expressive.Button.IconButton.Tonal"
+					android:layout_width="52dp"
+					android:layout_height="52dp"
+					android:layout_marginStart="6dp"
+					android:backgroundTint="?attr/colorPrimaryContainer"
+					android:contentDescription="@string/bookmarks"
+					app:icon="@drawable/ic_bookmark"
+					app:iconGravity="textStart"
+					app:iconPadding="0dp"
+					app:iconSize="22dp"
+					app:iconTint="?attr/colorOnPrimaryContainer" />
 
-			<org.draken.usanami.core.ui.widgets.TouchBlockLayout
-				android:id="@+id/layoutTouchBlock"
-				android:layout_width="match_parent"
-				android:layout_height="0dp"
-				android:layout_weight="1">
+				<Space
+					android:layout_width="0dp"
+					android:layout_height="1dp"
+					android:layout_weight="1" />
 
-				<androidx.viewpager2.widget.ViewPager2
-					android:id="@+id/pager"
-					android:layout_width="match_parent"
-					android:layout_height="match_parent" />
+				<com.google.android.material.button.MaterialSplitButton
+					android:id="@+id/split_button_read"
+					android:layout_width="wrap_content"
+					android:layout_height="52dp"
+					android:baselineAligned="false"
+					android:gravity="center_vertical"
+					android:paddingTop="0dp"
+					android:paddingBottom="0dp"
+					app:innerCornerSize="0dp">
 
-			</org.draken.usanami.core.ui.widgets.TouchBlockLayout>
+					<Button
+						android:id="@+id/button_read"
+						style="?attr/materialSplitButtonLeadingFilledStyle"
+						android:layout_width="wrap_content"
+						android:layout_height="52dp"
+						android:ellipsize="end"
+						android:gravity="center"
+						android:includeFontPadding="false"
+						android:insetBottom="0dp"
+						android:insetTop="0dp"
+						android:lineSpacingMultiplier="0.92"
+						android:maxLines="2"
+						android:minHeight="52dp"
+						android:minWidth="@dimen/read_button_min_width"
+						android:paddingEnd="16dp"
+						android:paddingStart="16dp"
+						android:paddingTop="0dp"
+						android:paddingBottom="0dp"
+						android:text="@string/read" />
+
+					<Button
+						android:id="@+id/button_read_menu"
+						style="?attr/materialSplitButtonIconFilledStyle"
+						android:layout_width="52dp"
+						android:layout_height="52dp"
+						android:contentDescription="@string/show_menu"
+						android:insetBottom="0dp"
+						android:insetTop="0dp"
+						android:gravity="center"
+						android:minHeight="52dp"
+						android:minWidth="52dp"
+						app:icon="?expandCollapseIndicator"
+						app:toggleCheckedStateOnClick="false" />
+
+				</com.google.android.material.button.MaterialSplitButton>
+			</LinearLayout>
 
 		</LinearLayout>
 

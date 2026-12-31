@@ -197,39 +197,20 @@ class DetailsActivity :
 			viewBinding.root.findViewById(R.id.waveSheetRoot),
 		)
 		waveSheet = DetailsWaveSheet(this, waveSheetBinding, viewModel, settings, exceptionResolver)
-		viewBinding.btnEpisodesList.setOnClickListener {
+		waveSheet.onCollapsedHeightChanged = { height ->
+			viewBinding.scrollView.updatePadding(bottom = height + dp(12))
+		}
+		waveSheetBinding.btnEpisodesList.setOnClickListener {
 			waveSheet.expand(EpisodesPagesSheet.TAB_CHAPTERS)
 		}
-		viewBinding.btnDetailsBookmark.setOnClickListener {
+		waveSheetBinding.btnDetailsBookmark.setOnClickListener {
 			waveSheet.expand(EpisodesPagesSheet.TAB_BOOKMARKS)
 		}
-		val bottomBarMorph = BottomBarMorph(viewBinding.bottomBarContainer, viewBinding.bottomBar)
-		(viewBinding.bottomBarContainer.layoutParams as? CoordinatorLayout.LayoutParams)?.behavior =
-			SwipeUpBehavior(
-				this,
-				onDragStart = {
-					bottomBarMorph.onDragStart()
-					waveSheet.beginDrag()
-				},
-				onDrag = { progress ->
-					bottomBarMorph.onDrag(progress)
-					waveSheet.updateDrag(progress)
-				},
-				onDragEnd = { triggered ->
-					bottomBarMorph.onDragEnd(triggered)
-					if (triggered) waveSheet.expandFromDrag() else waveSheet.cancelDrag()
-				},
-			)
-		// Let touches on the empty part of the bar reach the behavior so its DOWN is
-		// not dropped before the swipe can be recognised.
-		viewBinding.bottomBarContainer.isClickable = true
-		viewBinding.bottomBarContainer.setOnClickListener {}
 		viewBinding.textViewTitle.setOnClickListener(this)
 		viewBinding.buttonDescriptionMore.setOnClickListener(this)
 		viewBinding.buttonScrobblingMore.setOnClickListener(this)
 		viewBinding.buttonRelatedMore.setOnClickListener(this)
 		viewBinding.textViewDescription.addOnLayoutChangeListener(this)
-		viewBinding.bottomBarContainer.addOnLayoutChangeListener(this)
 		viewBinding.textViewDescription.viewTreeObserver.addOnDrawListener(this)
 		viewBinding.textViewDescription.movementMethod = LinkMovementMethodCompat.getInstance()
 		viewBinding.chipsTags.onChipClickListener = this
@@ -238,7 +219,7 @@ class DetailsActivity :
 			descriptionExpanded = true
 			viewBinding.textViewDescription.maxLines = Int.MAX_VALUE - 1
 		}
-		readButtonDelegate = ReadButtonDelegate(viewBinding.splitButtonRead, viewModel, router)
+		readButtonDelegate = ReadButtonDelegate(waveSheetBinding.splitButtonRead, viewModel, router)
 		readButtonDelegate.attach(this)
 		viewModel.mangaDetails.filterNotNull().observe(this, ::onMediaUpdated)
 		viewModel.coverUrl.observe(this, ::loadCover)
@@ -396,28 +377,14 @@ class DetailsActivity :
 		v: View?, left: Int, top: Int, right: Int, bottom: Int,
 		oldLeft: Int, oldTop: Int, oldRight: Int, oldBottom: Int,
 	) {
-		if (v === viewBinding.bottomBarContainer) {
-			val padding = viewBinding.bottomBarContainer.height + viewBinding.bottomBarContainer.marginBottom + dp(12)
-			if (viewBinding.scrollView.paddingBottom != padding) {
-				viewBinding.scrollView.updatePadding(bottom = padding)
-			}
-			// Exclude the bar from the system back/home gesture so swiping up from it
-			// opens the episodes sheet instead of leaving the app.
-			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-				viewBinding.bottomBarContainer.systemGestureExclusionRects =
-					listOf(Rect(0, 0, viewBinding.bottomBarContainer.width, viewBinding.bottomBarContainer.height))
-			}
-		}
+		// Layout changes here only affect the description ellipsis button.
 	}
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
 		val barsInsets = insets.getInsets(WindowInsetsCompat.Type.systemBars())
 		statusBarInset = barsInsets.top
-		if (::waveSheet.isInitialized) waveSheet.setTopInset(statusBarInset + dp(4))
+		if (::waveSheet.isInitialized) waveSheet.updateInsets(statusBarInset + dp(4), barsInsets.bottom)
 		viewBinding.topBar.updatePadding(top = statusBarInset + dp(4))
-		viewBinding.bottomBarContainer.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-			bottomMargin = barsInsets.bottom + dp(8)
-		}
 		viewBinding.scrollView.updatePadding(bottom = barsInsets.bottom + dp(120))
 		viewBinding.swipeRefreshLayout.setProgressViewOffset(false, statusBarInset, statusBarInset + 180)
 		return insets

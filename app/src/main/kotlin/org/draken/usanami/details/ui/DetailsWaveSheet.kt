@@ -1,18 +1,24 @@
 package org.draken.usanami.details.ui
 
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
+import android.os.Build
 import android.os.SystemClock
 import android.view.MotionEvent
+import android.view.VelocityTracker
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
+import android.view.animation.Interpolator
+import android.graphics.Rect
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.R as appcompatR
 import androidx.appcompat.view.ActionMode
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
+import androidx.core.view.updatePadding
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayoutMediator
@@ -46,9 +52,10 @@ import org.draken.usanami.download.ui.worker.DownloadStartedObserver
 import com.google.android.material.R as materialR
 
 /**
- * Inline wave-shaped bottom sheet hosted directly by [DetailsActivity]. It owns
- * the episodes/pages/bookmarks pager, so dragging the floating bar up expands
- * this sheet in place instead of summoning a separate dialog sheet.
+ * Persistent wave-top bottom sheet hosted inline by [DetailsActivity]. In its
+ * collapsed state only the wave edge and the action bar controls are visible;
+ * dragging the sheet grows it 1:1 with the finger to reveal the episodes/pages/
+ * bookmarks pager, and releasing settles it open or closed.
  */
 class DetailsWaveSheet(
 	private val activity: BaseActivity<*>,
@@ -59,21 +66,33 @@ class DetailsWaveSheet(
 ) : EpisodesSheetController, ActionModeListener, TabLayout.OnTabSelectedListener, View.OnTouchListener {
 
 	private val root get() = binding.root
+	private val panel get() = binding.sheetPanel
 	private val touchSlop = ViewConfiguration.get(activity).scaledTouchSlop
 	private val decelerate = DecelerateInterpolator(1.6f)
 	private val accelerate = AccelerateInterpolator(1.4f)
-
 	private val density = activity.resources.displayMetrics.density
 	private val scrimMaxAlpha = 0.55f
+	private val flingThreshold: Float
+		get() = 500f * density
 
 	private var isExpanded = false
-	private var lockCounter = 0
-	private var isLocked = false
+	private var settleAnimator: ValueAnimator? = null
 	private var animationGeneration = 0
 
-	private var headerDownY = 0f
-	private var headerStartTranslation = 0f
-	private var draggingSheet = false
+	private var topInset = 0
+	private var bottomInset = 0
+	private var expandedHeight = 0
+	private var collapsedHeight = 0
+	private var lastReportedCollapsedHeight = -1
+
+	/** Called whenever the collapsed sheet height changes (used to pad the details scroll view). */
+	var onCollapsedHeightChanged: ((Int) -> Unit)? = null
+
+	private var dragStartRawY = 0f
+	private var dragStartHeight = 0
+	private var dragging = false
+	private var dragStartedExpanded = false
+	private var velocityTracker: VelocityTracker? = null
 
 	private val sheetBackCallback = object : OnBackPressedCallback(false) {
 		override fun handleOnBackPressed() = collapse()
@@ -83,21 +102,18 @@ class DetailsWaveSheet(
 		setupView()
 	}
 
-	fun setTopInset(top: Int) {
-		binding.sheetPanel.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-			topMargin = top
-		}
-	}
-
 	private fun setupView() {
 		binding.sheetWaveEdge.fillColor = MaterialColors.getColor(
 			binding.root,
-			materialR.attr.colorSurface,
+			materialR.attr.colorSurfaceContainer,
 		)
 		binding.sheetWaveEdge.positionProvider = { SystemClock.uptimeMillis() }
 		binding.sheetWaveEdge.setReducedMotion(!activity.isAnimationsEnabled)
+		binding.sheetWaveEdge.setActive(true)
 		binding.sheetClose.setOnClickListener { collapse() }
 		binding.scrim.setOnClickListener { collapse() }
+		binding.sheetWaveEdge.setOnTouchListener(this)
+		binding.barControls.setOnTouchListener(this)
 		binding.sheetHeader.setOnTouchListener(this)
 		binding.layoutTouchBlock.isTouchEventsAllowed = true
 
@@ -147,154 +163,154 @@ class DetailsWaveSheet(
 		viewModel.onDownloadStarted.observeEvent(activity, DownloadStartedObserver(binding.pager))
 
 		activity.actionModeDelegate.addListener(this, activity)
+
+		binding.barControls.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+			refreshMetrics(report = true)
+		}
+		panel.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+			applyExclusion()
+		}
+		root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+			refreshMetrics(report = true)
+		}
+		binding.barControls.post { refreshMetrics(report = true) }
 		adjustLockState()
 	}
 
-	/** Expands the sheet to the given tab with the wave slide-up animation. */
-	@Suppress("UNUSED_PARAMETER")
+	/** Applies window insets to the header and the bottom controls row. */
+	fun updateInsets(top: Int, bottom: Int) {
+		topInset = top
+		bottomInset = bottom
+		binding.barControls.updatePadding(
+			top = dp(10),
+			bottom = bottom + dp(10),
+		)
+		root.post { refreshMetrics(report = true) }
+	}
+
+	private fun refreshMetrics(report: Boolean) {
+		val rootHeight = root.height
+		val barHeight = binding.barControls.height
+		val waveHeight = binding.sheetWaveEdge.height
+		if (rootHeight <= 0 || barHeight <= 0 || waveHeight <= 0) return
+		val newExpanded = (rootHeight - topInset).coerceAtLeast(0)
+		val newCollapsed = waveHeight + barHeight
+		if (newExpanded == expandedHeight && newCollapsed == collapsedHeight) {
+			applyExclusion()
+			return
+		}
+		expandedHeight = newExpanded
+		collapsedHeight = newCollapsed
+		if (report && collapsedHeight != lastReportedCollapsedHeight) {
+			lastReportedCollapsedHeight = collapsedHeight
+			onCollapsedHeightChanged?.invoke(collapsedHeight)
+		}
+		applyExclusion()
+		if (!dragging) {
+			settleAnimator?.cancel()
+			settleAnimator = null
+			val target = if (isExpanded) expandedHeight else collapsedHeight
+			applyHeight(target)
+			updateScrim(progressFor(target))
+		}
+	}
+
+	private fun applyExclusion() {
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+		val sheet = binding.sheetPanel
+		if (sheet.width <= 0 || sheet.height <= 0) return
+		sheet.systemGestureExclusionRects = listOf(Rect(0, 0, sheet.width, sheet.height))
+	}
+
+	/** Expands the sheet to the given tab. */
 	fun expand(tab: Int) {
 		binding.pager.setCurrentItem(tabToPosition(tab), false)
-		if (root.visibility == View.VISIBLE) {
-			settleExpanded(animated = true)
-			return
-		}
-		cancelPanelAnimations()
-		root.visibility = View.VISIBLE
-		binding.sheetPanel.translationY = panelHeight().toFloat()
-		binding.scrim.alpha = 0f
-		startWave()
-		root.post { settleExpanded(animated = true) }
-	}
-
-	/** Called when the floating bar drag begins; the sheet tracks the finger. */
-	fun beginDrag() {
-		if (isExpanded || root.visibility == View.VISIBLE) return
-		cancelPanelAnimations()
-		root.visibility = View.VISIBLE
-		binding.sheetPanel.translationY = panelHeight().toFloat()
-		binding.scrim.alpha = 0f
-		startWave()
-	}
-
-	fun updateDrag(progress: Float) {
-		if (isExpanded) return
-		val p = progress.coerceIn(0f, 1f)
-		val h = panelHeight().toFloat()
-		binding.sheetPanel.translationY = h * (1f - p)
-		binding.scrim.alpha = scrimMaxAlpha * p
-	}
-
-	/** Called when the drag is released past the trigger threshold. */
-	fun expandFromDrag() {
-		if (root.visibility != View.VISIBLE) {
-			expand(EpisodesPagesSheet.TAB_CHAPTERS)
-			return
-		}
-		settleExpanded(animated = true)
-	}
-
-	/** Called when the drag is released below the trigger threshold. */
-	fun cancelDrag() {
-		if (isExpanded) return
-		val generation = ++animationGeneration
-		val h = panelHeight().toFloat()
-		binding.sheetPanel.animate()
-			.translationY(h)
-			.setDuration(180)
-			.setInterpolator(accelerate)
-			.start()
-		binding.scrim.animate()
-			.alpha(0f)
-			.setDuration(160)
-			.start()
-		root.postDelayed({
-			if (generation == animationGeneration && !isExpanded && binding.sheetPanel.translationY >= h - 1f) {
-				hideRoot()
-			}
-		}, 190)
+		if (isExpanded && !dragging) return
+		settleTo(expanded = true)
 	}
 
 	fun collapse() {
-		if (!isExpanded && root.visibility != View.VISIBLE) return
+		if (!isExpanded && !dragging) return
 		if (activity.actionModeDelegate.isActionModeStarted) {
 			activity.actionModeDelegate.finishActionMode()
 		}
 		hideKeyboard()
-		isExpanded = false
-		sheetBackCallback.isEnabled = false
-		binding.toolbar.menuView?.isVisible = false
-		val generation = ++animationGeneration
-		val h = panelHeight().toFloat()
-		binding.sheetPanel.animate()
-			.translationY(h)
-			.setDuration(220)
-			.setInterpolator(accelerate)
-			.withEndAction {
-				if (generation == animationGeneration && !isExpanded) hideRoot()
-			}
-			.start()
-		binding.scrim.animate()
-			.alpha(0f)
-			.setDuration(200)
-			.start()
+		settleTo(expanded = false)
 	}
 
-	private fun settleExpanded(animated: Boolean) {
-		val wasExpanded = isExpanded
-		isExpanded = true
-		sheetBackCallback.isEnabled = true
-		startWave()
-		binding.toolbar.menuView?.isVisible = activity.actionModeDelegate.isActionModeStarted.not()
-		val generation = ++animationGeneration
-		if (!animated) {
-			binding.sheetPanel.translationY = 0f
-			binding.scrim.alpha = scrimMaxAlpha
+	private fun settleTo(expanded: Boolean) {
+		val target = if (expanded) expandedHeight else collapsedHeight
+		if (expandedHeight <= 0 || collapsedHeight <= 0 || target <= 0) {
+			isExpanded = expanded
 			return
 		}
-		val h = panelHeight().toFloat().coerceAtLeast(1f)
-		val fraction = (binding.sheetPanel.translationY / h).coerceIn(0f, 1f)
-		val duration = (340f * fraction).toLong().coerceIn(120L, 340L)
-		binding.sheetPanel.animate()
-			.translationY(0f)
-			.setDuration(if (wasExpanded) 200 else duration)
-			.setInterpolator(decelerate)
-			.withEndAction {
-				if (generation == animationGeneration && isExpanded) {
-					binding.sheetPanel.translationY = 0f
-					binding.scrim.alpha = scrimMaxAlpha
+		isExpanded = expanded
+		sheetBackCallback.isEnabled = expanded
+		binding.toolbar.menuView?.isVisible = expanded && !activity.actionModeDelegate.isActionModeStarted
+		settleAnimator?.cancel()
+		val generation = ++animationGeneration
+		val start = currentHeight().coerceIn(collapsedHeight, expandedHeight)
+		if (start == target || !activity.isAnimationsEnabled) {
+			applyHeight(target)
+			updateScrim(progressFor(target))
+			return
+		}
+		val fraction = kotlin.math.abs(target - start).toFloat() / (expandedHeight - collapsedHeight).coerceAtLeast(1)
+		val duration = (240f * fraction).toLong().coerceIn(120L, 260L)
+		val interpolator: Interpolator = if (expanded) decelerate else accelerate
+		val animator = ValueAnimator.ofInt(start, target)
+		animator.duration = duration
+		animator.interpolator = interpolator
+		animator.addUpdateListener { animation ->
+			if (generation != animationGeneration) return@addUpdateListener
+			val h = animation.animatedValue as Int
+			applyHeight(h)
+			updateScrim(progressFor(h))
+		}
+		animator.addListener(object : android.animation.AnimatorListenerAdapter() {
+			override fun onAnimationEnd(animation: android.animation.Animator) {
+				if (generation != animationGeneration) return
+				settleAnimator = null
+				applyHeight(target)
+				updateScrim(progressFor(target))
+				if (!expanded && !dragging) {
+					binding.toolbar.menuView?.isVisible = false
 				}
 			}
-			.start()
-		binding.scrim.animate()
-			.alpha(scrimMaxAlpha)
-			.setDuration(220)
-			.start()
+		})
+		settleAnimator = animator
+		animator.start()
 	}
 
-	private fun hideRoot() {
-		cancelPanelAnimations()
-		binding.sheetWaveEdge.setActive(false)
-		binding.sheetPanel.translationY = panelHeight().toFloat()
-		binding.scrim.alpha = 0f
-		root.visibility = View.GONE
+	private fun currentHeight(): Int {
+		val h = panel.layoutParams.height
+		return if (h > 0) h else collapsedHeight
 	}
 
-	private fun startWave() {
-		binding.sheetWaveEdge.setActive(true)
-		binding.sheetWaveEdge.refresh()
+	private fun applyHeight(height: Int) {
+		val h = height.coerceIn(if (collapsedHeight > 0) collapsedHeight else 0, if (expandedHeight > 0) expandedHeight else height)
+		panel.updateLayoutParams<ViewGroup.LayoutParams> {
+			this.height = h
+		}
+		val progress = progressFor(h)
+		binding.sheetExpandedContent.alpha = progress.coerceIn(0f, 1f)
+		applyExclusion()
 	}
 
-	private fun cancelPanelAnimations() {
-		binding.sheetPanel.animate().cancel()
-		binding.scrim.animate().cancel()
+	private fun progressFor(height: Int): Float {
+		if (expandedHeight <= collapsedHeight) return if (height >= expandedHeight && expandedHeight > 0) 1f else 0f
+		return ((height - collapsedHeight).toFloat() / (expandedHeight - collapsedHeight)).coerceIn(0f, 1f)
 	}
 
-	private fun panelHeight(): Int {
-		val panel = binding.sheetPanel
-		if (panel.height > 0) return panel.height
-		val rootHeight = root.height
-		if (rootHeight > 0) return rootHeight
-		return activity.resources.displayMetrics.heightPixels
+	private fun updateScrim(progress: Float) {
+		val p = progress.coerceIn(0f, 1f)
+		if (p <= 0.001f) {
+			binding.scrim.alpha = 0f
+			binding.scrim.visibility = View.GONE
+		} else {
+			if (binding.scrim.visibility != View.VISIBLE) binding.scrim.visibility = View.VISIBLE
+			binding.scrim.alpha = scrimMaxAlpha * p
+		}
 	}
 
 	private fun hideKeyboard() {
@@ -342,6 +358,9 @@ class DetailsWaveSheet(
 		adjustLockState()
 	}
 
+	private var lockCounter = 0
+	private var isLocked = false
+
 	private fun adjustLockState() {
 		binding.pager.isUserInputEnabled = !isLocked
 		binding.tabs.visibility = when {
@@ -353,7 +372,9 @@ class DetailsWaveSheet(
 
 	override fun onActionModeStarted(mode: ActionMode) {
 		binding.toolbar.menuView?.isVisible = false
-		root.post { expandAndLock() }
+		root.post {
+			if (isExpanded) expandAndLock() else unlock()
+		}
 	}
 
 	override fun onActionModeFinished(mode: ActionMode) {
@@ -373,42 +394,63 @@ class DetailsWaveSheet(
 
 	@SuppressLint("ClickableViewAccessibility")
 	override fun onTouch(v: View, event: MotionEvent): Boolean {
-		if (!isExpanded || v !== binding.sheetHeader) return false
+		if (expandedHeight <= collapsedHeight) return false
 		when (event.actionMasked) {
 			MotionEvent.ACTION_DOWN -> {
-				headerDownY = event.rawY
-				headerStartTranslation = binding.sheetPanel.translationY
-				draggingSheet = false
-				binding.sheetPanel.animate().cancel()
-				binding.scrim.animate().cancel()
+				settleAnimator?.cancel()
+				settleAnimator = null
+				animationGeneration++
+				dragging = false
+				dragStartedExpanded = isExpanded
+				dragStartRawY = event.rawY
+				dragStartHeight = currentHeight()
+				velocityTracker?.recycle()
+				velocityTracker = VelocityTracker.obtain().also { it.addMovement(event) }
 				return true
 			}
+
 			MotionEvent.ACTION_MOVE -> {
-				val dy = event.rawY - headerDownY
-				if (!draggingSheet && dy > touchSlop) {
-					draggingSheet = true
+				velocityTracker?.addMovement(event)
+				val delta = event.rawY - dragStartRawY
+				if (!dragging && kotlin.math.abs(delta) > touchSlop) {
+					dragging = true
 				}
-				if (draggingSheet) {
-					val h = panelHeight().toFloat().coerceAtLeast(1f)
-					val translation = (headerStartTranslation + dy).coerceIn(0f, h)
-					binding.sheetPanel.translationY = translation
-					binding.scrim.alpha = scrimMaxAlpha * (1f - translation / h)
+				if (dragging) {
+					val newHeight = (dragStartHeight - delta.toInt())
+						.coerceIn(collapsedHeight, expandedHeight)
+					applyHeight(newHeight)
+					updateScrim(progressFor(newHeight))
 					return true
 				}
 			}
+
 			MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-				if (draggingSheet) {
-					draggingSheet = false
-					val h = panelHeight().toFloat().coerceAtLeast(1f)
-					if (event.actionMasked == MotionEvent.ACTION_UP && binding.sheetPanel.translationY > h * 0.25f) {
-						collapse()
+				val tracker = velocityTracker
+				velocityTracker = null
+				if (tracker != null) {
+					tracker.addMovement(event)
+					tracker.computeCurrentVelocity(1000)
+				}
+				val velocityY = tracker?.yVelocity ?: 0f
+				tracker?.recycle()
+				if (dragging) {
+					dragging = false
+					val height = currentHeight()
+					val progress = progressFor(height)
+					val targetExpanded = if (event.actionMasked == MotionEvent.ACTION_CANCEL) {
+						dragStartedExpanded
+					} else if (dragStartedExpanded) {
+						!(progress < 0.65f || velocityY > flingThreshold)
 					} else {
-						settleExpanded(animated = true)
+						progress > 0.35f || velocityY < -flingThreshold
 					}
+					settleTo(targetExpanded)
 					return true
 				}
 			}
 		}
 		return false
 	}
+
+	private fun dp(value: Int): Int = (value * density).toInt()
 }
