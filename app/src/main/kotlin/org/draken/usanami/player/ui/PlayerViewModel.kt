@@ -24,6 +24,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,6 +45,9 @@ import org.draken.usanami.history.data.HistoryRepository
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okio.Buffer
+import org.draken.usanami.player.du.DuPlaybackManager
+import org.draken.usanami.player.du.DuPlaybackSession
+import org.draken.usanami.player.du.DuUrls
 import org.draken.usanami.player.playlist.PlaylistItem
 import tsuki.model.Episode
 import tsuki.model.Media
@@ -65,6 +69,7 @@ class PlayerViewModel @Inject constructor(
 	private val repositoryFactory: MediaRepository.Factory,
 	private val historyRepository: HistoryRepository,
 	@ApplicationContext private val appContext: Context,
+	private val duPlaybackManager: DuPlaybackManager,
 ) : ViewModel() {
 
 	val onError = MutableEventFlow<String>()
@@ -161,6 +166,12 @@ class PlayerViewModel @Inject constructor(
 	private var historyMedia: Media? = null
 	private var lastHistorySaveAt: Long = 0L
 	private var playJob: Job? = null
+	private var duSession: DuPlaybackSession? = null
+
+	private fun closeDuSession() {
+		duSession?.close()
+		duSession = null
+	}
 
 	// -- Resume position persistence (per episode, in milliseconds)
 	private var pendingSeekMs: Long = 0L
@@ -444,7 +455,9 @@ class PlayerViewModel @Inject constructor(
 	)
 
 	fun createPlayer(context: Context): Player {
-		val headers = _currentVideoUrl.takeIf { it.isNotBlank() }?.let { ExternalVideoHeaders.get(it) }
+		val headers = _currentVideoUrl
+			.takeIf { it.isNotBlank() && !DuUrls.isDuEmbedUrl(it) }
+			?.let { ExternalVideoHeaders.get(it) }
 		val cacheFactory = cacheManager.createCacheDataSourceFactory(headers)
 		val mediaSourceFactory = DefaultMediaSourceFactory(cacheFactory)
 		val player = ExoPlayer.Builder(context)
@@ -466,6 +479,7 @@ class PlayerViewModel @Inject constructor(
 		val url = _currentVideoUrl
 		val episodeId = _currentEpisodeId
 		if (url.isBlank() || episodeId <= 0L) return false
+		if (DuUrls.isDuEmbedUrl(url)) return false
 		if (_downloadState.value is DownloadState.Downloading || _downloadState.value is DownloadState.Progress) {
 			return true
 		}
@@ -663,6 +677,7 @@ class PlayerViewModel @Inject constructor(
 		_currentEpisodeId = item.episodeId
 		_currentVideoUrl = ""
 		_downloadState.value = DownloadState.Idle
+		closeDuSession()
 		playJob?.cancel()
 		_availableServers.value = emptyList()
 		_selectedServerIndex.value = -1
@@ -677,6 +692,16 @@ class PlayerViewModel @Inject constructor(
 		val direct = item.directUrl
 		if (direct != null) {
 			_currentVideoUrl = direct
+			if (DuUrls.isDuEmbedUrl(direct)) {
+				val source = _source
+				if (source == null) {
+					onError.call(ERROR_NO_VIDEO)
+					return
+				}
+				setEpisodeInfo(item.episodeId, _currentMediaId, direct)
+				launchDuPlayback(index, item, direct, source, emptyList())
+				return
+			}
 			val uri = if (item.episodeId > 0L) cacheManager.getDownloadUri(item.episodeId, direct) else null
 			_mediaItem.value = buildMediaItem(uri ?: Uri.parse(direct), item.title, item.key.toString())
 			if (uri != null) {
@@ -740,6 +765,23 @@ class PlayerViewModel @Inject constructor(
 				}
 				val subtitleConfigs = resolveSubtitleConfigurations(subtitles)
 				if (_currentIndex.value != index) return@launch
+				if (DuUrls.isDuEmbedUrl(url)) {
+					val session = duPlaybackManager.open(url, source)
+					if (_currentIndex.value != index || !isActive) {
+						session.close()
+						return@launch
+					}
+					closeDuSession()
+					duSession = session
+					_mediaItem.value = buildMediaItem(
+						Uri.parse(session.playlistUrl),
+						item.title,
+						item.key.toString(),
+						subtitleConfigs,
+					)
+					if (episode.id > 0L) checkIfDownloading(episode.id)
+					return@launch
+				}
 				val uri = if (episode.id > 0L) cacheManager.getDownloadUri(episode.id, url) else null
 				_mediaItem.value = buildMediaItem(
 					uri ?: Uri.parse(url),
@@ -755,10 +797,48 @@ class PlayerViewModel @Inject constructor(
 			} catch (e: CancellationException) {
 				throw e
 			} catch (e: CloudFlareProtectedException) {
-				Log.w("PlayerVM", "captcha required for ${item.title}", e)
+				Log.w("PlayerVM", "captcha required for ${item.title} url=${e.url} source=${e.source}", e)
 				onCaptchaRequired.call(e)
 			} catch (e: Throwable) {
 				Log.w("PlayerVM", "playIndex failed for ${item.title}", e)
+				onError.call(formatErrorDetail(e, ERROR_NO_VIDEO))
+			} finally {
+				if (_currentIndex.value == index) _isLoading.value = false
+			}
+		}
+	}
+
+	private fun launchDuPlayback(
+		index: Int,
+		item: PlayerEpisode,
+		embedUrl: String,
+		source: MediaSource,
+		subtitleConfigs: List<MediaItem.SubtitleConfiguration>,
+	) {
+		playJob = viewModelScope.launch {
+			_isLoading.value = true
+			try {
+				val session = duPlaybackManager.open(embedUrl, source)
+				if (_currentIndex.value != index || !isActive) {
+					session.close()
+					return@launch
+				}
+				closeDuSession()
+				duSession = session
+				_mediaItem.value = buildMediaItem(
+					Uri.parse(session.playlistUrl),
+					item.title,
+					item.key.toString(),
+					subtitleConfigs,
+				)
+				if (item.episodeId > 0L) checkIfDownloading(item.episodeId)
+			} catch (e: CancellationException) {
+				throw e
+			} catch (e: CloudFlareProtectedException) {
+				Log.w("PlayerVM", "captcha required for ${item.title} url=${e.url} source=${e.source}", e)
+				onCaptchaRequired.call(e)
+			} catch (e: Throwable) {
+				Log.w("PlayerVM", "DU playback failed for ${item.title}", e)
 				onError.call(formatErrorDetail(e, ERROR_NO_VIDEO))
 			} finally {
 				if (_currentIndex.value == index) _isLoading.value = false
@@ -1133,6 +1213,7 @@ class PlayerViewModel @Inject constructor(
 
 	fun releasePlayer() {
 		playerRef = null
+		closeDuSession()
 	}
 
 	override fun onCleared() {
@@ -1140,6 +1221,7 @@ class PlayerViewModel @Inject constructor(
 		persistPosition()
 		playerRef = null
 		playJob?.cancel()
+		closeDuSession()
 	}
 
 	companion object {

@@ -1,7 +1,10 @@
 package org.draken.usanami.core.network.webview
 
 import android.content.Context
+import android.net.Uri
 import android.util.AndroidRuntimeException
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -13,7 +16,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import okhttp3.Headers
 import org.draken.usanami.core.exceptions.CloudFlareException
+import org.draken.usanami.core.exceptions.CloudFlareProtectedException
 import org.draken.usanami.core.network.CommonHeaders
 import org.draken.usanami.core.network.cookies.MutableCookieJar
 import org.draken.usanami.core.network.proxy.ProxyProvider
@@ -21,13 +26,19 @@ import org.draken.usanami.core.parser.MediaRepository
 import org.draken.usanami.core.parser.MediaParserRepository
 import org.draken.usanami.core.util.ext.configureForParser
 import org.draken.usanami.core.util.ext.printStackTraceDebug
+import org.draken.usanami.player.du.DuPageData
+import org.json.JSONObject
+import org.json.JSONTokener
 import tsuki.model.MediaSource
 import tsuki.util.runCatchingCancellable
+import java.io.ByteArrayInputStream
+import java.io.IOException
 import java.lang.ref.WeakReference
 import javax.inject.Inject
 import javax.inject.Provider
 import javax.inject.Singleton
 import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import kotlin.coroutines.suspendCoroutine
 
 @Singleton
@@ -100,6 +111,115 @@ class WebViewExecutor @Inject constructor(
 		}.isSuccess
 	}
 
+	/**
+	 * Loads a stream.googleapiscdn.com (DU) embed page in the hidden WebView and
+	 * reads the short-lived globals planted by its inline script. Every non-main
+	 * request is blocked so only the page document and its inline script run.
+	 * Missing globals indicate a Cloudflare challenge; throws
+	 * [CloudFlareProtectedException] so the user can solve it in the browser.
+	 */
+	internal suspend fun loadDuPage(url: String, source: MediaSource): DuPageData = mutex.withLock {
+		withContext(Dispatchers.Main.immediate) {
+			val webView = obtainWebView()
+			try {
+				val userAgent = webView.settings.userAgentString ?: defaultUserAgent.orEmpty()
+				val mainHost = Uri.parse(url).host
+				withTimeout(DU_PAGE_TIMEOUT_MS) {
+					suspendCancellableCoroutine { cont ->
+						webView.webViewClient = object : WebViewClient() {
+							override fun shouldInterceptRequest(
+								view: WebView?,
+								request: WebResourceRequest?,
+							): WebResourceResponse? {
+								if (request == null || request.isForMainFrame) return null
+								val reqUri = request.url
+								// The inline script reads jwplayer.defaults before
+								// setting _avsSk/_avsKw, so allow only the same-origin
+								// jwplayer bundle and block everything else.
+								if (reqUri.host == mainHost && reqUri.encodedPath.orEmpty().startsWith("/static/jwplayer/")) {
+									return null
+								}
+								return WebResourceResponse(
+									"text/plain",
+									"utf-8",
+									204,
+									"No Content",
+									emptyMap(),
+									ByteArrayInputStream(ByteArray(0)),
+								)
+							}
+
+							override fun onPageFinished(view: WebView?, loadedUrl: String?) {
+								if (!cont.isActive) return
+								if (loadedUrl.isNullOrBlank() || !loadedUrl.startsWith("http")) return
+								view?.evaluateJavascript(DU_EXTRACT_JS) { raw ->
+									if (!cont.isActive) return@evaluateJavascript
+									val data = parseDuPageData(raw, userAgent)
+									if (data != null) {
+										cont.resume(data)
+									} else {
+										android.util.Log.w("DuPage", "extract missing globals")
+										cont.resumeWithException(
+											cloudFlareProtected(url, source, userAgent),
+										)
+									}
+								}
+							}
+
+							override fun onReceivedError(
+								view: WebView?,
+								request: WebResourceRequest?,
+								error: android.webkit.WebResourceError?,
+							) {
+								if (request?.isForMainFrame == true && cont.isActive) {
+									cont.resumeWithException(
+										IOException(
+											"DU embed load failed: ${error?.description ?: "unknown"}",
+										),
+									)
+								}
+							}
+						}
+						webView.loadUrl(url)
+					}
+				}
+			} finally {
+				webView.reset()
+			}
+		}
+	}
+
+	private fun parseDuPageData(raw: String?, fallbackUserAgent: String): DuPageData? {
+		if (raw.isNullOrBlank() || raw == "null") return null
+		return runCatching {
+			val parsed = JSONTokener(raw).nextValue()
+			val json = when (parsed) {
+				is JSONObject -> parsed
+				is String -> JSONObject(parsed)
+				else -> null
+			} ?: return@runCatching null
+			val pv = json.optString("pv")
+			val token = json.optString("sk")
+			val kw = json.optString("kw")
+			if (pv.isBlank() || token.isBlank() || kw.isBlank()) return@runCatching null
+			val userAgent = json.optString("ua").ifBlank { fallbackUserAgent }
+			DuPageData(pv = pv, token = token, kw = kw, userAgent = userAgent)
+		}.getOrNull()
+	}
+
+	private fun cloudFlareProtected(
+		url: String,
+		source: MediaSource,
+		userAgent: String,
+	): CloudFlareProtectedException {
+		val headers = Headers.Builder()
+			.add("User-Agent", userAgent)
+			.add("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+			.add("Accept-Language", "vi-VN,vi;q=0.9,en-US;q=0.8,en;q=0.7")
+			.build()
+		return CloudFlareProtectedException(url, source, headers)
+	}
+
 	private suspend fun obtainWebView(): WebView {
 		webViewCached?.get()?.let {
 			return it
@@ -130,5 +250,20 @@ class WebViewExecutor @Inject constructor(
 		settings.userAgentString = defaultUserAgent
 		loadDataWithBaseURL(null, " ", "text/html", null, null)
 		clearHistory()
+	}
+
+	private companion object {
+		const val DU_PAGE_TIMEOUT_MS = 30_000L
+		const val DU_EXTRACT_JS = """
+			(function(){
+				return JSON.stringify({
+					pv: window._avsPv,
+					sk: window._avsSk,
+					kw: window._avsKw,
+					ua: navigator.userAgent,
+					href: location.href
+				});
+			})()
+		"""
 	}
 }
