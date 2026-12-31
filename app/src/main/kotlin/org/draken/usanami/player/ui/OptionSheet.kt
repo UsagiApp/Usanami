@@ -23,13 +23,13 @@ class OptionSheet : BottomSheetDialogFragment() {
 	private var options: List<String> = emptyList()
 	private var selectedIndex: Int = -1
 	private var listener: ((Int) -> Unit)? = null
-	private var footerText: String? = null
-	private var footerListener: (() -> Unit)? = null
+	private var headerActionText: String? = null
+	private var headerActionListener: (() -> Unit)? = null
 	private var viewBinding: BottomSheetOptionsBinding? = null
 
-	fun configureFooter(text: String, onClick: () -> Unit): OptionSheet {
-		this.footerText = text
-		this.footerListener = onClick
+	fun configureHeaderAction(text: String, onClick: () -> Unit): OptionSheet {
+		this.headerActionText = text
+		this.headerActionListener = onClick
 		return this
 	}
 
@@ -58,16 +58,16 @@ class OptionSheet : BottomSheetDialogFragment() {
 		binding.tvSheetTitle.text = sheetTitle
 		binding.rvOptions.layoutManager = LinearLayoutManager(requireContext())
 		binding.rvOptions.adapter = OptionAdapter()
-		val footer = footerText
-		if (footer != null) {
-			binding.btnSheetFooter.visibility = View.VISIBLE
-			binding.btnSheetFooter.text = footer
-			binding.btnSheetFooter.setOnClickListener {
+		val action = headerActionText
+		if (action != null) {
+			binding.btnSheetHeaderAction.visibility = View.VISIBLE
+			binding.btnSheetHeaderAction.text = action
+			binding.btnSheetHeaderAction.setOnClickListener {
 				dismissAllowingStateLoss()
-				footerListener?.invoke()
+				headerActionListener?.invoke()
 			}
 		} else {
-			binding.btnSheetFooter.visibility = View.GONE
+			binding.btnSheetHeaderAction.visibility = View.GONE
 		}
 		binding.root.post { clampListHeight() }
 		return binding.root
@@ -97,11 +97,11 @@ class OptionSheet : BottomSheetDialogFragment() {
 		root.getWindowVisibleDisplayFrame(frame)
 		val density = root.resources.displayMetrics.density
 		val maxHeight = frame.height() - (16 * density).toInt()
-		if (root.height > maxHeight) {
-			val excess = root.height - maxHeight
-			binding.rvOptions.layoutParams = binding.rvOptions.layoutParams.apply {
-				height = (binding.rvOptions.height - excess).coerceAtLeast((120 * density).toInt())
-			}
+		val rv = binding.rvOptions
+		val nonListHeight = (root.height - rv.height).coerceAtLeast(0)
+		val available = (maxHeight - nonListHeight).coerceAtLeast((120 * density).toInt())
+		if (rv.height > available) {
+			rv.layoutParams = rv.layoutParams.apply { height = available }
 		}
 	}
 

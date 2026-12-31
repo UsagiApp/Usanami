@@ -1801,7 +1801,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 				updateSubtitleUi()
 				scheduleHideControls()
 			}
-			.configureFooter(getString(R.string.player_subtitle_customize)) {
+			.configureHeaderAction(getString(R.string.player_subtitle_customize)) {
 				showSubtitleStyleSheet()
 			}
 			.show(supportFragmentManager, TAG_SUBTITLE_SHEET)
