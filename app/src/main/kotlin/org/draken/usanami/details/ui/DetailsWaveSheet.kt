@@ -2,6 +2,7 @@ package org.draken.usanami.details.ui
 
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
+import android.content.res.ColorStateList
 import android.os.Build
 import android.os.SystemClock
 import android.view.MotionEvent
@@ -142,9 +143,11 @@ class DetailsWaveSheet(
 			binding.tabs.setTabIndicatorAnimationMode(TabLayout.INDICATOR_ANIMATION_MODE_ELASTIC)
 		}
 		binding.tabs.addOnTabSelectedListener(this)
+		binding.btnDetailsPages.isVisible = adapter.isPagesTabEnabled
 		binding.pager.setCurrentItem(defaultTab.coerceIn(0, adapter.itemCount - 1), false)
-		binding.tabs.isVisible = adapter.itemCount > 1
+		updateTabButtons()
 
+		binding.toolbar.title = null
 		val menuProvider = EpisodePagesMenuProvider(viewModel, this, binding.pager, settings)
 		activity.onBackPressedDispatcher.addCallback(activity, menuProvider)
 		binding.toolbar.addMenuProvider(menuProvider)
@@ -294,6 +297,7 @@ class DetailsWaveSheet(
 		}
 		val progress = progressFor(h)
 		binding.sheetExpandedContent.alpha = progress.coerceIn(0f, 1f)
+		if (progress > 0f && binding.toolbar.title != null) binding.toolbar.title = null
 		applyExclusion()
 	}
 
@@ -332,6 +336,28 @@ class DetailsWaveSheet(
 	private fun onPageChanged(position: Int) {
 		binding.toolbar.invalidateMenu()
 		settings.lastDetailsTab = position
+		updateTabButtons()
+	}
+
+	/** Highlights only the action-bar button matching the pager's current tab. */
+	private fun updateTabButtons() {
+		val position = binding.pager.currentItem
+		val pages = settings.isPagesTabEnabled
+		val episodesSelected = position == 0
+		val pagesSelected = pages && position == 1
+		val bookmarksSelected = position == (if (pages) 2 else 1)
+		styleTabButton(binding.btnEpisodesList, episodesSelected)
+		styleTabButton(binding.btnDetailsPages, pagesSelected)
+		styleTabButton(binding.btnDetailsBookmark, bookmarksSelected)
+	}
+
+	private fun styleTabButton(button: android.widget.Button, selected: Boolean) {
+		val bgAttr = if (selected) appcompatR.attr.colorPrimary else com.google.android.material.R.attr.colorPrimaryContainer
+		val fgAttr = if (selected) com.google.android.material.R.attr.colorOnPrimary else com.google.android.material.R.attr.colorOnPrimaryContainer
+		val bg = MaterialColors.getColor(button, bgAttr)
+		val fg = MaterialColors.getColor(button, fgAttr)
+		button.backgroundTintList = ColorStateList.valueOf(bg)
+		(button as? com.google.android.material.button.MaterialButton)?.iconTint = ColorStateList.valueOf(fg)
 	}
 
 	private fun onNewEpisodesChanged(counter: Int) {
@@ -363,11 +389,10 @@ class DetailsWaveSheet(
 
 	private fun adjustLockState() {
 		binding.pager.isUserInputEnabled = !isLocked
-		binding.tabs.visibility = when {
-			(binding.pager.adapter?.itemCount ?: 0) <= 1 -> View.GONE
-			isLocked -> View.INVISIBLE
-			else -> View.VISIBLE
-		}
+		binding.tabs.visibility = View.GONE
+		binding.btnEpisodesList.isEnabled = !isLocked
+		binding.btnDetailsPages.isEnabled = !isLocked
+		binding.btnDetailsBookmark.isEnabled = !isLocked
 	}
 
 	override fun onActionModeStarted(mode: ActionMode) {

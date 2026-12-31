@@ -203,6 +203,9 @@ class DetailsActivity :
 		waveSheetBinding.btnEpisodesList.setOnClickListener {
 			waveSheet.expand(EpisodesPagesSheet.TAB_CHAPTERS)
 		}
+		waveSheetBinding.btnDetailsPages.setOnClickListener {
+			waveSheet.expand(EpisodesPagesSheet.TAB_PAGES)
+		}
 		waveSheetBinding.btnDetailsBookmark.setOnClickListener {
 			waveSheet.expand(EpisodesPagesSheet.TAB_BOOKMARKS)
 		}
