@@ -10,11 +10,14 @@ import kotlin.math.min
 
 /**
  * Lets the floating bottom bar be dragged up to open the episodes sheet, while
- * leaving taps and horizontal gestures on its buttons untouched.
+ * leaving taps and horizontal gestures on its buttons untouched. Drag callbacks
+ * let the bar morph (square corners, dock, zoom) while the gesture is active.
  */
 class SwipeUpBehavior(
 	context: Context,
-	private val onSwipeUp: () -> Unit,
+	private val onDragStart: () -> Unit,
+	private val onDrag: (progress: Float) -> Unit,
+	private val onDragEnd: (triggered: Boolean) -> Unit,
 ) : CoordinatorLayout.Behavior<View>() {
 
 	private val density = context.resources.displayMetrics.density
@@ -45,10 +48,12 @@ class SwipeUpBehavior(
 				val dx = abs(ev.x - downX)
 				if (!dragging && dy > touchSlop && dy > dx) {
 					dragging = true
+					onDragStart()
 				}
 				if (dragging) {
 					lastDy = dy
 					child.translationY = -min(maxOf(dy, 0f) * 0.55f, maxDrag)
+					onDrag((dy / maxDrag).coerceIn(0f, 1f))
 					return true
 				}
 			}
@@ -67,15 +72,17 @@ class SwipeUpBehavior(
 				val dy = downY - ev.y
 				lastDy = dy
 				child.translationY = -min(maxOf(dy, 0f) * 0.55f, maxDrag)
+				onDrag((dy / maxDrag).coerceIn(0f, 1f))
 				return true
 			}
 			MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
 				dragging = false
 				tracking = false
-				child.animate().translationY(0f).setDuration(150).start()
-				if (ev.actionMasked == MotionEvent.ACTION_UP && lastDy > triggerDistance) {
-					onSwipeUp()
+				val triggered = ev.actionMasked == MotionEvent.ACTION_UP && lastDy > triggerDistance
+				if (!triggered) {
+					child.animate().translationY(0f).setDuration(150).start()
 				}
+				onDragEnd(triggered)
 				return true
 			}
 		}

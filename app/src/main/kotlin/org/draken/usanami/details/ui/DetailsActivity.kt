@@ -197,10 +197,11 @@ class DetailsActivity :
 		viewBinding.btnDetailsBookmark.setOnClickListener {
 			router.showEpisodePagesSheet(EpisodesPagesSheet.TAB_BOOKMARKS, expanded = true)
 		}
+		val bottomBarMorph = BottomBarMorph(viewBinding.bottomBarContainer, viewBinding.bottomBar) {
+			router.showEpisodePagesSheet(EpisodesPagesSheet.TAB_CHAPTERS, expanded = true)
+		}
 		(viewBinding.bottomBarContainer.layoutParams as? CoordinatorLayout.LayoutParams)?.behavior =
-			SwipeUpBehavior(this) {
-				router.showEpisodePagesSheet(EpisodesPagesSheet.TAB_CHAPTERS, expanded = true)
-			}
+			SwipeUpBehavior(this, bottomBarMorph::onDragStart, bottomBarMorph::onDrag, bottomBarMorph::onDragEnd)
 		// Let touches on the empty part of the bar reach the behavior so its DOWN is
 		// not dropped before the swipe can be recognised.
 		viewBinding.bottomBarContainer.isClickable = true

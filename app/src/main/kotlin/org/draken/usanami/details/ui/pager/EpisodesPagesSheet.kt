@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.DecelerateInterpolator
 import androidx.appcompat.R as appcompatR
 import androidx.appcompat.view.ActionMode
 import androidx.core.view.WindowInsetsCompat
@@ -115,7 +116,22 @@ class EpisodesPagesSheet : BaseAdaptiveSheet<SheetEpisodesPagesBinding>(),
 		PeekHeightController(arrayOf(binding.headerBar, binding.toolbar)).attach()
 		behavior?.let { it.isDraggable = true }
 		if (args.getBoolean(KEY_EXPANDED, false)) {
-			binding.root.post { behavior?.state = STATE_EXPANDED }
+			val root = binding.root
+			root.alpha = 0f
+			root.scaleX = 0.92f
+			root.scaleY = 0.92f
+			root.post {
+				root.pivotX = root.width / 2f
+				root.pivotY = root.height.toFloat()
+				behavior?.state = STATE_EXPANDED
+				root.animate()
+					.alpha(1f)
+					.scaleX(1f)
+					.scaleY(1f)
+					.setDuration(260)
+					.setInterpolator(DecelerateInterpolator(1.5f))
+					.start()
+			}
 		}
 	}
 
