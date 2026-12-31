@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.Path
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
@@ -13,8 +12,8 @@ import androidx.appcompat.R as appcompatR
 import com.google.android.material.R as materialR
 
 /**
- * Nami seek bar: 6dp rounded track, teardrop primary handle. While the horizontal
- * seek gesture previews a target the track thickens to 12dp and the drop grows.
+ * Nami seek bar: 6dp rounded track with a vertical rounded-pill handle. While the
+ * horizontal seek gesture previews a target the track thickens to 12dp and the pill grows.
  */
 class PlayerSeekBar @JvmOverloads constructor(
 	context: Context,
@@ -24,8 +23,10 @@ class PlayerSeekBar @JvmOverloads constructor(
 	private val density = resources.displayMetrics.density
 	private val normalTrackHeight = 6f * density
 	private val previewTrackHeight = 12f * density
-	private val normalHandleRadius = 7.5f * density
-	private val previewHandleRadius = 10.5f * density
+	private val normalHandleWidth = 5f * density
+	private val previewHandleWidth = 7f * density
+	private val normalHandleHeight = 22f * density
+	private val previewHandleHeight = 30f * density
 	private val handleWidth = 22f * density
 	private val handleHalf = handleWidth / 2f
 
@@ -41,7 +42,6 @@ class PlayerSeekBar @JvmOverloads constructor(
 		style = Paint.Style.FILL
 		color = activeColor
 	}
-	private val handlePath = Path()
 
 	var progress: Float = 0f
 		set(value) {
@@ -109,21 +109,22 @@ class PlayerSeekBar @JvmOverloads constructor(
 		canvas.drawRoundRect(0f, top, activeRight, bottom, trackHalf, trackHalf, trackPaint)
 
 		if (showHandle) {
-			drawTeardrop(canvas, activeRight, cy)
+			drawPillHandle(canvas, activeRight, cy)
 		}
 	}
 
-	private fun drawTeardrop(canvas: Canvas, cx: Float, cy: Float) {
-		val r = if (previewActive) previewHandleRadius else normalHandleRadius
-		val bulbCy = cy - r * 0.35f
-		val tipY = cy + r * 1.25f
-		handlePath.reset()
-		handlePath.addCircle(cx, bulbCy, r, Path.Direction.CW)
-		handlePath.moveTo(cx, tipY)
-		handlePath.lineTo(cx - r * 0.6f, bulbCy + r * 0.5f)
-		handlePath.lineTo(cx + r * 0.6f, bulbCy + r * 0.5f)
-		handlePath.close()
-		canvas.drawPath(handlePath, handlePaint)
+	private fun drawPillHandle(canvas: Canvas, cx: Float, cy: Float) {
+		val halfW = (if (previewActive) previewHandleWidth else normalHandleWidth) / 2f
+		val halfH = (if (previewActive) previewHandleHeight else normalHandleHeight) / 2f
+		canvas.drawRoundRect(
+			cx - halfW,
+			cy - halfH,
+			cx + halfW,
+			cy + halfH,
+			halfW,
+			halfW,
+			handlePaint,
+		)
 	}
 
 	override fun onTouchEvent(event: MotionEvent): Boolean {
