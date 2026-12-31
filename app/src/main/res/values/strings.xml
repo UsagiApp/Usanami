@@ -1154,4 +1154,7 @@
 	<string name="player_captcha_required">This source requires a CAPTCHA. Solve it in the browser, then tap Retry.</string>
 	<string name="player_captcha_solved">CAPTCHA solved. Tap Retry to reload the video.</string>
 	<string name="player_captcha_cancelled">CAPTCHA not completed. Solve it or tap Retry to try again.</string>
+	<string name="player_rewatch_message">Wait a moment — you watched this episode before. Would you like to continue or restart from the beginning?</string>
+	<string name="player_rewatch_resume">Continue</string>
+	<string name="player_rewatch_restart">Restart from beginning</string>
 </resources>

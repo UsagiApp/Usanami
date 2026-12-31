@@ -1190,4 +1190,7 @@
     <string name="player_captcha_required">Nguồn này yêu cầu xác thực CAPTCHA. Hãy giải trong trình duyệt rồi nhấn Thử lại.</string>
     <string name="player_captcha_solved">Đã giải CAPTCHA. Nhấn Thử lại để tải lại video.</string>
     <string name="player_captcha_cancelled">Chưa hoàn tất xác thực CAPTCHA. Hãy xác thực hoặc nhấn Thử lại.</string>
+    <string name="player_rewatch_message">Chờ chút đã, trước khi chuyển thì tập này bạn đã từng xem qua rồi, liệu bạn muốn xem tiếp hay là xem lại từ đầu?</string>
+    <string name="player_rewatch_resume">Xem tiếp</string>
+    <string name="player_rewatch_restart">Xem lại từ đầu</string>
 </resources>

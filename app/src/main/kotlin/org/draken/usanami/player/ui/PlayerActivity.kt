@@ -2482,14 +2482,11 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		val wasWatched = watchState != null && (watchState.watched || watchState.progress > 0f)
 		if (index != viewModel.currentIndex.value && wasWatched) {
 			MaterialAlertDialogBuilder(this)
-				.setMessage(
-					"Chờ chút đã, trước khi chuyển thì tập này bạn đã từng xem qua rồi, " +
-						"liệu bạn muốn xem tiếp hay là xem lại từ đầu?",
-				)
-				.setNegativeButton("Xem lại từ đầu") { _, _ ->
+				.setMessage(R.string.player_rewatch_message)
+				.setNegativeButton(R.string.player_rewatch_restart) { _, _ ->
 					selectEpisode(episode, index, restart = true)
 				}
-				.setPositiveButton("Xem tiếp") { _, _ ->
+				.setPositiveButton(R.string.player_rewatch_resume) { _, _ ->
 					selectEpisode(episode, index, restart = false)
 				}
 				.show()
