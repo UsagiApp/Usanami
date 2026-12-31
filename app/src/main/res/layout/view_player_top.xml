@@ -3,16 +3,16 @@
 	xmlns:app="http://schemas.android.com/apk/res-auto"
 	android:layout_width="match_parent"
 	android:layout_height="wrap_content"
-	android:paddingStart="8dp"
+	android:paddingStart="10dp"
 	android:paddingTop="8dp"
-	android:paddingEnd="8dp"
+	android:paddingEnd="10dp"
 	android:paddingBottom="4dp">
 
 	<com.google.android.material.button.MaterialButton
 		android:id="@+id/btnBack"
 		style="@style/Widget.Usanami.Player.IconButton"
-		android:layout_width="40dp"
-		android:layout_height="40dp"
+		android:layout_width="42dp"
+		android:layout_height="42dp"
 		android:layout_gravity="start|top"
 		android:contentDescription="@string/player_back"
 		app:icon="@drawable/ic_p_back" />
@@ -20,18 +20,18 @@
 	<com.google.android.material.button.MaterialButton
 		android:id="@+id/btnTopBookmark"
 		style="@style/Widget.Usanami.Player.IconButton"
-		android:layout_width="40dp"
-		android:layout_height="40dp"
+		android:layout_width="42dp"
+		android:layout_height="42dp"
 		android:layout_gravity="end|top"
-		android:layout_marginEnd="44dp"
+		android:layout_marginEnd="48dp"
 		android:contentDescription="@string/player_bookmark_action"
 		app:icon="@drawable/ic_bookmark_added" />
 
 	<com.google.android.material.button.MaterialButton
 		android:id="@+id/btnPip"
 		style="@style/Widget.Usanami.Player.IconButton"
-		android:layout_width="40dp"
-		android:layout_height="40dp"
+		android:layout_width="42dp"
+		android:layout_height="42dp"
 		android:layout_gravity="end|top"
 		android:contentDescription="@string/pip_mode"
 		app:icon="@drawable/ic_p_pip" />

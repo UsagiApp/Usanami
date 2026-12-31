@@ -83,6 +83,10 @@ class PlayerViewModel @Inject constructor(
 	private val _seriesDescription = MutableStateFlow("")
 	val seriesDescription: StateFlow<String> = _seriesDescription
 
+	// Normalized 0..1 series rating; 0 means unknown and hides the badge.
+	private val _seriesRating = MutableStateFlow(0f)
+	val seriesRating: StateFlow<Float> = _seriesRating.asStateFlow()
+
 	// -- Playback speed
 	private val _playbackSpeed = MutableStateFlow(1.0f)
 	val playbackSpeed: StateFlow<Float> = _playbackSpeed
@@ -224,6 +228,7 @@ class PlayerViewModel @Inject constructor(
 				),
 			)
 			_currentIndex.value = 0
+			_seriesRating.value = 0f
 			_mediaItem.value = buildMediaItem(uri ?: Uri.parse(videoUrl), videoTitle.orEmpty(), "legacy")
 			if (uri != null) {
 				_downloadState.value = DownloadState.Complete
@@ -236,6 +241,7 @@ class PlayerViewModel @Inject constructor(
 				_title.value = videoTitle ?: media.title
 				_seriesTitle.value = media.title
 				_seriesDescription.value = media.description.orEmpty()
+				_seriesRating.value = normalizeRating(media.rating)
 				_source = media.source
 				_currentMediaId = media.id
 				resolveEpisodeVideo(media, episodeId, savedStateHandle["branch"])
@@ -380,6 +386,8 @@ class PlayerViewModel @Inject constructor(
 				}
 				_seriesTitle.value = detailed.title.ifBlank { media.title }
 				_seriesDescription.value = detailed.description.orEmpty().ifBlank { media.description.orEmpty() }
+				_seriesRating.value = normalizeRating(detailed.rating).takeIf { it > 0f }
+					?: normalizeRating(media.rating)
 				historyMedia = detailed.takeIf { !it.episodes.isNullOrEmpty() }
 				val seriesArtwork = detailed.largeCoverUrl?.takeIf { it.isNotBlank() }
 					?: detailed.coverUrl?.takeIf { it.isNotBlank() }
@@ -400,6 +408,13 @@ class PlayerViewModel @Inject constructor(
 			}
 		}
 	}
+
+	private fun normalizeRating(raw: Float): Float = when {
+		raw > 1f && raw <= 10f -> raw / 10f
+		raw > 10f -> 0f
+		raw > 0f -> raw
+		else -> 0f
+	}.coerceIn(0f, 1f)
 
 	private fun Episode.toPlayerEpisode(fallbackNumber: Int, artworkUrl: String?): PlayerEpisode = PlayerEpisode(
 		key = id,

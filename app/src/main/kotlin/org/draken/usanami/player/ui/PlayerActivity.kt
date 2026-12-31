@@ -7,10 +7,14 @@ import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.provider.Settings
 import android.text.TextUtils
 import android.util.Rational
 import android.view.GestureDetector
@@ -19,9 +23,11 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
-import android.view.WindowManager
 import android.view.TextureView
+import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
+import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.core.view.GestureDetectorCompat
@@ -45,14 +51,19 @@ import dagger.hilt.android.AndroidEntryPoint
 import org.draken.usanami.R
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.ui.BaseFullscreenActivity
+import org.draken.usanami.core.util.ext.getThemeColor
 import org.draken.usanami.core.util.ext.observe
 import org.draken.usanami.core.util.ext.observeEvent
 import org.draken.usanami.databinding.ActivityPlayerBinding
 import org.draken.usanami.player.playlist.PlaylistItem
 import java.io.File
 import java.io.FileOutputStream
+import java.util.Locale
 import javax.inject.Inject
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import com.google.android.material.R as materialR
+import androidx.appcompat.R as appcompatR
 
 @UnstableApi
 @AndroidEntryPoint
@@ -68,11 +79,15 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 	private var isPipSupported = false
 	private var isLandscape = false
 	private val touchSlop by lazy { ViewConfiguration.get(this).scaledTouchSlop }
-	private var fullscreenDragCandidate = false
-	private var fullscreenDragActive = false
-	private var fullscreenDragStartX = 0f
-	private var fullscreenDragStartY = 0f
 	private var originalOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+
+	// Wave / rendering state
+	private var isForeground = true
+	private var reducedMotion = false
+
+	// Side sheet (landscape)
+	private var sideSheetOpen = false
+	private var sideSheetController: EpisodesPanelController? = null
 
 	private val mainHandler = Handler(Looper.getMainLooper())
 	private var controlsVisible = false
@@ -83,7 +98,6 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 	private var cornerAnimator: ValueAnimator? = null
 	private var currentDownloadState: PlayerViewModel.DownloadState = PlayerViewModel.DownloadState.Idle
 
-	private var episodesSheet: EpisodesBottomSheet? = null
 	private var bookmarkSheet: BookmarkSheet? = null
 	private var inlineEpisodesController: EpisodesPanelController? = null
 
@@ -92,12 +106,22 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 	private var holdSpeedTriggered = false
 	private var holdSpeedLocked = false
 	private var holdSpeedDraggedLock = false
-	private var lockedSpeedTapCandidate = false
-	private var holdSpeedTapStartX = 0f
-	private var holdSpeedTapStartY = 0f
+	private var holdStartedLocked = false
+	private var holdSpeedRestore = 1.0f
 	private var speedBeforeHold = 1.0f
 	private var lastVideoError: String? = null
 	private var videoErrorExpanded = false
+
+	// Touch gesture state machine
+	private var gestureMode = GESTURE_NONE
+	private var gestureStartX = 0f
+	private var gestureStartY = 0f
+	private var gestureDownOnLower = false
+	private var gestureStartBrightness = 0.5f
+	private var gestureStartVolume = 1.0f
+	private var seekStartMs = 0L
+	private var seekTargetMs = 0L
+	private var seekPreviewToken = 0
 
 	private val hideControlsRunnable = Runnable {
 		if (player?.isPlaying == true && !isSeeking) hideControls()
@@ -110,9 +134,9 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		}
 	}
 
-	private val hideIndicatorRunnable = Runnable {
-		viewBinding.gestureIndicator.visibility = View.GONE
-	}
+	private val hideVerticalPillRunnable = Runnable { hideVerticalPills() }
+
+	private val hideSeekPreviewRunnable = Runnable { hideSeekPreview() }
 
 	private val holdSpeedRunnable = Runnable { activateHoldSpeed() }
 
@@ -156,33 +180,51 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 
 	private fun bindUi() {
 		isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-		episodesSheet = null
+		reducedMotion = isReducedMotionEnabled()
 		inlineEpisodesController = null
+		sideSheetController = null
+		sideSheetOpen = false
 		playCornerTargetPx = -1
 		cornerAnimator?.cancel()
 
 		val b = ActivityPlayerBinding.inflate(layoutInflater)
 		setContentView(b)
+		abortActiveGesture()
+		hideVerticalPills()
+		hideSeekPreview()
+		hideHoldPillImmediate()
+		viewBinding.tvSeekBack.visibility = View.GONE
+		viewBinding.tvSeekForward.visibility = View.GONE
+
 		b.videoContainer.clipChildren = false
 		b.videoContainer.clipToPadding = false
 		b.playerView.player = player
 		applyResizeMode(viewModel.resizeMode.value)
 
+		applyNamiSurfaceTints()
+
 		if (isLandscape) {
 			b.contentScroll.visibility = View.GONE
 			b.bottomBar.chipScroll.visibility = View.VISIBLE
 			b.bottomBar.btnFullscreenIcon.visibility = View.GONE
+			b.waveEdge.visibility = View.GONE
+			b.waveEdge.setActive(false)
 		} else {
 			b.contentScroll.visibility = View.VISIBLE
 			b.bottomBar.chipScroll.visibility = View.GONE
 			b.bottomBar.btnFullscreenIcon.visibility = View.VISIBLE
+			b.bottomBar.root.updatePadding(bottom = dp(24))
 			applyVideoAspectRatio()
+			setupWaveEdge()
 		}
+		applyGestureOverlaySizing()
+		applySideSheetSizing()
 
 		applyOrientationInsets()
 		setupControls()
 		setupGestures()
 		setupPortraitContent()
+		setupSideSheet()
 		updateLockUi()
 		refreshAllState()
 		applySystemBars()
@@ -194,6 +236,140 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		} else if (controlsVisible) {
 			showControls()
 		}
+		updateWaveState()
+	}
+
+	// ───── Nami surfaces / sizing / wave ─────
+
+	private fun pageBackgroundColor(): Int {
+		val surface = getThemeColor(materialR.attr.colorSurface)
+		val primary = getThemeColor(appcompatR.attr.colorPrimary)
+		return blendColors(surface, primary, 0.12f)
+	}
+
+	private fun blendColors(base: Int, overlay: Int, fraction: Float): Int {
+		val f = fraction.coerceIn(0f, 1f)
+		return Color.rgb(
+			(Color.red(base) * (1f - f) + Color.red(overlay) * f).roundToInt().coerceIn(0, 255),
+			(Color.green(base) * (1f - f) + Color.green(overlay) * f).roundToInt().coerceIn(0, 255),
+			(Color.blue(base) * (1f - f) + Color.blue(overlay) * f).roundToInt().coerceIn(0, 255),
+		)
+	}
+
+	private fun withAlpha(color: Int, alpha: Float): Int = Color.argb(
+		(alpha * 255f).roundToInt().coerceIn(0, 255),
+		Color.red(color),
+		Color.green(color),
+		Color.blue(color),
+	)
+
+	private fun applyNamiSurfaceTints() {
+		val b = viewBinding
+		val page = pageBackgroundColor()
+		b.root.setBackgroundColor(page)
+		b.videoContainer.setBackgroundColor(page)
+
+		val islandBg = withAlpha(getThemeColor(materialR.attr.colorSurfaceContainer), 0.88f)
+		b.bottomBar.chipScroll.setCardBackgroundColor(islandBg)
+		b.playerContent.actionIsland.setCardBackgroundColor(islandBg)
+
+		b.brightnessPill.background?.mutate()?.alpha = 236
+		b.volumePill.background?.mutate()?.alpha = 236
+		b.seekPreviewCard.background?.mutate()?.alpha = 242
+
+		if (isLandscape) {
+			val sheetBg = blendColors(
+				getThemeColor(materialR.attr.colorSurface),
+				getThemeColor(appcompatR.attr.colorPrimary),
+				0.10f,
+			)
+			b.sideSheetCard.setCardBackgroundColor(sheetBg)
+			b.sideSheetScrim.background = GradientDrawable(
+				GradientDrawable.Orientation.LEFT_RIGHT,
+				intArrayOf(withAlpha(page, 0.25f), withAlpha(page, 0.86f)),
+			)
+		}
+	}
+
+	private fun setupWaveEdge() {
+		val wave = viewBinding.waveEdge
+		wave.fillColor = pageBackgroundColor()
+		wave.positionProvider = { player?.currentPosition ?: 0L }
+		wave.setReducedMotion(reducedMotion)
+	}
+
+	private fun isReducedMotionEnabled(): Boolean = runCatching {
+		Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+	}.getOrDefault(false)
+
+	/** Runs the wave only while playback is visibly advancing in the foreground. */
+	private fun updateWaveState() {
+		if (!hasViewBinding()) return
+		val wave = viewBinding.waveEdge
+		if (isLandscape) {
+			wave.setActive(false)
+			return
+		}
+		val p = player
+		val active = isForeground && !reducedMotion && !viewModel.isInPipMode.value &&
+			p != null && p.isPlaying && p.playbackState != Player.STATE_BUFFERING
+		wave.setActive(active)
+		wave.refresh()
+	}
+
+	private fun applyGestureOverlaySizing() {
+		val b = viewBinding
+		val previewLp = b.seekPreviewCard.layoutParams as? FrameLayout.LayoutParams
+		if (previewLp != null) {
+			previewLp.bottomMargin = if (isLandscape) dp(110) else dp(74)
+			b.seekPreviewCard.layoutParams = previewLp
+		}
+		val thumbLp = b.previewThumbCard.layoutParams
+		thumbLp.width = if (isLandscape) dp(150) else dp(104)
+		thumbLp.height = if (isLandscape) dp(84) else dp(59)
+		b.previewThumbCard.layoutParams = thumbLp
+		b.tvPreviewTime.textSize = if (isLandscape) 22f else 18f
+		b.tvPreviewDelta.textSize = if (isLandscape) 14f else 13f
+
+		val holdLp = b.holdSpeedPill.layoutParams as? FrameLayout.LayoutParams
+		if (holdLp != null) {
+			holdLp.topMargin = if (isLandscape) dp(70) else dp(44)
+			b.holdSpeedPill.layoutParams = holdLp
+		}
+
+		if (!isLandscape) {
+			val container = b.videoContainer
+			val apply = {
+				if (!isLandscape && container.height > 0) {
+					val pillHeight = (container.height - dp(12)).coerceIn(dp(110), dp(260))
+					applyVerticalPillHeight(b.brightnessPill, b.brightnessTrack, pillHeight)
+					applyVerticalPillHeight(b.volumePill, b.volumeTrack, pillHeight)
+				}
+			}
+			apply()
+			container.doOnLayout { apply() }
+		}
+	}
+
+	private fun applyVerticalPillHeight(pill: View, track: View, pillHeight: Int) {
+		val lp = pill.layoutParams
+		lp.height = pillHeight
+		pill.layoutParams = lp
+		val trackH = (pillHeight - dp(100)).coerceIn(dp(56), dp(150))
+		val tlp = track.layoutParams
+		tlp.height = trackH
+		track.layoutParams = tlp
+	}
+
+	private fun applySideSheetSizing() {
+		if (!isLandscape) return
+		val b = viewBinding
+		val dm = resources.displayMetrics
+		val targetWidth = (dm.widthPixels * 0.42f).toInt().coerceIn(dp(280), dp(360))
+		val lp = b.sideSheetCard.layoutParams
+		lp.width = targetWidth
+		lp.height = ViewGroup.LayoutParams.MATCH_PARENT
+		b.sideSheetCard.layoutParams = lp
 	}
 
 	override fun onConfigurationChanged(newConfig: Configuration) {
@@ -207,8 +383,6 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 	}
 
 	private fun dismissTransientSheets() {
-		(supportFragmentManager.findFragmentByTag(TAG_EPISODES_SHEET) as? EpisodesBottomSheet)
-			?.dismissAllowingStateLoss()
 		listOf(TAG_SPEED_SHEET, TAG_QUALITY_SHEET, TAG_SUBTITLE_SHEET).forEach { tag ->
 			(supportFragmentManager.findFragmentByTag(tag) as? OptionSheet)?.dismissAllowingStateLoss()
 		}
@@ -216,8 +390,8 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			?.dismissAllowingStateLoss()
 		(supportFragmentManager.findFragmentByTag(TAG_BOOKMARK_SHEET) as? BookmarkSheet)
 			?.dismissAllowingStateLoss()
-		episodesSheet = null
 		bookmarkSheet = null
+		closeSideSheet(immediate = true)
 	}
 
 	private fun applyVideoAspectRatio() {
@@ -431,6 +605,32 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		)
 	}
 
+	private fun setupSideSheet() {
+		val b = viewBinding
+		if (!isLandscape) {
+			sideSheetController = null
+			sideSheetOpen = false
+			return
+		}
+		b.sideSheetContainer.visibility = View.GONE
+		b.sideSheetScrim.setOnClickListener { closeSideSheet() }
+		sideSheetController = EpisodesPanelController(
+			context = this,
+			binding = b.sideSheetPanel,
+			settings = settings,
+			isSheet = true,
+			onEpisodeClick = { episode -> onEpisodeSelected(episode, fromSheet = true) },
+			onClose = { closeSideSheet() },
+		)
+		val state = EpisodesPanelState(
+			episodes = viewModel.episodes.value,
+			currentIndex = viewModel.currentIndex.value,
+			downloadedIds = viewModel.downloadedIds.value,
+		)
+		sideSheetController?.submit(state)
+		sideSheetController?.setCurrentProgress(currentEpisodeProgress())
+	}
+
 	private fun loadPlaylistFromIntent() {
 		@Suppress("DEPRECATION")
 		val playlist: ArrayList<PlaylistItem>? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -453,6 +653,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		viewModel.title.observe(this) { updateHeaderUi() }
 		viewModel.seriesTitle.observe(this) { updateHeaderUi() }
 		viewModel.seriesDescription.observe(this) { bindDescription() }
+		viewModel.seriesRating.observe(this) { updateRatingBadge() }
 		viewModel.episodes.observe(this) { submitEpisodes() }
 		viewModel.currentIndex.observe(this) {
 			submitEpisodes()
@@ -492,7 +693,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		err.btnErrorMore.setText(R.string.player_error_more)
 		err.videoErrorOverlay.visibility = View.VISIBLE
 		viewBinding.bufferingIndicator.visibility = View.GONE
-		viewBinding.gestureIndicator.visibility = View.GONE
+		hideAllGestureOverlays()
 	}
 
 	private fun toggleVideoErrorExpanded() {
@@ -504,6 +705,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 	}
 
 	private fun refreshAllState() {
+		updateRatingBadge()
 		updateHeaderUi()
 		updateQualityUi()
 		updateSubtitleUi()
@@ -540,7 +742,13 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		updateBufferingState(true)
 		updateSkipButtons()
 		updatePlayPauseState(animate = false)
+		refreshWave()
+		updateWaveState()
 		if (viewModel.isLocked.value) updateLockUi() else showControls()
+	}
+
+	private fun refreshWave() {
+		if (hasViewBinding() && !isLandscape) viewBinding.waveEdge.refresh()
 	}
 
 	private fun setupPlayerListeners() {
@@ -553,10 +761,12 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 					if (viewModel.isLocked.value) updateLockUi() else showControls()
 				}
 				updatePlayPauseState()
+				updateWaveState()
 			}
 
 			override fun onIsPlayingChanged(isPlaying: Boolean) {
 				updatePlayPauseState()
+				updateWaveState()
 				if (isPlaying) {
 					scheduleHideControls()
 				} else {
@@ -687,6 +897,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		if (!viewModel.isLocked.value && !inPip) {
 			viewBinding.centerControls.visibility = if (buffering) View.INVISIBLE else View.VISIBLE
 		}
+		updateWaveState()
 	}
 
 	private fun updatePlayPauseState(animate: Boolean = true) {
@@ -697,7 +908,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		val target = if (playing) {
 			minOf(btn.width, btn.height).takeIf { it > 0 }?.div(2) ?: 0
 		} else {
-			dp(22)
+			dp(if (isLandscape) 28 else 24)
 		}
 		if (target <= 0) return
 		if (playCornerTargetPx == target) return
@@ -754,7 +965,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		}
 		val progress = currentEpisodeProgress()
 		inlineEpisodesController?.setCurrentProgress(progress)
-		episodesSheet?.setProgress(progress)
+		sideSheetController?.setCurrentProgress(progress)
 		updatePlayPauseState()
 		updateSkipButtons()
 	}
@@ -811,7 +1022,8 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 	private fun scheduleHideControls() {
 		mainHandler.removeCallbacks(hideControlsRunnable)
 		if (controlsVisible && player?.isPlaying == true && !isSeeking &&
-			!viewModel.isLocked.value && !viewModel.isInPipMode.value
+			!viewModel.isLocked.value && !viewModel.isInPipMode.value &&
+			gestureMode == GESTURE_NONE && !holdSpeedTriggered && !sideSheetOpen
 		) {
 			mainHandler.postDelayed(hideControlsRunnable, CONTROLS_HIDE_DELAY_MS)
 		}
@@ -827,15 +1039,15 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 	private fun updateLockUi() {
 		val locked = viewModel.isLocked.value
 		if (locked) {
+			abortActiveGesture()
 			controlsVisible = false
 			mainHandler.removeCallbacks(hideControlsRunnable)
 			viewBinding.controlsRoot.animate().cancel()
 			viewBinding.controlsRoot.visibility = View.GONE
 			viewBinding.contentScroll.visibility = View.GONE
 			viewBinding.btnUnlock.visibility = View.VISIBLE
-			viewBinding.gestureIndicator.visibility = View.GONE
-			viewBinding.tvSeekBack.visibility = View.GONE
-			viewBinding.tvSeekForward.visibility = View.GONE
+			hideAllGestureOverlays()
+			closeSideSheet()
 			viewBinding.bufferingIndicator.visibility = View.GONE
 		} else {
 			viewBinding.btnUnlock.visibility = View.GONE
@@ -843,8 +1055,9 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 				viewBinding.contentScroll.visibility = View.VISIBLE
 			}
 			updateBufferingState(player?.playbackState == Player.STATE_BUFFERING)
-			if (holdSpeedLocked) showHoldSpeedLockedIndicator()
+			if (holdSpeedTriggered) showHoldSpeedPill()
 		}
+		updateWaveState()
 	}
 
 	private fun lockControls() {
@@ -887,329 +1100,491 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 					}
 					else -> togglePlayPause()
 				}
+				refreshWave()
 				updateProgress()
 				return true
 			}
-
-			override fun onScroll(
-				e1: MotionEvent?,
-				e2: MotionEvent,
-				distanceX: Float,
-				distanceY: Float,
-			): Boolean {
-				if (e1 == null || viewModel.isLocked.value) return false
-				val height = viewBinding.playerView.height.toFloat()
-				if (height <= 0f) return false
-				val third = viewBinding.playerView.width / 3f
-				if (e1.x >= third && e1.x <= third * 2f) return false
-				val delta = distanceY / height
-
-				if (e1.x < third) {
-					val newBrightness = (viewModel.brightness.value + delta).coerceIn(0f, 1f)
-					viewModel.setBrightness(this@PlayerActivity, newBrightness)
-					showVerticalIndicator(
-						getString(R.string.player_gesture_brightness, (newBrightness * 100).toInt()),
-					)
-				} else {
-					val newVolume = (viewModel.volume.value + delta).coerceIn(0f, 1f)
-					viewModel.setVolume(newVolume)
-					showVerticalIndicator(
-						getString(R.string.player_gesture_volume, (newVolume * 100).toInt()),
-					)
-				}
-				return true
-			}
 		})
-
 		viewBinding.playerView.setOnTouchListener { _, event -> handleVideoTouch(event) }
 	}
 
-	/**
-	 * Routes touches on the video surface: long-press enables a temporary 2x speed,
-	 * keeping the finger down and dragging past a threshold locks that 2x until tapped,
-	 * otherwise releasing restores the previous speed. All other gestures are forwarded
-	 * to the fullscreen drag handler and the GestureDetector as before.
-	 */
 	private fun handleVideoTouch(event: MotionEvent): Boolean {
 		when (event.actionMasked) {
-			MotionEvent.ACTION_DOWN -> {
-				holdSpeedTapStartX = event.x
-				holdSpeedTapStartY = event.y
-				lockedSpeedTapCandidate = false
-				if (holdSpeedLocked) {
-					lockedSpeedTapCandidate = true
-					return true
+			MotionEvent.ACTION_DOWN -> onGestureDown(event)
+			MotionEvent.ACTION_MOVE -> onGestureMove(event)
+			MotionEvent.ACTION_UP -> onGestureUp(event, cancelled = false)
+			MotionEvent.ACTION_CANCEL -> onGestureUp(event, cancelled = true)
+			MotionEvent.ACTION_POINTER_DOWN -> {
+				// Extra fingers cancel holds/seeks so pinch-like touches stay inert.
+				if (gestureMode == GESTURE_PENDING || gestureMode == GESTURE_HOLD) {
+					cancelHoldCandidate()
+					if (gestureMode == GESTURE_HOLD) finishHoldGesture()
+					gestureMode = GESTURE_IGNORE
 				}
-				holdSpeedTriggered = false
-				holdSpeedDraggedLock = false
-				holdSpeedCandidate = player != null && !viewModel.isLocked.value &&
-					!viewModel.isInPipMode.value
-				mainHandler.removeCallbacks(holdSpeedRunnable)
-				if (holdSpeedCandidate) mainHandler.postDelayed(holdSpeedRunnable, HOLD_SPEED_DELAY_MS)
-				handleFullscreenDrag(event)
-				gestureDetector.onTouchEvent(event)
-				return true
-			}
-
-			MotionEvent.ACTION_MOVE -> {
-				if (holdSpeedLocked) return true
-				if (holdSpeedTriggered) {
-					if (!holdSpeedDraggedLock) {
-						val dy = event.y - holdSpeedTapStartY
-						val dx = kotlin.math.abs(event.x - holdSpeedTapStartX)
-						if (dy >= dp(HOLD_SPEED_LOCK_DRAG_DP) && dy > dx) {
-							lockHoldSpeed()
-						}
-					}
-					return true
-				}
-				if (holdSpeedCandidate) {
-					val dx = kotlin.math.abs(event.x - holdSpeedTapStartX)
-					val dy = kotlin.math.abs(event.y - holdSpeedTapStartY)
-					if (dx > touchSlop || dy > touchSlop) cancelHoldSpeedCandidate()
-				}
-				handleFullscreenDrag(event)
-				gestureDetector.onTouchEvent(event)
-				return true
-			}
-
-			MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-				if (holdSpeedLocked) {
-					if (event.actionMasked == MotionEvent.ACTION_UP && lockedSpeedTapCandidate &&
-						kotlin.math.abs(event.x - holdSpeedTapStartX) <= touchSlop &&
-						kotlin.math.abs(event.y - holdSpeedTapStartY) <= touchSlop
-					) {
-						releaseLockedHoldSpeed()
-					}
-					lockedSpeedTapCandidate = false
-					return true
-				}
-				if (holdSpeedTriggered) {
-					restoreHoldSpeed()
-					holdSpeedTriggered = false
-					holdSpeedDraggedLock = false
-					return true
-				}
-				cancelHoldSpeedCandidate()
-				handleFullscreenDrag(event)
-				gestureDetector.onTouchEvent(event)
-				if (event.actionMasked == MotionEvent.ACTION_UP) {
-					mainHandler.removeCallbacks(hideIndicatorRunnable)
-					viewBinding.gestureIndicator.visibility = View.GONE
-				}
-				return true
 			}
 		}
-		return false
+		return true
 	}
 
-	private fun activateHoldSpeed() {
-		if (!holdSpeedCandidate || holdSpeedTriggered || holdSpeedLocked) return
-		if (player == null || viewModel.isLocked.value || viewModel.isInPipMode.value) return
-		holdSpeedCandidate = false
-		holdSpeedTriggered = true
+	private fun onGestureDown(event: MotionEvent) {
+		mainHandler.removeCallbacks(hideControlsRunnable)
+		if (viewModel.isLocked.value || viewModel.isInPipMode.value) {
+			gestureMode = GESTURE_IGNORE
+			return
+		}
+		gestureStartX = event.x
+		gestureStartY = event.y
+		gestureMode = GESTURE_PENDING
+		gestureDownOnLower = event.y >= viewBinding.playerView.height * SEEK_GESTURE_REGION_FRACTION
+		seekStartMs = (player?.currentPosition ?: 0L).coerceAtLeast(0L)
+		seekTargetMs = seekStartMs
+		holdSpeedCandidate = true
+		holdSpeedTriggered = false
 		holdSpeedDraggedLock = false
-		speedBeforeHold = viewModel.playbackSpeed.value
-		viewModel.setPlaybackSpeed(HOLD_SPEED)
-		fullscreenDragCandidate = false
-		fullscreenDragActive = false
-		resetFullscreenDragTransform(animated = true)
-		val indicator = viewBinding.gestureIndicator
-		mainHandler.removeCallbacks(hideIndicatorRunnable)
-		indicator.text = getString(R.string.player_hold_speed_active)
-		indicator.visibility = View.VISIBLE
-		viewBinding.playerView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-		// Cancel the in-flight GestureDetector press so it does not fire a single/double tap.
-		val cancel = MotionEvent.obtain(
-			eventTimeNow(), eventTimeNow(), MotionEvent.ACTION_CANCEL, holdSpeedTapStartX, holdSpeedTapStartY, 0,
-		)
-		gestureDetector.onTouchEvent(cancel)
-		cancel.recycle()
+		gestureDetector.onTouchEvent(event)
+		mainHandler.removeCallbacks(holdSpeedRunnable)
+		mainHandler.postDelayed(holdSpeedRunnable, HOLD_SPEED_DELAY_MS)
 	}
 
-	private fun eventTimeNow(): Long = android.os.SystemClock.uptimeMillis()
+	private fun onGestureMove(event: MotionEvent) {
+		val p = player
+		val dx = event.x - gestureStartX
+		val dy = event.y - gestureStartY
+		val viewHeight = viewBinding.playerView.height.toFloat().coerceAtLeast(1f)
+		val viewWidth = viewBinding.playerView.width.toFloat().coerceAtLeast(1f)
+		when (gestureMode) {
+			GESTURE_PENDING -> {
+				if (maxOf(abs(dx), abs(dy)) <= dp(GESTURE_DIRECTION_LOCK_DP)) {
+					gestureDetector.onTouchEvent(event)
+					return
+				}
+				cancelHoldCandidate()
+				cancelGestureDetectorTaps()
+				mainHandler.removeCallbacks(hideControlsRunnable)
+				if (abs(dy) >= abs(dx)) {
+					// Vertical: left half = brightness, right half = volume. Up = increase.
+					if (event.x < viewBinding.playerView.width / 2f) {
+						gestureMode = GESTURE_BRIGHTNESS
+						gestureStartBrightness = viewModel.brightness.value
+						showBrightnessPill(gestureStartBrightness)
+					} else {
+						gestureMode = GESTURE_VOLUME
+						gestureStartVolume = viewModel.volume.value
+						showVolumePill(gestureStartVolume)
+					}
+					setControlsDimmed(true)
+				} else if (gestureDownOnLower && p != null) {
+					gestureMode = GESTURE_SEEK
+					beginSeekGesture()
+					setControlsDimmed(true)
+				} else {
+					gestureMode = GESTURE_IGNORE
+				}
+			}
+			GESTURE_BRIGHTNESS -> {
+				val delta = -dy / viewHeight
+				val value = (gestureStartBrightness + delta * VERTICAL_SENSITIVITY).coerceIn(0f, 1f)
+				viewModel.setBrightness(this, value)
+				showBrightnessPill(value)
+			}
+			GESTURE_VOLUME -> {
+				val delta = -dy / viewHeight
+				val value = (gestureStartVolume + delta * VERTICAL_SENSITIVITY).coerceIn(0f, 1f)
+				viewModel.setVolume(value)
+				showVolumePill(value)
+			}
+			GESTURE_SEEK -> {
+				updateSeekGesture(event.x, viewWidth)
+			}
+			GESTURE_HOLD -> {
+				val dragDy = event.y - gestureStartY
+				val pillDown = dragDy.coerceIn(0f, dp(HOLD_PILL_MAX_SLIDE_DP).toFloat())
+				viewBinding.holdSpeedPill.translationY = pillDown
+				if (!holdSpeedDraggedLock) {
+					val dragFraction = (dragDy / dp(HOLD_SPEED_LOCK_DRAG_DP)).coerceIn(0f, 1f)
+					viewBinding.holdProgress.progress = (dragFraction * 100f).roundToInt()
+					if (dragDy >= dp(HOLD_SPEED_LOCK_DRAG_DP)) toggleHoldLock()
+				}
+			}
+			else -> Unit
+		}
+	}
 
-	private fun cancelHoldSpeedCandidate() {
+	private fun onGestureUp(event: MotionEvent, cancelled: Boolean) {
+		when (gestureMode) {
+			GESTURE_PENDING -> {
+				cancelHoldCandidate()
+				gestureDetector.onTouchEvent(event)
+				gestureMode = GESTURE_NONE
+				scheduleHideControls()
+			}
+			GESTURE_BRIGHTNESS, GESTURE_VOLUME -> {
+				gestureMode = GESTURE_NONE
+				mainHandler.removeCallbacks(hideVerticalPillRunnable)
+				mainHandler.postDelayed(hideVerticalPillRunnable, 650L)
+				setControlsDimmed(false)
+				scheduleHideControls()
+			}
+			GESTURE_SEEK -> {
+				finishSeekGesture(cancelled = cancelled)
+				gestureMode = GESTURE_NONE
+				setControlsDimmed(false)
+				scheduleHideControls()
+			}
+			GESTURE_HOLD -> {
+				finishHoldGesture()
+				gestureMode = GESTURE_NONE
+				scheduleHideControls()
+			}
+			else -> {
+				gestureMode = GESTURE_NONE
+			}
+		}
+	}
+
+	private fun cancelHoldCandidate() {
 		if (holdSpeedCandidate) {
 			holdSpeedCandidate = false
 			mainHandler.removeCallbacks(holdSpeedRunnable)
 		}
 	}
 
-	private fun lockHoldSpeed() {
-		holdSpeedDraggedLock = true
-		holdSpeedLocked = true
-		showHoldSpeedLockedIndicator()
-		viewBinding.playerView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+	private fun cancelGestureDetectorTaps() {
+		val now = SystemClock.uptimeMillis()
+		val cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, gestureStartX, gestureStartY, 0)
+		gestureDetector.onTouchEvent(cancel)
+		cancel.recycle()
 	}
 
-	private fun showHoldSpeedLockedIndicator() {
-		val indicator = viewBinding.gestureIndicator
-		mainHandler.removeCallbacks(hideIndicatorRunnable)
-		indicator.text = getString(
-			R.string.player_hold_speed_locked,
-			PlayerFormat.formatSpeed(speedBeforeHold),
-		)
-		indicator.visibility = View.VISIBLE
-	}
-
-	private fun restoreHoldSpeed() {
-		viewModel.setPlaybackSpeed(speedBeforeHold)
-		showSpeedReleasedIndicator()
-	}
-
-	private fun releaseLockedHoldSpeed() {
-		holdSpeedLocked = false
-		holdSpeedTriggered = false
-		holdSpeedDraggedLock = false
-		lockedSpeedTapCandidate = false
-		viewModel.setPlaybackSpeed(speedBeforeHold)
-		showSpeedReleasedIndicator()
-	}
-
-	private fun showSpeedReleasedIndicator() {
-		val indicator = viewBinding.gestureIndicator
-		mainHandler.removeCallbacks(hideIndicatorRunnable)
-		indicator.text = getString(
-			R.string.player_hold_speed_released,
-			PlayerFormat.formatSpeed(viewModel.playbackSpeed.value),
-		)
-		indicator.visibility = View.VISIBLE
-		mainHandler.postDelayed(hideIndicatorRunnable, 800L)
-	}
-
-	private fun resetHoldSpeedState() {
+	private fun abortActiveGesture() {
 		mainHandler.removeCallbacks(holdSpeedRunnable)
+		mainHandler.removeCallbacks(hideVerticalPillRunnable)
+		mainHandler.removeCallbacks(hideSeekPreviewRunnable)
+		if (hasViewBinding()) {
+			viewBinding.bottomBar.seekBar.setSeekPreviewActive(false)
+			setControlsDimmed(false)
+		}
+		gestureMode = GESTURE_NONE
 		holdSpeedCandidate = false
 		holdSpeedTriggered = false
 		holdSpeedDraggedLock = false
-		holdSpeedLocked = false
-		lockedSpeedTapCandidate = false
-		mainHandler.removeCallbacks(hideIndicatorRunnable)
-		if (hasViewBinding()) viewBinding.gestureIndicator.visibility = View.GONE
+		holdStartedLocked = false
 	}
 
-	private fun fullscreenDragThreshold(): Float =
-		(viewBinding.playerView.height * FULLSCREEN_DRAG_THRESHOLD_FRACTION)
-			.coerceAtLeast(touchSlop * 4f)
+	private fun setControlsDimmed(dim: Boolean) {
+		if (!hasViewBinding()) return
+		val root = viewBinding.controlsRoot
+		if (root.visibility != View.VISIBLE) return
+		root.animate().cancel()
+		root.animate()
+			.alpha(if (dim) CONTROLS_DIM_ALPHA else 1f)
+			.setDuration(120L)
+			.start()
+	}
 
-	/**
-	 * YouTube-style vertical drag on the centre third of the video:
-	 * portrait drag up -> fullscreen, landscape drag down -> exit fullscreen.
-	 */
-	private fun handleFullscreenDrag(event: MotionEvent) {
-		if (viewModel.isLocked.value) {
-			fullscreenDragCandidate = false
-			fullscreenDragActive = false
-			return
+	// Vertical brightness / volume pills
+
+	private fun showBrightnessPill(value: Float) {
+		val b = viewBinding
+		mainHandler.removeCallbacks(hideVerticalPillRunnable)
+		b.volumePill.animate().cancel()
+		b.volumePill.visibility = View.GONE
+		showVerticalPill(b.brightnessPill)
+		b.tvBrightnessPercent.text = (value * 100f).roundToInt().toString() + "%"
+		b.tvBrightnessLabel.setText(R.string.player_gesture_brightness_label)
+		b.ivBrightnessIcon.setImageResource(R.drawable.ic_p_brightness)
+		setVerticalFill(b.brightnessFill, b.brightnessTrack, value)
+	}
+
+	private fun showVolumePill(value: Float) {
+		val b = viewBinding
+		mainHandler.removeCallbacks(hideVerticalPillRunnable)
+		b.brightnessPill.animate().cancel()
+		b.brightnessPill.visibility = View.GONE
+		showVerticalPill(b.volumePill)
+		b.tvVolumePercent.text = (value * 100f).roundToInt().toString() + "%"
+		b.tvVolumeLabel.setText(R.string.player_gesture_volume_label)
+		b.ivVolumeIcon.setImageResource(if (value <= 0.001f) R.drawable.ic_p_volume_off else R.drawable.ic_p_volume)
+		setVerticalFill(b.volumeFill, b.volumeTrack, value)
+	}
+
+	private fun showVerticalPill(pill: View) {
+		if (pill.visibility != View.VISIBLE) {
+			pill.visibility = View.VISIBLE
+			pill.alpha = 0f
 		}
-		when (event.actionMasked) {
-			MotionEvent.ACTION_DOWN -> {
-				val width = viewBinding.playerView.width.toFloat()
-				val third = width / 3f
-				fullscreenDragCandidate = width > 0f && event.x >= third && event.x <= third * 2f
-				fullscreenDragActive = false
-				fullscreenDragStartX = event.x
-				fullscreenDragStartY = event.y
-				val pv = viewBinding.playerView
-				pv.animate().cancel()
-				if (pv.scaleX != 1f || pv.scaleY != 1f || pv.translationY != 0f) {
-					pv.scaleX = 1f
-					pv.scaleY = 1f
-					pv.translationY = 0f
-				}
-			}
-			MotionEvent.ACTION_MOVE -> {
-				if (!fullscreenDragCandidate) return
-				val dy = event.y - fullscreenDragStartY
-				val dx = event.x - fullscreenDragStartX
-				if (!fullscreenDragActive) {
-					if (kotlin.math.abs(dy) > touchSlop && kotlin.math.abs(dy) > kotlin.math.abs(dx)) {
-						fullscreenDragActive = true
-					} else {
-						return
-					}
-				}
-				// Exclude the touch-slop dead zone so the transform starts smoothly from rest.
-				val rawDistance = if (isLandscape) dy else -dy
-				val distance = (rawDistance - touchSlop).coerceAtLeast(0f)
-				if (distance <= 0f) {
-					applyFullscreenDragTransform(0f)
-					viewBinding.gestureIndicator.visibility = View.GONE
-					return
-				}
-				val threshold = fullscreenDragThreshold()
-				// Smoothstep: gentle start, then eases out to a stop at the threshold.
-				val ratio = (distance / threshold).coerceIn(0f, 1f)
-				val eased = ratio * ratio * (3f - 2f * ratio)
-				applyFullscreenDragTransform(eased * FULLSCREEN_DRAG_MAX_PROGRESS)
-				val indicator = viewBinding.gestureIndicator
-				mainHandler.removeCallbacks(hideIndicatorRunnable)
-				indicator.text = getString(
-					if (isLandscape) R.string.player_gesture_fullscreen_exit
-					else R.string.player_gesture_fullscreen_enter,
-				)
-				indicator.visibility = View.VISIBLE
-			}
-			MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-				if (fullscreenDragActive) {
-					val dy = event.y - fullscreenDragStartY
-					val rawDistance = if (isLandscape) dy else -dy
-					val distance = (rawDistance - touchSlop).coerceAtLeast(0f)
-					if (event.actionMasked == MotionEvent.ACTION_UP &&
-						distance >= fullscreenDragThreshold()
-					) {
-						resetFullscreenDragTransform(animated = false)
-						if (isLandscape) exitFullscreen() else enterFullscreen()
-					} else {
-						resetFullscreenDragTransform(animated = true)
-					}
-				}
-				fullscreenDragActive = false
-				fullscreenDragCandidate = false
-			}
+		pill.animate().cancel()
+		pill.animate().alpha(1f).setDuration(100L).start()
+	}
+
+	private fun setVerticalFill(fill: View, track: View, value: Float) {
+		val trackHeight = track.height.takeIf { it > 0 } ?: dp(80)
+		val lp = fill.layoutParams
+		val targetHeight = (trackHeight * value.coerceIn(0f, 1f)).roundToInt()
+		if (lp.height != targetHeight) {
+			lp.height = targetHeight
+			fill.layoutParams = lp
 		}
 	}
 
-	/**
-	 * Both orientations anchor at the bottom-centre of the video.
-	 * Portrait: zoom in around that anchor while dragging up.
-	 * Landscape: shrink around the same anchor while dragging down.
-	 * progress 0 = rest state, 1 = fullscreen threshold reached.
-	 */
-	private fun applyFullscreenDragTransform(progress: Float) {
-		val pv = viewBinding.playerView
-		val w = pv.width.toFloat()
-		val h = pv.height.toFloat()
-		if (w <= 0f || h <= 0f) return
-		pv.translationY = 0f
-		pv.pivotX = w / 2f
-		pv.pivotY = h
-		val scale = if (isLandscape) {
-			(1f - FULLSCREEN_DRAG_SHRINK_FACTOR * progress).coerceAtLeast(0.78f)
+	private fun hideVerticalPills() {
+		if (!hasViewBinding()) return
+		val b = viewBinding
+		listOf(b.brightnessPill, b.volumePill).forEach { pill ->
+			if (pill.visibility != View.VISIBLE) return@forEach
+			pill.animate().cancel()
+			pill.animate().alpha(0f).setDuration(160L).withEndAction {
+				if (pill.alpha == 0f) pill.visibility = View.GONE
+			}.start()
+		}
+	}
+
+	// Horizontal seek preview (lower region)
+
+	private fun beginSeekGesture() {
+		val b = viewBinding
+		seekStartMs = (player?.currentPosition ?: 0L).coerceAtLeast(0L)
+		seekTargetMs = seekStartMs
+		val duration = validDuration()
+		val startFraction = if (duration > 0L) (seekStartMs.toFloat() / duration).coerceIn(0f, 1f) else 0f
+		b.bottomBar.seekBar.setSeekPreviewActive(true)
+		b.bottomBar.seekBar.progress = startFraction
+		b.bottomBar.tvPosition.text = PlayerFormat.formatTime(seekStartMs)
+		mainHandler.removeCallbacks(hideSeekPreviewRunnable)
+		showSeekPreview()
+	}
+
+	private fun validDuration(): Long {
+		val duration = player?.duration ?: 0L
+		return if (duration > 0L && duration != C.TIME_UNSET) duration else 0L
+	}
+
+	private fun showSeekPreview() {
+		val b = viewBinding
+		val card = b.seekPreviewCard
+		// Grab the current frame as the preview thumbnail; fall back to an empty frame.
+		val frame = captureCurrentFrame()
+		if (frame != null) {
+			b.ivPreviewThumb.setImageBitmap(frame)
 		} else {
-			1f + FULLSCREEN_DRAG_ZOOM_FACTOR * progress
+			b.ivPreviewThumb.setImageDrawable(null)
 		}
-		pv.scaleX = scale
-		pv.scaleY = scale
+		updateSeekPreview(seekStartMs)
+		if (card.visibility != View.VISIBLE) {
+			card.visibility = View.VISIBLE
+			card.alpha = 0f
+		}
+		card.animate().cancel()
+		card.animate().alpha(1f).setDuration(120L).start()
 	}
 
-	private fun resetFullscreenDragTransform(animated: Boolean) {
-		val pv = viewBinding.playerView
-		pv.animate().cancel()
-		if (animated) {
-			pv.animate()
-				.scaleX(1f)
-				.scaleY(1f)
-				.translationY(0f)
-				.setDuration(220L)
-				.setInterpolator(DecelerateInterpolator())
-				.start()
+	private fun updateSeekGesture(x: Float, viewWidth: Float) {
+		val duration = validDuration()
+		if (duration <= 0L) return
+		val dxFraction = (x - gestureStartX) / viewWidth
+		val target = (seekStartMs + (dxFraction * duration).toLong()).coerceIn(0L, duration)
+		seekTargetMs = target
+		viewBinding.bottomBar.seekBar.progress = (target.toFloat() / duration).coerceIn(0f, 1f)
+		updateSeekPreview(target)
+	}
+
+	private fun updateSeekPreview(targetMs: Long) {
+		val b = viewBinding
+		b.tvPreviewTime.text = PlayerFormat.formatTime(targetMs)
+		b.tvPreviewDelta.text = formatSeekDelta(targetMs - seekStartMs)
+		b.bottomBar.tvPosition.text = PlayerFormat.formatTime(targetMs)
+	}
+
+	private fun formatSeekDelta(deltaMs: Long): String {
+		if (deltaMs == 0L) return "0:00"
+		val sign = if (deltaMs > 0L) "+" else "−"
+		val total = abs(deltaMs) / 1000L
+		val h = total / 3600L
+		val m = (total % 3600L) / 60L
+		val s = total % 60L
+		return if (h > 0L) {
+			String.format(Locale.US, "%s%d:%02d:%02d", sign, h, m, s)
 		} else {
-			pv.scaleX = 1f
-			pv.scaleY = 1f
-			pv.translationY = 0f
+			String.format(Locale.US, "%s%d:%02d", sign, m, s)
 		}
+	}
+
+	private fun finishSeekGesture(cancelled: Boolean) {
+		val b = viewBinding
+		b.bottomBar.seekBar.setSeekPreviewActive(false)
+		hideSeekPreview()
+		val target = seekTargetMs
+		if (!cancelled && abs(target - seekStartMs) >= SEEK_MIN_CHANGE_MS) {
+			player?.seekTo(target)
+			refreshWave()
+		}
+		updateProgress()
+	}
+
+	private fun hideSeekPreview() {
+		if (!hasViewBinding()) return
+		val card = viewBinding.seekPreviewCard
+		if (card.visibility != View.VISIBLE) return
+		card.animate().cancel()
+		card.animate().alpha(0f).setDuration(140L).withEndAction {
+			if (card.alpha == 0f) {
+				card.visibility = View.GONE
+				viewBinding.ivPreviewThumb.setImageDrawable(null)
+			}
+		}.start()
+	}
+
+	// Hold for 2x / drag down to lock
+
+	private fun activateHoldSpeed() {
+		if (gestureMode != GESTURE_PENDING || !holdSpeedCandidate || holdSpeedTriggered) return
+		if (player == null || viewModel.isLocked.value || viewModel.isInPipMode.value) return
+		holdSpeedCandidate = false
+		holdSpeedTriggered = true
+		holdSpeedDraggedLock = false
+		holdStartedLocked = holdSpeedLocked
+		if (holdStartedLocked) {
+			speedBeforeHold = HOLD_SPEED
+		} else {
+			speedBeforeHold = viewModel.playbackSpeed.value
+			viewModel.setPlaybackSpeed(HOLD_SPEED)
+		}
+		gestureMode = GESTURE_HOLD
+		mainHandler.removeCallbacks(hideControlsRunnable)
+		cancelGestureDetectorTaps()
+		showHoldSpeedPill()
+		viewBinding.playerView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+		setControlsDimmed(true)
+		updateSpeedUi()
+	}
+
+	private fun showHoldSpeedPill() {
+		val b = viewBinding
+		val pill = b.holdSpeedPill
+		pill.animate().cancel()
+		pill.translationY = 0f
+		pill.alpha = 1f
+		pill.visibility = View.VISIBLE
+		when {
+			holdStartedLocked && holdSpeedDraggedLock && !holdSpeedLocked -> {
+				// Just unlocked during this hold.
+				b.tvHoldSpeed.text = PlayerFormat.formatSpeed(viewModel.playbackSpeed.value)
+				b.tvHoldState.text = getString(R.string.player_hold_unlocked_done)
+				b.tvHoldState.visibility = View.VISIBLE
+				b.tvHoldHint.text = getString(R.string.player_hold_hint_lock, PlayerFormat.formatSpeed(speedBeforeHold))
+				b.holdProgress.progress = 100
+			}
+			holdSpeedLocked -> {
+				b.tvHoldSpeed.text = HOLD_SPEED_LABEL
+				b.tvHoldState.text = getString(R.string.player_hold_locked_done)
+				b.tvHoldState.visibility = View.VISIBLE
+				b.tvHoldHint.text = getString(R.string.player_hold_hint_unlock)
+				b.holdProgress.progress = if (holdStartedLocked) 0 else if (holdSpeedDraggedLock) 100 else 0
+			}
+			else -> {
+				b.tvHoldSpeed.text = HOLD_SPEED_LABEL
+				b.tvHoldState.visibility = View.GONE
+				b.tvHoldHint.text = getString(R.string.player_hold_hint_lock, PlayerFormat.formatSpeed(speedBeforeHold))
+				b.holdProgress.progress = 0
+			}
+		}
+	}
+
+	private fun toggleHoldLock() {
+		if (holdSpeedDraggedLock) return
+		holdSpeedDraggedLock = true
+		val b = viewBinding
+		if (holdSpeedLocked) {
+			val restore = holdSpeedRestore
+			holdSpeedLocked = false
+			speedBeforeHold = restore
+			viewModel.setPlaybackSpeed(restore)
+			b.tvHoldSpeed.text = PlayerFormat.formatSpeed(restore)
+			b.tvHoldState.text = getString(R.string.player_hold_unlocked_done)
+			b.tvHoldState.visibility = View.VISIBLE
+			b.tvHoldHint.text = getString(R.string.player_hold_hint_lock, PlayerFormat.formatSpeed(restore))
+		} else {
+			holdSpeedLocked = true
+			holdSpeedRestore = speedBeforeHold
+			b.tvHoldState.text = getString(R.string.player_hold_locked_done)
+			b.tvHoldState.visibility = View.VISIBLE
+			b.tvHoldHint.text = getString(R.string.player_hold_hint_unlock)
+		}
+		b.holdProgress.progress = 100
+		viewBinding.playerView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+		updateSpeedUi()
+	}
+
+	private fun finishHoldGesture() {
+		if (holdSpeedTriggered && !holdSpeedLocked) {
+			// Release restores the pre-hold speed (also covers a just-unlocked hold).
+			viewModel.setPlaybackSpeed(speedBeforeHold)
+		}
+		holdSpeedCandidate = false
+		holdSpeedTriggered = false
+		holdSpeedDraggedLock = false
+		holdStartedLocked = false
+		hideHoldPill()
+		setControlsDimmed(false)
+		updateSpeedUi()
+	}
+
+	private fun hideHoldPill() {
+		if (!hasViewBinding()) return
+		val pill = viewBinding.holdSpeedPill
+		if (pill.visibility != View.VISIBLE) return
+		pill.animate().cancel()
+		pill.animate().alpha(0f).setDuration(120L).withEndAction {
+			if (pill.alpha == 0f) {
+				pill.visibility = View.GONE
+				pill.translationY = 0f
+			}
+		}.start()
+	}
+
+	private fun hideHoldPillImmediate() {
+		if (!hasViewBinding()) return
+		val pill = viewBinding.holdSpeedPill
+		pill.animate().cancel()
+		pill.visibility = View.GONE
+		pill.alpha = 0f
+		pill.translationY = 0f
+	}
+
+	private fun hideAllGestureOverlays() {
+		if (!hasViewBinding()) return
+		mainHandler.removeCallbacks(hideVerticalPillRunnable)
+		mainHandler.removeCallbacks(hideSeekPreviewRunnable)
+		val b = viewBinding
+		b.bottomBar.seekBar.setSeekPreviewActive(false)
+		b.brightnessPill.animate().cancel()
+		b.brightnessPill.visibility = View.GONE
+		b.volumePill.animate().cancel()
+		b.volumePill.visibility = View.GONE
+		hideHoldPillImmediate()
+		b.seekPreviewCard.animate().cancel()
+		b.seekPreviewCard.visibility = View.GONE
+		b.seekPreviewCard.alpha = 0f
+		b.ivPreviewThumb.setImageDrawable(null)
+		b.tvSeekBack.visibility = View.GONE
+		b.tvSeekForward.visibility = View.GONE
+		mainHandler.removeCallbacks(hideSeekFeedbackRunnable)
+		setControlsDimmed(false)
+	}
+
+	/** Cancels an in-flight hold before an episode change, restoring speed unless locked. */
+	private fun cancelHoldForEpisodeSwitch() {
+		mainHandler.removeCallbacks(holdSpeedRunnable)
+		if (holdSpeedTriggered && !holdSpeedLocked) {
+			viewModel.setPlaybackSpeed(speedBeforeHold)
+		}
+		holdSpeedCandidate = false
+		holdSpeedTriggered = false
+		holdSpeedDraggedLock = false
+		holdStartedLocked = false
+		if (gestureMode == GESTURE_HOLD) gestureMode = GESTURE_IGNORE
+		hideHoldPillImmediate()
+		setControlsDimmed(false)
 	}
 
 	private fun showSeekFeedback(forward: Boolean) {
@@ -1217,14 +1592,6 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		viewBinding.tvSeekBack.visibility = if (forward) View.GONE else View.VISIBLE
 		viewBinding.tvSeekForward.visibility = if (forward) View.VISIBLE else View.GONE
 		mainHandler.postDelayed(hideSeekFeedbackRunnable, 700L)
-	}
-
-	private fun showVerticalIndicator(text: String) {
-		val indicator = viewBinding.gestureIndicator
-		mainHandler.removeCallbacks(hideIndicatorRunnable)
-		indicator.text = text
-		indicator.visibility = View.VISIBLE
-		mainHandler.postDelayed(hideIndicatorRunnable, 900L)
 	}
 
 	// ───── Sheets ─────
@@ -1253,7 +1620,9 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			options = labels,
 			selectedIndex = selected,
 		) { index ->
-			resetHoldSpeedState()
+			// A manual speed choice always cancels the hold-lock.
+			cancelHoldForEpisodeSwitch()
+			holdSpeedLocked = false
 			viewModel.setPlaybackSpeed(values[index])
 			updateSpeedUi()
 			scheduleHideControls()
@@ -1453,13 +1822,24 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 
 	// ───── UI state updaters ─────
 
+	private fun updateRatingBadge() {
+		val rating = viewModel.seriesRating.value
+		val badge = viewBinding.playerContent.tvRatingBadge
+		if (rating > 0f) {
+			badge.text = getString(R.string.player_rating_badge, String.format(Locale.US, "%.1f", rating * 10f))
+			badge.visibility = View.VISIBLE
+		} else {
+			badge.visibility = View.GONE
+		}
+	}
+
 	private fun updateHeaderUi() {
 		val list = viewModel.episodes.value
 		val index = viewModel.currentIndex.value
 		val current = list.getOrNull(index)
 		val total = list.size
-		val number = current?.let { it.numberLabel() ?: (index + 1).toString() } ?: "0"
-		val pillText = if (total > 0) getString(R.string.player_episodes_pill, number, total.toString()) else ""
+		val rawNumber = current?.let { it.numberLabel() ?: (index + 1).toString() } ?: "0"
+		val pillText = if (total > 0) getString(R.string.player_episodes_pill, rawNumber, total.toString()) else ""
 		val top = viewBinding.topBar
 		val content = viewBinding.playerContent
 
@@ -1479,46 +1859,34 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		val series = viewModel.seriesTitle.value.trim()
 		content.tvSeriesLabel.text = series
 		content.tvSeriesLabel.visibility = if (series.isEmpty()) View.GONE else View.VISIBLE
-		updateMetaInfo()
-	}
+		// The 56sp display number is a portrait signature; landscape shows the title only.
+		content.tvEpisodeNumber.text = PlayerFormat.padEpisodeNumber(rawNumber)
 
-	private fun updateMetaInfo() {
-		val content = viewBinding.playerContent
-		content.tvMetaQuality.text = qualityBadgeText()
-		val list = viewModel.episodes.value
-		val index = viewModel.currentIndex.value
-		val current = list.getOrNull(index)
-		val p = player
-		val durationMs = current?.durationMs?.takeIf { it > 0L }
-			?: p?.duration?.takeIf { it > 0L && it != C.TIME_UNSET }
-			?: 0L
-		val subtitle = currentSubtitleLabel()
-		content.tvMetaInfo.text = if (durationMs > 0L) {
-			getString(R.string.player_meta_info, PlayerFormat.formatTime(durationMs), subtitle)
-		} else {
-			getString(R.string.player_subtitle_label, subtitle)
-		}
+		updateQualityUi()
+		updateSubtitleUi()
 	}
 
 	private fun episodeLabel(episode: PlayerEpisode, index: Int): String {
 		val number = episode.numberLabel() ?: (index + 1).toString()
-		val title = episode.title.trim()
-		return if (title.isNotEmpty()) {
-			getString(R.string.player_episode_title_pattern, number, title)
-		} else {
-			getString(R.string.player_episode_label, number)
-		}
+		return PlayerFormat.displayEpisodeTitle(this, number, episode.title)
 	}
 
 	private fun updateQualityUi() {
 		val selected = selectedQuality()
 		val isFixed = selected != null && viewModel.selectedQualityIndex.value >= 0
-		val badge = if (isFixed) selected?.label.orEmpty() else autoQualityText()
+		val badge = if (isFixed) {
+			selected?.label.orEmpty()
+		} else {
+			val height = currentVideoHeight()
+			if (height > 0) height.toString() + "p" else getString(R.string.auto)
+		}
+		val islandText = if (isFixed) selected?.label.orEmpty() else getString(R.string.auto)
 		viewBinding.topBar.tvQualityBadge.text = badge
 		viewBinding.playerContent.tvMetaQuality.text = badge
 		val bottom = viewBinding.bottomBar
-		bottom.chipQuality.text = if (isFixed) selected?.label.orEmpty() else getString(R.string.auto)
+		bottom.chipQuality.text = islandText
 		bottom.chipQuality.isSelected = isFixed
+		viewBinding.playerContent.btnActionQuality.text = islandText
 		viewBinding.playerContent.btnActionQuality.isSelected = isFixed
 	}
 
@@ -1546,46 +1914,65 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		}
 	}
 
-	private fun qualityBadgeText(): String {
-		val selected = selectedQuality()
-		return if (selected != null && viewModel.selectedQualityIndex.value >= 0) {
-			selected.label
-		} else {
-			autoQualityText()
-		}
-	}
-
 	private fun selectedSubtitle(): SubtitleTrack? =
 		viewModel.subtitleTracks.value.getOrNull(viewModel.selectedSubtitleIndex.value)
 
-	private fun currentSubtitleLabel(): String {
-		val selected = selectedSubtitle()
-		return if (selected != null && viewModel.selectedSubtitleIndex.value >= 0) {
-			selected.label
-		} else {
-			getString(R.string.subtitle_off)
+	private fun subtitleLanguageShort(track: SubtitleTrack): String {
+		val code = track.language?.lowercase(Locale.ROOT)?.substringBefore('-')?.substringBefore('_').orEmpty()
+		val mapped = when (code) {
+			"vi" -> R.string.player_subtitle_lang_vi
+			"en" -> R.string.player_subtitle_lang_en
+			"ja" -> R.string.player_subtitle_lang_ja
+			"zh" -> R.string.player_subtitle_lang_zh
+			"ko" -> R.string.player_subtitle_lang_ko
+			else -> 0
 		}
+		if (mapped != 0) return getString(mapped)
+		val label = track.label.lowercase(Locale.ROOT)
+		val fromLabel = when {
+			label.contains("việt") || label.contains("viet") -> R.string.player_subtitle_lang_vi
+			label.contains("english") || label.contains("tiếng anh") || label == "en" -> R.string.player_subtitle_lang_en
+			label.contains("japan") || label.contains("nhật") || label == "ja" -> R.string.player_subtitle_lang_ja
+			label.contains("chinese") || label.contains("trung") || label == "zh" -> R.string.player_subtitle_lang_zh
+			label.contains("korean") || label.contains("hàn") || label == "ko" -> R.string.player_subtitle_lang_ko
+			else -> 0
+		}
+		return if (fromLabel != 0) getString(fromLabel) else track.label
 	}
 
 	private fun updateSubtitleUi() {
-		val off = viewModel.selectedSubtitleIndex.value < 0 || selectedSubtitle() == null
-		val label = currentSubtitleLabel()
+		val track = selectedSubtitle()
+		val off = viewModel.selectedSubtitleIndex.value < 0 || track == null
+		val chip = if (off) {
+			getString(R.string.player_subtitle_off_chip)
+		} else {
+			getString(R.string.player_subtitle_chip, subtitleLanguageShort(track!!))
+		}
 		val bottom = viewBinding.bottomBar
-		bottom.chipSubtitles.text = label
+		bottom.chipSubtitles.text = chip
 		bottom.chipSubtitles.isSelected = !off
 		val content = viewBinding.playerContent
+		content.btnActionSubtitles.text = chip
 		content.btnActionSubtitles.isSelected = !off
-		viewBinding.topBar.tvSubtitleLabel.text = getString(R.string.player_subtitle_label, label)
-		updateMetaInfo()
+		viewBinding.topBar.tvSubtitleLabel.text = chip
+		content.tvSubtitleLabel.text = chip
 	}
 
 	private fun updateSpeedUi() {
 		val speed = viewModel.playbackSpeed.value
-		val active = kotlin.math.abs(speed - 1.0f) > 0.001f
+		val locked = holdSpeedLocked
+		val active = locked || abs(speed - 1.0f) > 0.001f
+		val label = if (locked) {
+			getString(R.string.player_speed_locked_pattern, PlayerFormat.formatSpeed(speed))
+		} else {
+			PlayerFormat.formatSpeed(speed)
+		}
 		val bottom = viewBinding.bottomBar
-		bottom.chipSpeed.text = PlayerFormat.formatSpeed(speed)
+		bottom.chipSpeed.text = label
 		bottom.chipSpeed.isSelected = active
-		viewBinding.playerContent.btnActionSpeed.isSelected = active
+		val action = viewBinding.playerContent.btnActionSpeed
+		action.text = label
+		action.isSelected = active
 	}
 
 	private fun updateResizeUi() {
@@ -1639,7 +2026,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 				}
 				icon = R.drawable.ic_p_download
 				label = R.string.downloading
-				cd = "${getString(R.string.downloading)} $pct%"
+				cd = getString(R.string.downloading) + " " + pct.toString() + "%"
 				selected = true
 				alpha = 0.6f
 			}
@@ -1663,9 +2050,9 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		top.btnDownload.alpha = alpha
 		content.btnActionDownload.setIconResource(icon)
 		content.btnActionDownload.contentDescription = cd
+		content.btnActionDownload.text = getString(label)
 		content.btnActionDownload.isSelected = selected
 		content.btnActionDownload.alpha = alpha
-		content.tvActionDownload.setText(label)
 	}
 
 	private fun onDownloadClicked() {
@@ -1692,14 +2079,21 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 
 	private fun bindDescription() {
 		val content = viewBinding.playerContent
-		val desc = viewModel.seriesDescription.value.trim()
-		if (desc.isEmpty()) {
+		val raw = viewModel.seriesDescription.value.trim()
+		val spanned = if (raw.isEmpty()) {
+			null
+		} else {
+			android.text.Html.fromHtml(raw, android.text.Html.FROM_HTML_MODE_LEGACY)
+		}
+		// Hide the whole card when the HTML collapses to plain whitespace ("<br>", "&nbsp;"...).
+		if (spanned?.toString()?.trim().isNullOrEmpty()) {
 			content.cardDescription.visibility = View.GONE
+			content.tvDescription.text = ""
 			return
 		}
 		descriptionExpanded = false
 		content.cardDescription.visibility = View.VISIBLE
-		content.tvDescription.text = android.text.Html.fromHtml(desc, android.text.Html.FROM_HTML_MODE_LEGACY)
+		content.tvDescription.text = spanned
 		applyDescriptionState()
 		content.tvDescription.post { refreshDescriptionToggle() }
 	}
@@ -1716,7 +2110,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 
 	private fun refreshDescriptionToggle() {
 		val content = viewBinding.playerContent
-		if (viewModel.seriesDescription.value.isBlank()) return
+		if (content.cardDescription.visibility != View.VISIBLE) return
 		val tv = content.tvDescription
 		val layout = tv.layout
 		val truncated = layout != null && layout.lineCount > 0 &&
@@ -1740,16 +2134,16 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			downloadedIds = viewModel.downloadedIds.value,
 		)
 		inlineEpisodesController?.submit(state)
-		episodesSheet?.let { sheet ->
-			sheet.submit(state)
-			sheet.setProgress(currentEpisodeProgress())
+		sideSheetController?.let { controller ->
+			controller.submit(state)
+			controller.setCurrentProgress(currentEpisodeProgress())
 		}
 		updateHeaderUi()
 	}
 
 	private fun onEpisodesPillClick() {
 		if (isLandscape) {
-			openEpisodesSheet()
+			openSideSheet()
 		} else {
 			scrollToInlineEpisodes()
 		}
@@ -1764,35 +2158,58 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		}
 	}
 
-	private fun openEpisodesSheet() {
+	private fun openSideSheet() {
 		if (!isLandscape) return
-		if (supportFragmentManager.findFragmentByTag(TAG_EPISODES_SHEET) != null) return
-		val sheet = EpisodesBottomSheet().apply {
-			onEpisodeClick = { episode -> onEpisodeSelected(episode, fromSheet = true) }
+		if (sideSheetOpen) return
+		val b = viewBinding
+		sideSheetOpen = true
+		mainHandler.removeCallbacks(hideControlsRunnable)
+		sideSheetController?.setCurrentProgress(currentEpisodeProgress())
+		sideSheetController?.scrollToCurrent()
+		val card = b.sideSheetCard
+		b.sideSheetContainer.visibility = View.VISIBLE
+		b.sideSheetScrim.animate().cancel()
+		b.sideSheetScrim.alpha = 0f
+		b.sideSheetScrim.animate().alpha(1f).setDuration(220L).start()
+		card.animate().cancel()
+		card.translationX = dp(340).toFloat()
+		card.animate()
+			.translationX(0f)
+			.setDuration(240L)
+			.setInterpolator(DecelerateInterpolator())
+			.start()
+	}
+
+	private fun closeSideSheet(immediate: Boolean = false) {
+		if (!hasViewBinding()) return
+		if (!sideSheetOpen) {
+			if (immediate && isLandscape) viewBinding.sideSheetContainer.visibility = View.GONE
+			return
 		}
-		episodesSheet = sheet
-		val state = EpisodesPanelState(
-			episodes = viewModel.episodes.value,
-			currentIndex = viewModel.currentIndex.value,
-			downloadedIds = viewModel.downloadedIds.value,
-		)
-		sheet.submit(state)
-		sheet.setProgress(currentEpisodeProgress())
-		sheet.show(supportFragmentManager, TAG_EPISODES_SHEET)
+		sideSheetOpen = false
+		val b = viewBinding
+		val card = b.sideSheetCard
+		card.animate().cancel()
+		b.sideSheetScrim.animate().cancel()
+		if (immediate) {
+			b.sideSheetContainer.visibility = View.GONE
+			card.translationX = 0f
+			return
+		}
+		card.animate().translationX(dp(340).toFloat()).setDuration(200L).withEndAction {
+			if (!sideSheetOpen) b.sideSheetContainer.visibility = View.GONE
+		}.start()
+		b.sideSheetScrim.animate().alpha(0f).setDuration(180L).start()
 	}
 
 	private fun onEpisodeSelected(episode: PlayerEpisode, fromSheet: Boolean) {
 		val list = viewModel.episodes.value
 		val index = list.indexOfFirst { it.key == episode.key }
 		if (index < 0) return
-		if (holdSpeedLocked || holdSpeedTriggered) viewModel.setPlaybackSpeed(speedBeforeHold)
-		resetHoldSpeedState()
+		// Locked 2x persists across episodes; an interrupted hold restores its baseline speed.
+		cancelHoldForEpisodeSwitch()
 		viewModel.playIndex(index)
-		if (fromSheet) {
-			episodesSheet?.dismissAllowingStateLoss()
-			episodesSheet = null
-			showControls()
-		}
+		updateSpeedUi()
 		val label = episodeLabel(episode, index)
 		Toast.makeText(
 			this,
@@ -1846,11 +2263,13 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		if (isInPictureInPictureMode) {
 			mainHandler.removeCallbacks(hideControlsRunnable)
 			controlsVisible = false
+			abortActiveGesture()
+			hideVerticalPills()
+			hideSeekPreview()
+			hideHoldPillImmediate()
+			closeSideSheet(immediate = true)
 			viewBinding.controlsRoot.visibility = View.GONE
 			viewBinding.btnUnlock.visibility = View.GONE
-			viewBinding.gestureIndicator.visibility = View.GONE
-			viewBinding.tvSeekBack.visibility = View.GONE
-			viewBinding.tvSeekForward.visibility = View.GONE
 			viewBinding.contentScroll.visibility = View.GONE
 			viewBinding.bufferingIndicator.visibility = View.GONE
 		} else {
@@ -1862,12 +2281,44 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 				p.playWhenReady = viewModel.restorePlayWhenReady
 			}
 		}
+		applyPipVideoLayout(isInPictureInPictureMode)
+		if (!isInPictureInPictureMode) refreshWave()
+		updateWaveState()
+	}
+
+	/**
+	 * The portrait layout gives [videoContainer] a fixed 16:9 height for the full screen width.
+	 * The PiP window is much smaller, so without re-measuring the video would stay at the old
+	 * height and get letterboxed/cropped inside the small window. Fill the window in PiP and
+	 * restore the portrait aspect box when leaving it.
+	 */
+	private fun applyPipVideoLayout(inPip: Boolean) {
+		if (!hasViewBinding()) return
+		val b = viewBinding
+		val lp = b.videoContainer.layoutParams
+		val targetHeight = if (inPip || isLandscape) {
+			ViewGroup.LayoutParams.MATCH_PARENT
+		} else {
+			ViewGroup.LayoutParams.WRAP_CONTENT
+		}
+		if (lp.height != targetHeight) {
+			lp.height = targetHeight
+			b.videoContainer.layoutParams = lp
+		}
+		if (!isLandscape) {
+			b.waveEdge.visibility = if (inPip) View.GONE else View.VISIBLE
+			if (!inPip) applyVideoAspectRatio()
+		}
+		b.videoContainer.requestLayout()
 	}
 
 	// ───── Lifecycle ─────
 
 	override fun onStart() {
 		super.onStart()
+		isForeground = true
+		reducedMotion = isReducedMotionEnabled()
+		if (hasViewBinding()) viewBinding.waveEdge.setReducedMotion(reducedMotion)
 		player?.playbackParameters = PlaybackParameters(viewModel.playbackSpeed.value)
 		player?.volume = viewModel.volume.value
 		if (resumeOnStart && !viewModel.isInPipMode.value) {
@@ -1876,10 +2327,13 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		resumeOnStart = false
 		mainHandler.removeCallbacks(progressRunnable)
 		mainHandler.post(progressRunnable)
+		updateWaveState()
 	}
 
 	override fun onStop() {
 		super.onStop()
+		isForeground = false
+		updateWaveState()
 		mainHandler.removeCallbacks(progressRunnable)
 		mainHandler.removeCallbacks(hideControlsRunnable)
 		viewModel.onPlaybackProgress(force = true)
@@ -1893,17 +2347,23 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		super.onDestroy()
 		mainHandler.removeCallbacks(progressRunnable)
 		mainHandler.removeCallbacks(hideControlsRunnable)
-		mainHandler.removeCallbacks(hideIndicatorRunnable)
+		mainHandler.removeCallbacks(hideVerticalPillRunnable)
+		mainHandler.removeCallbacks(hideSeekPreviewRunnable)
 		mainHandler.removeCallbacks(hideSeekFeedbackRunnable)
 		mainHandler.removeCallbacks(holdSpeedRunnable)
+		if (hasViewBinding()) {
+			viewBinding.waveEdge.setActive(false)
+			viewBinding.sideSheetCard.animate().cancel()
+			viewBinding.sideSheetScrim.animate().cancel()
+		}
 		cornerAnimator?.cancel()
 		viewModel.onPlaybackProgress(force = true)
 		player?.release()
 		player = null
 		viewModel.releasePlayer()
-		episodesSheet = null
 		bookmarkSheet = null
 		inlineEpisodesController = null
+		sideSheetController = null
 	}
 
 	private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
@@ -1912,14 +2372,27 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		private const val PROGRESS_INTERVAL_MS = 500L
 		private const val CONTROLS_HIDE_DELAY_MS = 3000L
 		private const val SEEK_STEP_MS = 10_000L
-		private const val FULLSCREEN_DRAG_THRESHOLD_FRACTION = 0.20f
-		private const val FULLSCREEN_DRAG_MAX_PROGRESS = 1f
-		private const val FULLSCREEN_DRAG_ZOOM_FACTOR = 0.30f
-		private const val FULLSCREEN_DRAG_SHRINK_FACTOR = 0.16f
+
+		// Gesture state machine
+		private const val GESTURE_NONE = 0
+		private const val GESTURE_PENDING = 1
+		private const val GESTURE_BRIGHTNESS = 2
+		private const val GESTURE_VOLUME = 3
+		private const val GESTURE_SEEK = 4
+		private const val GESTURE_HOLD = 5
+		private const val GESTURE_IGNORE = 6
+		private const val GESTURE_DIRECTION_LOCK_DP = 14
+		private const val VERTICAL_SENSITIVITY = 1.15f
+		private const val SEEK_GESTURE_REGION_FRACTION = 0.60f
+		private const val SEEK_MIN_CHANGE_MS = 400L
+		private const val CONTROLS_DIM_ALPHA = 0.35f
+
+		// Hold for 2x / drag down to lock
 		private const val HOLD_SPEED_DELAY_MS = 400L
 		private const val HOLD_SPEED = 2.0f
+		private const val HOLD_SPEED_LABEL = "2x"
 		private const val HOLD_SPEED_LOCK_DRAG_DP = 56
-		private const val TAG_EPISODES_SHEET = "episodes_sheet"
+		private const val HOLD_PILL_MAX_SLIDE_DP = 84
 		private const val TAG_SPEED_SHEET = "speed_sheet"
 		private const val TAG_QUALITY_SHEET = "quality_sheet"
 		private const val TAG_SUBTITLE_SHEET = "subtitle_sheet"

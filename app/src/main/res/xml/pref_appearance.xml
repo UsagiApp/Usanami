@@ -70,21 +70,6 @@
             android:key="description_collapse"
             android:title="@string/collapse_long_description" />
 
-        <SwitchPreferenceCompat
-            android:defaultValue="true"
-            android:key="pages_tab"
-            android:summary="@string/show_pages_thumbs_summary"
-            android:title="@string/show_pages_thumbs" />
-
-        <ListPreference
-            android:defaultValue="-1"
-            android:dependency="pages_tab"
-            android:entries="@array/details_tabs"
-            android:entryValues="@array/details_tabs_values"
-            android:key="details_tab"
-            android:title="@string/default_tab"
-            app:useSimpleSummaryProvider="true" />
-
         <PreferenceScreen
             android:fragment="org.draken.usanami.settings.appearance.PreviewSettingsFragment"
             android:key="details_appearance_nav"

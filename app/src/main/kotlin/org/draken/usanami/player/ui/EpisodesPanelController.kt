@@ -1,12 +1,16 @@
 package org.draken.usanami.player.ui
 
 import android.content.Context
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import org.draken.usanami.R
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.databinding.ViewEpisodesPanelBinding
+import kotlin.math.abs
 
 data class EpisodesPanelState(
 	val episodes: List<PlayerEpisode>,
@@ -15,8 +19,8 @@ data class EpisodesPanelState(
 )
 
 /**
- * Shared episodes panel logic used by the inline portrait list and the
- * landscape bottom sheet.
+ * Shared episodes panel logic used by the inline portrait panel and the
+ * landscape side sheet.
  */
 class EpisodesPanelController(
 	private val context: Context,
@@ -24,9 +28,15 @@ class EpisodesPanelController(
 	private val settings: AppSettings,
 	private val isSheet: Boolean,
 	private val onEpisodeClick: (PlayerEpisode) -> Unit,
+	private val onClose: (() -> Unit)? = null,
 ) {
 
-	private val adapter = PlayerEpisodesAdapter(onEpisodeClick)
+	private val adapter = PlayerEpisodesAdapter { episode ->
+		onEpisodeClick(episode)
+		if (isSheet) onClose?.invoke()
+	}
+
+	private val density = context.resources.displayMetrics.density
 
 	private var episodes: List<PlayerEpisode> = emptyList()
 	private var currentIndex: Int = -1
@@ -35,15 +45,31 @@ class EpisodesPanelController(
 
 	private var filter: EpisodeFilter = EpisodeFilter.fromValue(settings.playerEpisodesFilter)
 	private var reversed: Boolean = settings.isPlayerEpisodesReversed
-	private var grid: Boolean = settings.isPlayerEpisodesGridView
+	// The side sheet always uses the compact list layout; the inline panel defaults to the grid.
+	private var grid: Boolean = if (isSheet) false else settings.isPlayerEpisodesGridView
 
 	init {
 		binding.btnEpisodesClose.visibility = if (isSheet) View.VISIBLE else View.GONE
-		binding.rvEpisodes.adapter = adapter
-		binding.rvEpisodes.itemAnimator = null
-		if (!isSheet) {
+		if (isSheet) {
+			binding.btnEpisodesClose.setOnClickListener { onClose?.invoke() }
+			val pad = (12f * density).toInt()
+			binding.root.setPadding(pad, pad, pad, 0)
+			val rvParams = binding.rvEpisodes.layoutParams as? android.widget.LinearLayout.LayoutParams
+			if (rvParams != null) {
+				rvParams.height = 0
+				rvParams.weight = 1f
+				binding.rvEpisodes.layoutParams = rvParams
+			}
+			binding.rvEpisodes.isNestedScrollingEnabled = true
+			binding.btnEpisodeOrder.visibility = View.GONE
+			binding.btnViewList.visibility = View.GONE
+			binding.btnViewGrid.visibility = View.GONE
+			attachSwipeToClose()
+		} else {
 			binding.rvEpisodes.isNestedScrollingEnabled = false
 		}
+		binding.rvEpisodes.adapter = adapter
+		binding.rvEpisodes.itemAnimator = null
 		adapter.grid = grid
 		binding.rvEpisodes.layoutManager = createLayoutManager()
 
@@ -55,10 +81,44 @@ class EpisodesPanelController(
 			settings.isPlayerEpisodesReversed = reversed
 			refresh()
 		}
-		binding.btnViewList.setOnClickListener { setGrid(false) }
-		binding.btnViewGrid.setOnClickListener { setGrid(true) }
+		if (!isSheet) {
+			binding.btnViewList.setOnClickListener { setGrid(false) }
+			binding.btnViewGrid.setOnClickListener { setGrid(true) }
+		}
 
 		updateControls()
+	}
+
+	private fun attachSwipeToClose() {
+		val slop = ViewConfiguration.get(context).scaledTouchSlop
+		binding.rvEpisodes.addOnItemTouchListener(object : RecyclerView.OnItemTouchListener {
+			private var downX = 0f
+			private var downY = 0f
+			private var triggered = false
+
+			override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean {
+				when (e.actionMasked) {
+					MotionEvent.ACTION_DOWN -> {
+						downX = e.rawX
+						downY = e.rawY
+						triggered = false
+					}
+					MotionEvent.ACTION_MOVE -> {
+						if (triggered) return false
+						val dx = e.rawX - downX
+						val dy = e.rawY - downY
+						if (dx > slop * 2 && dx > abs(dy) * 1.5f) {
+							triggered = true
+							onClose?.invoke()
+						}
+					}
+				}
+				return false
+			}
+
+			override fun onTouchEvent(rv: RecyclerView, e: MotionEvent) = Unit
+			override fun onRequestDisallowInterceptTouchEvent(disallowIntercept: Boolean) = Unit
+		})
 	}
 
 	fun submit(state: EpisodesPanelState) {
@@ -89,6 +149,7 @@ class EpisodesPanelController(
 	}
 
 	private fun setFilter(newFilter: EpisodeFilter) {
+		if (filter == newFilter) return
 		filter = newFilter
 		settings.playerEpisodesFilter = newFilter.value
 		refresh()
@@ -96,22 +157,17 @@ class EpisodesPanelController(
 	}
 
 	private fun setGrid(newGrid: Boolean) {
-		if (grid != newGrid) {
-			grid = newGrid
-			settings.isPlayerEpisodesGridView = newGrid
-			adapter.grid = grid
-			binding.rvEpisodes.layoutManager = createLayoutManager()
-		}
+		if (isSheet || grid == newGrid) return
+		grid = newGrid
+		settings.isPlayerEpisodesGridView = newGrid
+		adapter.grid = grid
+		binding.rvEpisodes.layoutManager = createLayoutManager()
 		updateControls()
 		refresh()
 	}
 
 	private fun createLayoutManager(): LinearLayoutManager =
-		if (grid) {
-			GridLayoutManager(context, if (isSheet) 3 else 2)
-		} else {
-			LinearLayoutManager(context)
-		}
+		if (grid) GridLayoutManager(context, 2) else LinearLayoutManager(context)
 
 	private fun refresh() {
 		val items = buildItems()
@@ -170,6 +226,13 @@ class EpisodesPanelController(
 		binding.chipFilterUnwatched.isChecked = filter == EpisodeFilter.UNWATCHED
 		binding.btnViewList.isChecked = !grid
 		binding.btnViewGrid.isChecked = grid
+
+		if (isSheet) {
+			binding.btnEpisodeOrder.visibility = View.GONE
+			binding.btnViewList.visibility = View.GONE
+			binding.btnViewGrid.visibility = View.GONE
+			return
+		}
 
 		if (episodes.isEmpty()) {
 			binding.btnEpisodeOrder.text = ""

@@ -319,8 +319,9 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	val isUpdateReminderEnabled: Boolean
 		get() = prefs.getBoolean(KEY_UPDATES_REMIND, true)
 
+	// Usanami is anime-only: the manga "Pages" preview tab is never shown.
 	val isPagesTabEnabled: Boolean
-		get() = prefs.getBoolean(KEY_PAGES_TAB, true)
+		get() = false
 
 	val defaultDetailsTab: Int
 		get() = if (isPagesTabEnabled) {
@@ -726,7 +727,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	}
 
 	var isPlayerEpisodesGridView: Boolean
-		get() = prefs.getBoolean(KEY_PLAYER_EPISODES_GRID, false)
+		get() = prefs.getBoolean(KEY_PLAYER_EPISODES_GRID, true)
 		set(value) = prefs.edit { putBoolean(KEY_PLAYER_EPISODES_GRID, value) }
 
 	var playerEpisodesFilter: Int

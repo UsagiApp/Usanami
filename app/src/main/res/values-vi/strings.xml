@@ -954,7 +954,7 @@
 	<string name="player_episodes_subtitle">%1$d tập · đang xem tập %2$s</string>
 	<string name="player_episodes_empty">Không có tập nào</string>
 	<string name="player_episode_label">Episode %1$s</string>
-	<string name="player_episode_title_pattern">Episode %1$s · %2$s</string>
+	<string name="player_episode_title_pattern">Episode %1$s: %2$s</string>
 	<string name="player_now_playing_pattern">Đang phát %1$s</string>
 	<string name="player_episodes_pill">Tập %1$s/%2$s</string>
 	<string name="player_filter_all">Tất cả</string>
@@ -1041,4 +1041,21 @@
 	<string name="player_error_title">Không thể phát được video</string>
 	<string name="player_error_more">Xem thêm</string>
 	<string name="player_error_less">Thu gọn</string>
+	<string name="player_gesture_brightness_label">Độ sáng</string>
+	<string name="player_gesture_volume_label">Âm lượng</string>
+	<string name="player_subtitle_chip">Phụ đề %1$s</string>
+	<string name="player_subtitle_off_chip">Phụ đề tắt</string>
+	<string name="player_subtitle_lang_vi">Việt</string>
+	<string name="player_subtitle_lang_en">Anh</string>
+	<string name="player_subtitle_lang_ja">Nhật</string>
+	<string name="player_subtitle_lang_zh">Trung</string>
+	<string name="player_subtitle_lang_ko">Hàn</string>
+	<string name="player_speed_locked_pattern">%1$s · đã khóa</string>
+	<string name="player_hold_hint_lock">kéo xuống để khóa · thả tay về %1$s</string>
+	<string name="player_hold_hint_unlock">kéo xuống để mở khóa · thả tay vẫn giữ 2x</string>
+	<string name="player_hold_locked_done">Đã khóa 2x</string>
+	<string name="player_hold_unlocked_done">Đã mở khóa</string>
+	<string name="player_rating_badge">★ %1$s</string>
+	<string name="player_episode_short">Tập %1$s</string>
+	<string name="player_gesture_seek_hint">Vuốt để tua</string>
 </resources>

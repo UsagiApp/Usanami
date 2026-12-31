@@ -7,82 +7,144 @@
 	android:clickable="true"
 	android:focusable="true"
 	app:cardBackgroundColor="@color/player_episode_bg"
-	app:cardCornerRadius="18dp"
 	app:cardElevation="0dp"
 	app:rippleColor="?attr/colorOnSurface"
-	app:strokeWidth="0dp">
+	app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.Usanami.NamiCard16"
+	app:strokeColor="@color/player_episode_stroke"
+	app:strokeWidth="1dp">
 
 	<LinearLayout
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
 		android:orientation="vertical"
-		android:padding="12dp">
+		android:padding="6dp">
 
 		<com.google.android.material.card.MaterialCardView
 			android:id="@+id/gridThumbCard"
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
-			android:layout_marginBottom="8dp"
 			android:clickable="false"
 			android:focusable="false"
-			android:visibility="gone"
 			app:cardBackgroundColor="@color/player_thumb_bg"
-			app:cardCornerRadius="12dp"
+			app:cardCornerRadius="13dp"
 			app:cardElevation="0dp"
 			app:strokeWidth="0dp">
 
-			<org.draken.usanami.image.ui.CoverImageView
-				android:id="@+id/ivGridThumbnail"
+			<FrameLayout
 				android:layout_width="match_parent"
-				android:layout_height="wrap_content"
-				android:contentDescription="@string/player_episodes_thumbnail_cd"
-				android:scaleType="centerCrop"
-				app:aspectRationHeight="9"
-				app:aspectRationWidth="16" />
+				android:layout_height="wrap_content">
+
+				<org.draken.usanami.image.ui.CoverImageView
+					android:id="@+id/ivGridThumbnail"
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:contentDescription="@string/player_episodes_thumbnail_cd"
+					android:scaleType="centerCrop"
+					app:aspectRationHeight="9"
+					app:aspectRationWidth="16" />
+
+				<TextView
+					android:id="@+id/tvGridNumberBadge"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_gravity="start|top"
+					android:layout_margin="6dp"
+					android:background="@drawable/bg_player_number_badge"
+					android:fontFeatureSettings="tnum"
+					android:gravity="center"
+					android:minWidth="26dp"
+					android:paddingStart="6dp"
+					android:paddingTop="2dp"
+					android:paddingEnd="6dp"
+					android:paddingBottom="2dp"
+					android:textSize="11sp"
+					android:textStyle="bold"
+					android:textColor="?attr/colorOnSurface" />
+
+				<TextView
+					android:id="@+id/tvGridWatchingBadge"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_gravity="end|top"
+					android:layout_margin="6dp"
+					android:background="@drawable/bg_player_watching_badge"
+					android:fontFeatureSettings="tnum"
+					android:paddingStart="7dp"
+					android:paddingTop="2dp"
+					android:paddingEnd="7dp"
+					android:paddingBottom="2dp"
+					android:text="@string/player_watching"
+					android:textSize="10sp"
+					android:textStyle="bold"
+					android:textColor="?attr/colorOnPrimaryContainer"
+					android:visibility="gone" />
+			</FrameLayout>
 		</com.google.android.material.card.MaterialCardView>
 
 		<LinearLayout
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
+			android:layout_marginTop="8dp"
 			android:gravity="center_vertical"
-			android:orientation="horizontal">
+			android:orientation="horizontal"
+			android:paddingStart="4dp"
+			android:paddingEnd="4dp">
 
 			<TextView
-				android:id="@+id/tvGridNumber"
+				android:id="@+id/tvGridEpisodeLabel"
 				android:layout_width="0dp"
 				android:layout_height="wrap_content"
 				android:layout_weight="1"
-				android:fontFeatureSettings="tnum"
+				android:ellipsize="end"
 				android:maxLines="1"
-				android:textAppearance="?attr/textAppearanceTitleLarge"
-				android:textColor="@color/player_episode_text" />
+				android:textAppearance="?attr/textAppearanceBodySmall"
+				android:textColor="@color/player_episode_text_variant" />
 
 			<ImageView
-				android:id="@+id/ivGridStatusIcon"
-				android:layout_width="20dp"
-				android:layout_height="20dp"
-				android:importantForAccessibility="no" />
+				android:id="@+id/ivGridWatched"
+				android:layout_width="14dp"
+				android:layout_height="14dp"
+				android:importantForAccessibility="no"
+				android:src="@drawable/ic_p_check"
+				android:visibility="gone"
+				app:tint="?attr/colorPrimary" />
+
+			<ImageView
+				android:id="@+id/ivGridDownload"
+				android:layout_width="14dp"
+				android:layout_height="14dp"
+				android:layout_marginStart="4dp"
+				android:importantForAccessibility="no"
+				android:src="@drawable/ic_p_downloaded"
+				android:visibility="gone"
+				app:tint="?attr/colorOnSurfaceVariant" />
 		</LinearLayout>
 
 		<TextView
 			android:id="@+id/tvGridTitle"
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
-			android:layout_marginTop="4dp"
-			android:ellipsize="end"
-			android:maxLines="2"
-			android:textAppearance="?attr/textAppearanceTitleSmall"
-			android:textColor="@color/player_episode_text" />
-
-		<TextView
-			android:id="@+id/tvGridMeta"
-			android:layout_width="match_parent"
-			android:layout_height="wrap_content"
 			android:layout_marginTop="2dp"
 			android:ellipsize="end"
-			android:fontFeatureSettings="tnum"
-			android:maxLines="1"
-			android:textAppearance="?attr/textAppearanceBodySmall"
-			android:textColor="@color/player_episode_text_variant" />
+			android:maxLines="2"
+			android:paddingStart="4dp"
+			android:paddingEnd="4dp"
+			android:textAppearance="?attr/textAppearanceTitleSmall"
+			android:textStyle="bold"
+			android:textColor="@color/player_episode_text" />
+
+		<com.google.android.material.progressindicator.LinearProgressIndicator
+			android:id="@+id/progressBar"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginStart="4dp"
+			android:layout_marginTop="6dp"
+			android:layout_marginEnd="4dp"
+			android:visibility="gone"
+			app:indicatorColor="?attr/colorPrimary"
+			app:indicatorInset="0dp"
+			app:trackColor="?attr/colorSurfaceContainerHighest"
+			app:trackCornerRadius="2dp"
+			app:trackThickness="3dp" />
 	</LinearLayout>
 </com.google.android.material.card.MaterialCardView>

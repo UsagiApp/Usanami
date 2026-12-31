@@ -28,14 +28,16 @@
 
 			<View
 				android:layout_width="match_parent"
-				android:layout_height="96dp"
+				android:layout_height="104dp"
 				android:layout_gravity="top"
+				android:alpha="0.8"
 				android:background="@drawable/bg_player_scrim_top" />
 
 			<View
 				android:layout_width="match_parent"
-				android:layout_height="150dp"
+				android:layout_height="160dp"
 				android:layout_gravity="bottom"
+				android:alpha="0.85"
 				android:background="@drawable/bg_player_scrim_bottom" />
 
 			<include
@@ -56,28 +58,28 @@
 				<com.google.android.material.button.MaterialButton
 					android:id="@+id/btnSkipPrev"
 					style="@style/Widget.Usanami.Player.SkipButton"
-					android:layout_width="46dp"
-					android:layout_height="46dp"
+					android:layout_width="44dp"
+					android:layout_height="44dp"
 					android:contentDescription="@string/player_previous"
 					app:icon="@drawable/ic_p_prev" />
 
 				<com.google.android.material.button.MaterialButton
 					android:id="@+id/btnPlayPause"
 					style="@style/Widget.Usanami.Player.PlayButton"
-					android:layout_width="66dp"
-					android:layout_height="66dp"
-					android:layout_marginStart="20dp"
-					android:layout_marginEnd="20dp"
+					android:layout_width="76dp"
+					android:layout_height="76dp"
+					android:layout_marginStart="18dp"
+					android:layout_marginEnd="18dp"
 					android:contentDescription="@string/resume"
-					app:cornerRadius="22dp"
+					app:cornerRadius="24dp"
 					app:icon="@drawable/ic_p_play"
-					app:iconSize="32dp" />
+					app:iconSize="34dp" />
 
 				<com.google.android.material.button.MaterialButton
 					android:id="@+id/btnSkipNext"
 					style="@style/Widget.Usanami.Player.SkipButton"
-					android:layout_width="46dp"
-					android:layout_height="46dp"
+					android:layout_width="44dp"
+					android:layout_height="44dp"
 					android:contentDescription="@string/player_next"
 					app:icon="@drawable/ic_p_next" />
 			</LinearLayout>
@@ -89,6 +91,12 @@
 				android:layout_height="wrap_content"
 				android:layout_gravity="bottom" />
 		</FrameLayout>
+
+		<org.draken.usanami.player.ui.WaveEdgeView
+			android:id="@+id/waveEdge"
+			android:layout_width="match_parent"
+			android:layout_height="28dp"
+			android:layout_gravity="bottom" />
 
 		<com.google.android.material.progressindicator.CircularProgressIndicator
 			android:id="@+id/bufferingIndicator"
@@ -106,7 +114,7 @@
 			android:layout_width="wrap_content"
 			android:layout_height="wrap_content"
 			android:layout_gravity="start|center_vertical"
-			android:layout_marginStart="28dp"
+			android:layout_marginStart="24dp"
 			android:background="@drawable/bg_player_pill"
 			android:fontFeatureSettings="tnum"
 			android:paddingStart="14dp"
@@ -123,7 +131,7 @@
 			android:layout_width="wrap_content"
 			android:layout_height="wrap_content"
 			android:layout_gravity="end|center_vertical"
-			android:layout_marginEnd="28dp"
+			android:layout_marginEnd="24dp"
 			android:background="@drawable/bg_player_pill"
 			android:fontFeatureSettings="tnum"
 			android:paddingStart="14dp"
@@ -135,20 +143,297 @@
 			android:textColor="?attr/colorOnSurface"
 			android:visibility="gone" />
 
-		<TextView
-			android:id="@+id/gestureIndicator"
+		<FrameLayout
+			android:id="@+id/brightnessPill"
+			android:layout_width="64dp"
+			android:layout_height="260dp"
+			android:layout_gravity="start|center_vertical"
+			android:layout_marginStart="24dp"
+			android:background="@drawable/bg_player_gesture_pill"
+			android:elevation="8dp"
+			android:visibility="gone">
+
+			<LinearLayout
+				android:layout_width="match_parent"
+				android:layout_height="match_parent"
+				android:gravity="center_horizontal|center_vertical"
+				android:orientation="vertical"
+				android:padding="6dp">
+
+				<FrameLayout
+					android:layout_width="36dp"
+					android:layout_height="36dp"
+					android:background="@drawable/bg_player_icon_circle_primary">
+
+					<ImageView
+						android:id="@+id/ivBrightnessIcon"
+						android:layout_width="20dp"
+						android:layout_height="20dp"
+						android:layout_gravity="center"
+						android:importantForAccessibility="no"
+						android:src="@drawable/ic_p_brightness"
+						app:tint="?attr/colorOnPrimaryContainer" />
+				</FrameLayout>
+
+				<FrameLayout
+					android:id="@+id/brightnessTrack"
+					android:layout_width="8dp"
+					android:layout_height="140dp"
+					android:layout_marginTop="10dp"
+					android:background="@drawable/bg_player_track_vertical">
+
+					<View
+						android:id="@+id/brightnessFill"
+						android:layout_width="match_parent"
+						android:layout_height="0dp"
+						android:layout_gravity="bottom"
+						android:background="@drawable/bg_player_track_fill" />
+				</FrameLayout>
+
+				<TextView
+					android:id="@+id/tvBrightnessPercent"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_marginTop="8dp"
+					android:fontFeatureSettings="tnum"
+					android:maxLines="1"
+					android:textSize="15sp"
+					android:textStyle="bold"
+					android:textColor="?attr/colorOnSurface" />
+
+				<TextView
+					android:id="@+id/tvBrightnessLabel"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_marginTop="1dp"
+					android:ellipsize="end"
+					android:maxLines="1"
+					android:textSize="10sp"
+					android:textColor="?attr/colorOnSurfaceVariant" />
+			</LinearLayout>
+		</FrameLayout>
+
+		<FrameLayout
+			android:id="@+id/volumePill"
+			android:layout_width="64dp"
+			android:layout_height="260dp"
+			android:layout_gravity="end|center_vertical"
+			android:layout_marginEnd="24dp"
+			android:background="@drawable/bg_player_gesture_pill"
+			android:elevation="8dp"
+			android:visibility="gone">
+
+			<LinearLayout
+				android:layout_width="match_parent"
+				android:layout_height="match_parent"
+				android:gravity="center_horizontal|center_vertical"
+				android:orientation="vertical"
+				android:padding="6dp">
+
+				<FrameLayout
+					android:layout_width="36dp"
+					android:layout_height="36dp"
+					android:background="@drawable/bg_player_icon_circle_primary">
+
+					<ImageView
+						android:id="@+id/ivVolumeIcon"
+						android:layout_width="20dp"
+						android:layout_height="20dp"
+						android:layout_gravity="center"
+						android:importantForAccessibility="no"
+						android:src="@drawable/ic_p_volume"
+						app:tint="?attr/colorOnPrimaryContainer" />
+				</FrameLayout>
+
+				<FrameLayout
+					android:id="@+id/volumeTrack"
+					android:layout_width="8dp"
+					android:layout_height="140dp"
+					android:layout_marginTop="10dp"
+					android:background="@drawable/bg_player_track_vertical">
+
+					<View
+						android:id="@+id/volumeFill"
+						android:layout_width="match_parent"
+						android:layout_height="0dp"
+						android:layout_gravity="bottom"
+						android:background="@drawable/bg_player_track_fill" />
+				</FrameLayout>
+
+				<TextView
+					android:id="@+id/tvVolumePercent"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_marginTop="8dp"
+					android:fontFeatureSettings="tnum"
+					android:maxLines="1"
+					android:textSize="15sp"
+					android:textStyle="bold"
+					android:textColor="?attr/colorOnSurface" />
+
+				<TextView
+					android:id="@+id/tvVolumeLabel"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_marginTop="1dp"
+					android:ellipsize="end"
+					android:maxLines="1"
+					android:textSize="10sp"
+					android:textColor="?attr/colorOnSurfaceVariant" />
+			</LinearLayout>
+		</FrameLayout>
+
+		<LinearLayout
+			android:id="@+id/seekPreviewCard"
 			android:layout_width="wrap_content"
 			android:layout_height="wrap_content"
-			android:layout_gravity="center"
-			android:background="@drawable/bg_player_pill"
-			android:fontFeatureSettings="tnum"
-			android:paddingStart="16dp"
-			android:paddingTop="10dp"
-			android:paddingEnd="16dp"
+			android:layout_gravity="bottom|center_horizontal"
+			android:layout_marginBottom="110dp"
+			android:background="@drawable/bg_player_preview_card"
+			android:clickable="false"
+			android:focusable="false"
+			android:gravity="center_horizontal"
+			android:orientation="vertical"
+			android:padding="10dp"
+			android:visibility="gone">
+
+			<com.google.android.material.card.MaterialCardView
+				android:id="@+id/previewThumbCard"
+				android:layout_width="150dp"
+				android:layout_height="84dp"
+				android:clickable="false"
+				android:focusable="false"
+				app:cardBackgroundColor="?attr/colorSurfaceContainerHighest"
+				app:cardCornerRadius="12dp"
+				app:cardElevation="0dp"
+				app:strokeWidth="0dp">
+
+				<FrameLayout
+					android:layout_width="match_parent"
+					android:layout_height="match_parent">
+
+					<ImageView
+						android:id="@+id/ivPreviewThumb"
+						android:layout_width="match_parent"
+						android:layout_height="match_parent"
+						android:contentDescription="@string/player_gesture_seek_hint"
+						android:scaleType="centerCrop" />
+
+					<ImageView
+						android:layout_width="26dp"
+						android:layout_height="26dp"
+						android:layout_gravity="center"
+						android:alpha="0.9"
+						android:importantForAccessibility="no"
+						android:src="@drawable/ic_p_play"
+						app:tint="@android:color/white" />
+				</FrameLayout>
+			</com.google.android.material.card.MaterialCardView>
+
+			<LinearLayout
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:layout_marginTop="6dp"
+				android:gravity="center_vertical"
+				android:orientation="horizontal">
+
+				<TextView
+					android:id="@+id/tvPreviewTime"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:fontFeatureSettings="tnum"
+					android:maxLines="1"
+					android:textAppearance="?attr/textAppearanceTitleLarge"
+					android:textStyle="bold"
+					android:textColor="?attr/colorOnSurface" />
+
+				<TextView
+					android:id="@+id/tvPreviewDelta"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_marginStart="8dp"
+					android:fontFeatureSettings="tnum"
+					android:maxLines="1"
+					android:textAppearance="?attr/textAppearanceLabelLarge"
+					android:textColor="?attr/colorPrimary" />
+			</LinearLayout>
+		</LinearLayout>
+
+		<LinearLayout
+			android:id="@+id/holdSpeedPill"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_gravity="top|center_horizontal"
+			android:layout_marginTop="56dp"
+			android:background="@drawable/bg_player_hold_pill"
+			android:elevation="8dp"
+			android:gravity="center_horizontal"
+			android:orientation="vertical"
+			android:paddingStart="20dp"
+			android:paddingTop="12dp"
+			android:paddingEnd="20dp"
 			android:paddingBottom="10dp"
-			android:textAppearance="?attr/textAppearanceTitleSmall"
-			android:textColor="?attr/colorOnSurface"
-			android:visibility="gone" />
+			android:visibility="gone">
+
+			<LinearLayout
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:gravity="center_vertical"
+				android:orientation="horizontal">
+
+				<ImageView
+					android:id="@+id/ivHoldIcon"
+					android:layout_width="22dp"
+					android:layout_height="22dp"
+					android:importantForAccessibility="no"
+					android:src="@drawable/ic_p_fast_forward"
+					app:tint="?attr/colorOnPrimaryContainer" />
+
+				<TextView
+					android:id="@+id/tvHoldSpeed"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_marginStart="6dp"
+					android:fontFeatureSettings="tnum"
+					android:maxLines="1"
+					android:text="2x"
+					android:textSize="22sp"
+					android:textStyle="bold"
+					android:textColor="?attr/colorOnPrimaryContainer" />
+
+				<TextView
+					android:id="@+id/tvHoldState"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_marginStart="8dp"
+					android:maxLines="1"
+					android:textAppearance="?attr/textAppearanceLabelLarge"
+					android:textStyle="bold"
+					android:textColor="?attr/colorOnPrimaryContainer"
+					android:visibility="gone" />
+			</LinearLayout>
+
+			<TextView
+				android:id="@+id/tvHoldHint"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:layout_marginTop="2dp"
+				android:maxLines="1"
+				android:textAppearance="?attr/textAppearanceBodySmall"
+				android:textColor="?attr/colorOnPrimaryContainer" />
+
+			<com.google.android.material.progressindicator.LinearProgressIndicator
+				android:id="@+id/holdProgress"
+				android:layout_width="220dp"
+				android:layout_height="wrap_content"
+				android:layout_marginTop="8dp"
+				android:max="100"
+				app:indicatorColor="?attr/colorOnPrimaryContainer"
+				app:indicatorInset="0dp"
+				app:trackColor="@color/player_hold_progress_track"
+				app:trackCornerRadius="2dp"
+				app:trackThickness="4dp" />
+		</LinearLayout>
 
 		<com.google.android.material.button.MaterialButton
 			android:id="@+id/btnUnlock"
@@ -182,4 +467,32 @@
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content" />
 	</androidx.core.widget.NestedScrollView>
+
+	<!-- Landscape-only side sheet kept as GONE stubs so the shared binding stays non-null in portrait. -->
+	<FrameLayout
+		android:id="@+id/sideSheetContainer"
+		android:layout_width="0dp"
+		android:layout_height="0dp"
+		android:visibility="gone">
+
+		<View
+			android:id="@+id/sideSheetScrim"
+			android:layout_width="match_parent"
+			android:layout_height="match_parent" />
+
+		<com.google.android.material.card.MaterialCardView
+			android:id="@+id/sideSheetCard"
+			android:layout_width="300dp"
+			android:layout_height="match_parent"
+			app:cardBackgroundColor="?attr/colorSurface"
+			app:cardElevation="0dp"
+			app:strokeWidth="0dp">
+
+			<include
+				android:id="@+id/sideSheetPanel"
+				layout="@layout/view_episodes_panel"
+				android:layout_width="match_parent"
+				android:layout_height="match_parent" />
+		</com.google.android.material.card.MaterialCardView>
+	</FrameLayout>
 </LinearLayout>

@@ -22,7 +22,8 @@
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"
 				android:text="@string/player_episodes_title"
-				android:textAppearance="?attr/textAppearanceTitleMedium"
+				android:textAppearance="?attr/textAppearanceTitleLarge"
+				android:textStyle="bold"
 				android:textColor="?attr/colorOnSurface" />
 
 			<TextView
@@ -49,7 +50,7 @@
 	<HorizontalScrollView
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
-		android:layout_marginTop="12dp"
+		android:layout_marginTop="10dp"
 		android:clipToPadding="false"
 		android:scrollbars="none">
 
@@ -58,14 +59,14 @@
 			android:layout_height="wrap_content"
 			android:gravity="center_vertical"
 			android:orientation="horizontal"
-			android:paddingTop="6dp"
-			android:paddingBottom="6dp">
+			android:paddingTop="4dp"
+			android:paddingBottom="4dp">
 
 			<com.google.android.material.button.MaterialButton
 				android:id="@+id/chipFilterAll"
 				style="@style/Widget.Usanami.Player.FilterChip"
 				android:layout_width="wrap_content"
-				android:layout_height="36dp"
+				android:layout_height="34dp"
 				android:layout_marginEnd="8dp"
 				android:checkable="true"
 				android:text="@string/player_filter_all" />
@@ -74,7 +75,7 @@
 				android:id="@+id/chipFilterDownloaded"
 				style="@style/Widget.Usanami.Player.FilterChip"
 				android:layout_width="wrap_content"
-				android:layout_height="36dp"
+				android:layout_height="34dp"
 				android:layout_marginEnd="8dp"
 				android:checkable="true"
 				android:text="@string/player_filter_downloaded" />
@@ -83,7 +84,7 @@
 				android:id="@+id/chipFilterUnwatched"
 				style="@style/Widget.Usanami.Player.FilterChip"
 				android:layout_width="wrap_content"
-				android:layout_height="36dp"
+				android:layout_height="34dp"
 				android:layout_marginEnd="12dp"
 				android:checkable="true"
 				android:text="@string/player_filter_unwatched" />
@@ -92,18 +93,18 @@
 				android:id="@+id/btnEpisodeOrder"
 				style="@style/Widget.Usanami.Player.Chip"
 				android:layout_width="wrap_content"
-				android:layout_height="36dp"
-				android:layout_marginEnd="12dp"
+				android:layout_height="34dp"
+				android:layout_marginEnd="10dp"
 				android:contentDescription="@string/player_episodes_order_cd"
 				android:fontFeatureSettings="tnum"
-				app:cornerRadius="18dp"
+				app:cornerRadius="17dp"
 				app:icon="@drawable/ic_p_sort" />
 
 			<com.google.android.material.button.MaterialButton
 				android:id="@+id/btnViewList"
 				style="@style/Widget.Usanami.Player.FilterChip"
 				android:layout_width="40dp"
-				android:layout_height="36dp"
+				android:layout_height="34dp"
 				android:layout_marginEnd="4dp"
 				android:checkable="true"
 				android:contentDescription="@string/player_view_list_cd"
@@ -111,7 +112,7 @@
 				android:insetRight="0dp"
 				android:paddingStart="0dp"
 				android:paddingEnd="0dp"
-				app:cornerRadius="18dp"
+				app:cornerRadius="17dp"
 				app:icon="@drawable/ic_p_list"
 				app:iconGravity="textStart"
 				app:iconPadding="0dp" />
@@ -120,12 +121,12 @@
 				android:id="@+id/btnViewGrid"
 				style="@style/Widget.Usanami.Player.FilterChip"
 				android:layout_width="40dp"
-				android:layout_height="36dp"
+				android:layout_height="34dp"
 				android:checkable="true"
 				android:contentDescription="@string/player_view_grid_cd"
 				android:paddingStart="0dp"
 				android:paddingEnd="0dp"
-				app:cornerRadius="18dp"
+				app:cornerRadius="17dp"
 				app:icon="@drawable/ic_p_grid"
 				app:iconGravity="textStart"
 				app:iconPadding="0dp" />

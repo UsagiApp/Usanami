@@ -5,10 +5,10 @@
 	android:layout_height="32dp"
 	android:clickable="true"
 	android:focusable="true"
-	app:cardBackgroundColor="?attr/colorSecondaryContainer"
+	app:cardBackgroundColor="?attr/colorPrimaryContainer"
 	app:cardCornerRadius="16dp"
 	app:cardElevation="0dp"
-	app:rippleColor="?attr/colorOnSecondaryContainer"
+	app:rippleColor="?attr/colorOnPrimaryContainer"
 	app:strokeWidth="0dp">
 
 	<LinearLayout
@@ -16,32 +16,33 @@
 		android:layout_height="match_parent"
 		android:gravity="center_vertical"
 		android:orientation="horizontal"
-		android:paddingStart="10dp"
-		android:paddingEnd="6dp">
+		android:paddingStart="8dp"
+		android:paddingEnd="4dp">
 
 		<ImageView
-			android:layout_width="16dp"
-			android:layout_height="16dp"
+			android:layout_width="13dp"
+			android:layout_height="13dp"
 			android:importantForAccessibility="no"
 			android:src="@drawable/ic_p_playlist"
-			app:tint="?attr/colorOnSecondaryContainer" />
+			app:tint="?attr/colorOnPrimaryContainer" />
 
 		<TextView
 			android:id="@+id/tvEpisodesPill"
 			android:layout_width="wrap_content"
 			android:layout_height="wrap_content"
-			android:layout_marginStart="4dp"
+			android:layout_marginStart="3dp"
 			android:fontFeatureSettings="tnum"
 			android:maxLines="1"
-			android:textAppearance="?attr/textAppearanceLabelLarge"
-			android:textColor="?attr/colorOnSecondaryContainer" />
+			android:textSize="11sp"
+			android:textStyle="bold"
+			android:textColor="?attr/colorOnPrimaryContainer" />
 
 		<ImageView
-			android:layout_width="16dp"
-			android:layout_height="16dp"
-			android:layout_marginStart="2dp"
+			android:layout_width="13dp"
+			android:layout_height="13dp"
+			android:layout_marginStart="1dp"
 			android:importantForAccessibility="no"
 			android:src="@drawable/ic_p_chevron"
-			app:tint="?attr/colorOnSecondaryContainer" />
+			app:tint="?attr/colorOnPrimaryContainer" />
 	</LinearLayout>
 </com.google.android.material.card.MaterialCardView>

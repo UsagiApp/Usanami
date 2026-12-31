@@ -7,22 +7,23 @@
 	android:clickable="true"
 	android:focusable="true"
 	app:cardBackgroundColor="@color/player_episode_bg"
-	app:cardCornerRadius="18dp"
 	app:cardElevation="0dp"
 	app:rippleColor="?attr/colorOnSurface"
-	app:strokeWidth="0dp">
+	app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.Usanami.NamiCard16"
+	app:strokeColor="@color/player_episode_stroke"
+	app:strokeWidth="1dp">
 
 	<LinearLayout
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
 		android:gravity="center_vertical"
 		android:orientation="horizontal"
-		android:padding="12dp">
+		android:padding="8dp">
 
 		<com.google.android.material.card.MaterialCardView
 			android:id="@+id/thumbCard"
-			android:layout_width="104dp"
-			android:layout_height="59dp"
+			android:layout_width="100dp"
+			android:layout_height="56dp"
 			android:clickable="false"
 			android:focusable="false"
 			app:cardBackgroundColor="@color/player_thumb_bg"
@@ -30,72 +31,83 @@
 			app:cardElevation="0dp"
 			app:strokeWidth="0dp">
 
-			<org.draken.usanami.image.ui.CoverImageView
-				android:id="@+id/ivThumbnail"
+			<FrameLayout
 				android:layout_width="match_parent"
-				android:layout_height="match_parent"
-				android:importantForAccessibility="yes"
-				android:scaleType="centerCrop"
-				android:visibility="gone" />
+				android:layout_height="match_parent">
 
-			<TextView
-				android:id="@+id/tvThumbNumber"
-				android:layout_width="match_parent"
-				android:layout_height="match_parent"
-				android:fontFeatureSettings="tnum"
-				android:gravity="center"
-				android:textAppearance="?attr/textAppearanceTitleMedium"
-				android:textColor="@color/player_thumb_text" />
+				<org.draken.usanami.image.ui.CoverImageView
+					android:id="@+id/ivThumbnail"
+					android:layout_width="match_parent"
+					android:layout_height="match_parent"
+					android:importantForAccessibility="yes"
+					android:scaleType="centerCrop" />
+
+				<TextView
+					android:id="@+id/tvThumbNumber"
+					android:layout_width="match_parent"
+					android:layout_height="match_parent"
+					android:fontFeatureSettings="tnum"
+					android:gravity="center"
+					android:textAppearance="?attr/textAppearanceTitleMedium"
+					android:textStyle="bold"
+					android:textColor="@color/player_thumb_text" />
+			</FrameLayout>
 		</com.google.android.material.card.MaterialCardView>
 
 		<LinearLayout
 			android:layout_width="0dp"
 			android:layout_height="wrap_content"
-			android:layout_marginStart="12dp"
+			android:layout_marginStart="10dp"
 			android:layout_weight="1"
 			android:orientation="vertical">
-
-			<TextView
-				android:id="@+id/tvEpisodeTitle"
-				android:layout_width="match_parent"
-				android:layout_height="wrap_content"
-				android:ellipsize="end"
-				android:maxLines="2"
-				android:textAppearance="?attr/textAppearanceTitleSmall"
-				android:textColor="@color/player_episode_text" />
 
 			<LinearLayout
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
-				android:layout_marginTop="4dp"
 				android:gravity="center_vertical"
 				android:orientation="horizontal">
 
 				<TextView
-					android:id="@+id/tvEpisodeMeta"
+					android:id="@+id/tvEpisodeNumber"
 					android:layout_width="wrap_content"
 					android:layout_height="wrap_content"
 					android:fontFeatureSettings="tnum"
 					android:maxLines="1"
-					android:textAppearance="?attr/textAppearanceBodySmall"
-					android:textColor="@color/player_episode_text_variant" />
+					android:textSize="17sp"
+					android:textStyle="bold"
+					android:textColor="?attr/colorPrimary" />
+
+				<Space
+					android:layout_width="0dp"
+					android:layout_height="1dp"
+					android:layout_weight="1" />
 
 				<TextView
 					android:id="@+id/tvEpisodeStatus"
 					android:layout_width="wrap_content"
 					android:layout_height="wrap_content"
-					android:layout_marginStart="8dp"
-					android:background="@drawable/bg_player_status_badge"
+					android:background="@drawable/bg_player_watching_badge"
 					android:fontFeatureSettings="tnum"
 					android:maxLines="1"
 					android:paddingStart="8dp"
-					android:paddingTop="2dp"
+					android:paddingTop="3dp"
 					android:paddingEnd="8dp"
-					android:paddingBottom="2dp"
+					android:paddingBottom="3dp"
+					android:text="@string/player_watching"
 					android:textAppearance="?attr/textAppearanceLabelSmall"
-					android:textColor="@color/player_badge_text"
+					android:textColor="?attr/colorOnPrimaryContainer"
 					android:visibility="gone" />
 			</LinearLayout>
+
+			<TextView
+				android:id="@+id/tvEpisodeTitle"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_marginTop="3dp"
+				android:ellipsize="end"
+				android:maxLines="2"
+				android:textAppearance="?attr/textAppearanceTitleSmall"
+				android:textColor="@color/player_episode_text" />
 
 			<com.google.android.material.progressindicator.LinearProgressIndicator
 				android:id="@+id/progressBar"
@@ -112,8 +124,8 @@
 
 		<ImageView
 			android:id="@+id/ivStatusIcon"
-			android:layout_width="24dp"
-			android:layout_height="24dp"
+			android:layout_width="22dp"
+			android:layout_height="22dp"
 			android:layout_marginStart="8dp"
 			android:importantForAccessibility="no" />
 	</LinearLayout>

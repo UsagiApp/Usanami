@@ -1036,7 +1036,7 @@
 	<string name="player_episodes_subtitle">%1$d episodes · watching episode %2$s</string>
 	<string name="player_episodes_empty">No episodes</string>
 	<string name="player_episode_label">Episode %1$s</string>
-	<string name="player_episode_title_pattern">Episode %1$s · %2$s</string>
+	<string name="player_episode_title_pattern">Episode %1$s: %2$s</string>
 	<string name="player_now_playing_pattern">Now playing %1$s</string>
 	<string name="player_episodes_pill">Episodes %1$s/%2$s</string>
 	<string name="player_filter_all">All</string>
@@ -1123,4 +1123,21 @@
 	<string name="player_error_title">Unable to play video</string>
 	<string name="player_error_more">Show more</string>
 	<string name="player_error_less">Show less</string>
+	<string name="player_gesture_brightness_label">Brightness</string>
+	<string name="player_gesture_volume_label">Volume</string>
+	<string name="player_subtitle_chip">Subtitles %1$s</string>
+	<string name="player_subtitle_off_chip">Subtitles off</string>
+	<string name="player_subtitle_lang_vi">Vietnamese</string>
+	<string name="player_subtitle_lang_en">English</string>
+	<string name="player_subtitle_lang_ja">Japanese</string>
+	<string name="player_subtitle_lang_zh">Chinese</string>
+	<string name="player_subtitle_lang_ko">Korean</string>
+	<string name="player_speed_locked_pattern">%1$s · locked</string>
+	<string name="player_hold_hint_lock">drag down to lock · release for %1$s</string>
+	<string name="player_hold_hint_unlock">drag down to unlock · release keeps 2x</string>
+	<string name="player_hold_locked_done">2x locked</string>
+	<string name="player_hold_unlocked_done">Unlocked</string>
+	<string name="player_rating_badge">★ %1$s</string>
+	<string name="player_episode_short">Episode %1$s</string>
+	<string name="player_gesture_seek_hint">Drag to seek</string>
 </resources>
