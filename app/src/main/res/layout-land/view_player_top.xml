@@ -95,12 +95,10 @@
 
 		<com.google.android.material.materialswitch.MaterialSwitch
 			android:id="@+id/switchAutoplay"
-			android:layout_width="42dp"
+			android:layout_width="wrap_content"
 			android:layout_height="42dp"
 			android:layout_marginEnd="4dp"
 			android:contentDescription="@string/autoplay_next"
-			android:scaleX="0.93"
-			android:scaleY="0.93"
 			android:tooltipText="@string/autoplay_next" />
 
 		<com.google.android.material.button.MaterialButton
