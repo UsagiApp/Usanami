@@ -143,6 +143,21 @@
 			android:textColor="?attr/colorOnSurface"
 			android:visibility="gone" />
 
+		<TextView
+			android:id="@+id/gestureIndicator"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_gravity="center"
+			android:background="@drawable/bg_player_pill"
+			android:fontFeatureSettings="tnum"
+			android:paddingStart="16dp"
+			android:paddingTop="10dp"
+			android:paddingEnd="16dp"
+			android:paddingBottom="10dp"
+			android:textAppearance="?attr/textAppearanceTitleSmall"
+			android:textColor="?attr/colorOnSurface"
+			android:visibility="gone" />
+
 		<FrameLayout
 			android:id="@+id/brightnessPill"
 			android:layout_width="64dp"

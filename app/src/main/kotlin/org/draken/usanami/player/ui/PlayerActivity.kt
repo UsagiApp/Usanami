@@ -29,6 +29,7 @@ import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.viewModels
 import androidx.core.view.GestureDetectorCompat
 import androidx.core.view.ViewCompat
@@ -154,9 +155,27 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
 		originalOrientation = requestedOrientation
 
+		onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+			override fun handleOnBackPressed() {
+				handleBackPressed()
+			}
+		})
+
 		bindUi()
 		observeViewModel()
 		loadPlaylistFromIntent()
+	}
+
+	/** Back while playing goes to PiP; back while paused/stopped saves progress and exits. */
+	private fun handleBackPressed() {
+		val p = player
+		val playing = p != null && (p.isPlaying || (p.playWhenReady && p.playbackState == Player.STATE_BUFFERING))
+		if (isPipSupported && playing && p.playbackState != Player.STATE_ENDED && !viewModel.isInPipMode.value && !isInPictureInPictureMode) {
+			enterPipMode()
+			return
+		}
+		viewModel.onPlaybackProgress(force = true)
+		finish()
 	}
 
 	private fun applyPlayerTheme() {
@@ -488,7 +507,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		val bottom = viewBinding.bottomBar
 		val content = viewBinding.playerContent
 
-		top.btnBack.setOnClickListener { finish() }
+		top.btnBack.setOnClickListener { handleBackPressed() }
 		top.btnPip.visibility = if (isPipSupported) View.VISIBLE else View.GONE
 		top.btnPip.setOnClickListener { enterPipMode() }
 		top.btnDownload.setOnClickListener { onDownloadClicked() }
@@ -1162,8 +1181,13 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 				cancelGestureDetectorTaps()
 				mainHandler.removeCallbacks(hideControlsRunnable)
 				if (abs(dy) >= abs(dx)) {
-					// Vertical: left half = brightness, right half = volume. Up = increase.
-					if (event.x < viewBinding.playerView.width / 2f) {
+					val inCentre = gestureStartX >= viewWidth / 3f && gestureStartX <= viewWidth * 2f / 3f
+					if (inCentre) {
+						// Centre third: drag up in portrait = enter fullscreen, drag down in landscape = exit.
+						gestureMode = GESTURE_FULLSCREEN
+						updateFullscreenDrag(event)
+					} else if (gestureStartX < viewWidth / 2f) {
+						// Outer vertical: left = brightness, right = volume. Up = increase.
 						gestureMode = GESTURE_BRIGHTNESS
 						gestureStartBrightness = viewModel.brightness.value
 						showBrightnessPill(gestureStartBrightness)
@@ -1195,6 +1219,9 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			}
 			GESTURE_SEEK -> {
 				updateSeekGesture(event.x, viewWidth)
+			}
+			GESTURE_FULLSCREEN -> {
+				updateFullscreenDrag(event)
 			}
 			GESTURE_HOLD -> {
 				val dragDy = event.y - gestureStartY
@@ -1231,6 +1258,12 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 				setControlsDimmed(false)
 				scheduleHideControls()
 			}
+			GESTURE_FULLSCREEN -> {
+				finishFullscreenDrag(event, cancelled = cancelled)
+				gestureMode = GESTURE_NONE
+				setControlsDimmed(false)
+				scheduleHideControls()
+			}
 			GESTURE_HOLD -> {
 				finishHoldGesture()
 				gestureMode = GESTURE_NONE
@@ -1262,6 +1295,8 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		mainHandler.removeCallbacks(hideSeekPreviewRunnable)
 		if (hasViewBinding()) {
 			viewBinding.bottomBar.seekBar.setSeekPreviewActive(false)
+			viewBinding.gestureIndicator.visibility = View.GONE
+			resetFullscreenDragTransform(animated = true)
 			setControlsDimmed(false)
 		}
 		gestureMode = GESTURE_NONE
@@ -1336,6 +1371,87 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			pill.animate().alpha(0f).setDuration(160L).withEndAction {
 				if (pill.alpha == 0f) pill.visibility = View.GONE
 			}.start()
+		}
+	}
+
+	// Centre drag: enter/exit fullscreen
+
+	private fun fullscreenDragThreshold(): Float =
+		(viewBinding.playerView.height * FULLSCREEN_DRAG_THRESHOLD_FRACTION)
+			.coerceAtLeast(touchSlop * 4f)
+
+	private fun updateFullscreenDrag(event: MotionEvent) {
+		val dy = event.y - gestureStartY
+		val rawDistance = if (isLandscape) dy else -dy
+		val distance = (rawDistance - touchSlop).coerceAtLeast(0f)
+		val indicator = viewBinding.gestureIndicator
+		if (distance <= 0f) {
+			applyFullscreenDragTransform(0f)
+			indicator.visibility = View.GONE
+			return
+		}
+		val threshold = fullscreenDragThreshold()
+		val ratio = (distance / threshold).coerceIn(0f, 1f)
+		val eased = ratio * ratio * (3f - 2f * ratio)
+		applyFullscreenDragTransform(eased * FULLSCREEN_DRAG_MAX_PROGRESS)
+		indicator.text = getString(
+			if (isLandscape) R.string.player_gesture_fullscreen_exit else R.string.player_gesture_fullscreen_enter,
+		)
+		indicator.visibility = View.VISIBLE
+	}
+
+	private fun finishFullscreenDrag(event: MotionEvent, cancelled: Boolean) {
+		if (!hasViewBinding()) return
+		val dy = event.y - gestureStartY
+		val rawDistance = if (isLandscape) dy else -dy
+		val distance = (rawDistance - touchSlop).coerceAtLeast(0f)
+		viewBinding.gestureIndicator.visibility = View.GONE
+		if (!cancelled && distance >= fullscreenDragThreshold()) {
+			resetFullscreenDragTransform(animated = false)
+			if (isLandscape) exitFullscreen() else enterFullscreen()
+		} else {
+			resetFullscreenDragTransform(animated = true)
+		}
+	}
+
+	/**
+	 * Both orientations anchor at the bottom-centre of the video: portrait zooms in around that
+	 * anchor while dragging up, landscape shrinks around it while dragging down.
+	 */
+	private fun applyFullscreenDragTransform(progress: Float) {
+		if (!hasViewBinding()) return
+		val pv = viewBinding.playerView
+		val w = pv.width.toFloat()
+		val h = pv.height.toFloat()
+		if (w <= 0f || h <= 0f) return
+		pv.translationY = 0f
+		pv.pivotX = w / 2f
+		pv.pivotY = h
+		val scale = if (isLandscape) {
+			(1f - FULLSCREEN_DRAG_SHRINK_FACTOR * progress).coerceAtLeast(0.78f)
+		} else {
+			1f + FULLSCREEN_DRAG_ZOOM_FACTOR * progress
+		}
+		pv.scaleX = scale
+		pv.scaleY = scale
+	}
+
+	private fun resetFullscreenDragTransform(animated: Boolean) {
+		if (!hasViewBinding()) return
+		val pv = viewBinding.playerView
+		pv.animate().cancel()
+		if (animated) {
+			pv.animate()
+				.scaleX(1f)
+				.scaleY(1f)
+				.translationY(0f)
+				.setDuration(220L)
+				.setInterpolator(DecelerateInterpolator())
+				.start()
+		} else {
+			pv.scaleX = 1f
+			pv.scaleY = 1f
+			pv.translationY = 0f
 		}
 	}
 
@@ -1568,6 +1684,8 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		b.ivPreviewThumb.setImageDrawable(null)
 		b.tvSeekBack.visibility = View.GONE
 		b.tvSeekForward.visibility = View.GONE
+		b.gestureIndicator.visibility = View.GONE
+		resetFullscreenDragTransform(animated = true)
 		mainHandler.removeCallbacks(hideSeekFeedbackRunnable)
 		setControlsDimmed(false)
 	}
@@ -2240,6 +2358,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 
 	private fun enterPipMode() {
 		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !isPipSupported) return
+		if (isFinishing || isDestroyed || viewModel.isInPipMode.value) return
 		player?.let { viewModel.savePlayerState(it.currentPosition, it.playWhenReady) }
 		val pipParams = PictureInPictureParams.Builder()
 			.setAspectRatio(Rational(16, 9))
@@ -2249,7 +2368,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 
 	override fun onUserLeaveHint() {
 		super.onUserLeaveHint()
-		if (isPipSupported && player?.isPlaying == true && !viewModel.isInPipMode.value) {
+		if (isPipSupported && player?.isPlaying == true && !viewModel.isInPipMode.value && !isInPictureInPictureMode) {
 			enterPipMode()
 		}
 	}
@@ -2381,7 +2500,12 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		private const val GESTURE_SEEK = 4
 		private const val GESTURE_HOLD = 5
 		private const val GESTURE_IGNORE = 6
+		private const val GESTURE_FULLSCREEN = 7
 		private const val GESTURE_DIRECTION_LOCK_DP = 14
+		private const val FULLSCREEN_DRAG_THRESHOLD_FRACTION = 0.20f
+		private const val FULLSCREEN_DRAG_MAX_PROGRESS = 1f
+		private const val FULLSCREEN_DRAG_ZOOM_FACTOR = 0.30f
+		private const val FULLSCREEN_DRAG_SHRINK_FACTOR = 0.16f
 		private const val VERTICAL_SENSITIVITY = 1.15f
 		private const val SEEK_GESTURE_REGION_FRACTION = 0.60f
 		private const val SEEK_MIN_CHANGE_MS = 400L
