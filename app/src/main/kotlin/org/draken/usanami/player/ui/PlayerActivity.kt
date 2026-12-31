@@ -26,8 +26,10 @@ import android.view.ViewGroup
 import android.view.TextureView
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
+import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.viewModels
@@ -79,6 +81,11 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 
 	private val viewModel: PlayerViewModel by viewModels()
 	private var player: Player? = null
+	private var lastHeaderIndex = Int.MIN_VALUE
+	private var lastHeaderNumber: Float? = null
+	private var lastHeaderTitle: String? = null
+	private var titleAnimationToken = 0
+	private var titleAnimationRunning = false
 	private lateinit var gestureDetector: GestureDetectorCompat
 
 	private var isPipSupported = false
@@ -212,6 +219,10 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		inlineEpisodesController = null
 		sideSheetController = null
 		sideSheetOpen = false
+		lastHeaderIndex = Int.MIN_VALUE
+		lastHeaderNumber = null
+		lastHeaderTitle = null
+		titleAnimationRunning = false
 		playCornerTargetPx = -1
 		cornerAnimator?.cancel()
 
@@ -2108,17 +2119,108 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		} else {
 			viewModel.title.value
 		}
-		top.tvTitle.text = title
-		content.tvContentTitle.text = title
+
+		val numberText = PlayerFormat.padEpisodeNumber(rawNumber)
+		val previousIndex = lastHeaderIndex
+		val previousNumber = lastHeaderNumber
+		val currentNumber = rawNumber.toFloatOrNull() ?: (index + 1).toFloat()
+		val indexChanged = previousIndex != Int.MIN_VALUE && index != previousIndex
+		val numberChanged = previousNumber != null && currentNumber != previousNumber
+		val movingUp = when {
+			numberChanged -> currentNumber > previousNumber!!
+			indexChanged -> index > previousIndex
+			else -> true
+		}
+		val animate = indexChanged && !reducedMotion
+		val titleChanged = lastHeaderTitle != title
+		if (animate) {
+			top.tvTitle.text = title
+			if (titleChanged) {
+				pushTitle(title, movingUp)
+			}
+			content.tvEpisodeNumber.setNumber(numberText, animate = true, movingUp = movingUp)
+		} else {
+			if (titleChanged || previousIndex == Int.MIN_VALUE) {
+				setTitleImmediate(title)
+			}
+			if (content.tvEpisodeNumber.number != numberText) {
+				content.tvEpisodeNumber.setNumber(numberText, animate = false, movingUp = true)
+			}
+		}
+		lastHeaderIndex = index
+		lastHeaderNumber = currentNumber
+		lastHeaderTitle = title
 
 		val series = viewModel.seriesTitle.value.trim()
 		content.tvSeriesLabel.text = series
 		content.tvSeriesLabel.visibility = if (series.isEmpty()) View.GONE else View.VISIBLE
-		// The 56sp display number is a portrait signature; landscape shows the title only.
-		content.tvEpisodeNumber.text = PlayerFormat.padEpisodeNumber(rawNumber)
 
 		updateQualityUi()
 		updateSubtitleUi()
+	}
+
+	private fun pushTitle(text: String, movingUp: Boolean) {
+		val content = viewBinding.playerContent
+		val container = content.titleSwapContainer
+		val current = content.tvContentTitle
+		val incoming = content.tvContentTitleIncoming
+		val token = ++titleAnimationToken
+		if (titleAnimationRunning) {
+			// Snap any in-flight push to its destination before starting another.
+			current.animate().cancel()
+			incoming.animate().cancel()
+			current.text = incoming.text
+			current.translationY = 0f
+		}
+		titleAnimationRunning = true
+		current.animate().cancel()
+		incoming.animate().cancel()
+		current.translationY = 0f
+		incoming.text = text
+		incoming.visibility = View.VISIBLE
+		val width = current.width.takeIf { it > 0 } ?: container.width.coerceAtLeast(1)
+		incoming.measure(
+			View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+			View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+		)
+		val distance = maxOf(current.height, incoming.measuredHeight, dp(28))
+			.toFloat()
+		val startY = if (movingUp) distance else -distance
+		val exitY = if (movingUp) -distance else distance
+		incoming.translationY = startY
+		val interpolator = PathInterpolator(0.2f, 0f, 0.1f, 1f)
+		val duration = 360L
+		current.animate()
+			.translationY(exitY)
+			.setDuration(duration)
+			.setInterpolator(interpolator)
+			.start()
+		incoming.animate()
+			.translationY(0f)
+			.setDuration(duration)
+			.setInterpolator(interpolator)
+			.withEndAction {
+				if (token != titleAnimationToken) return@withEndAction
+				current.text = text
+				current.translationY = 0f
+				incoming.visibility = View.INVISIBLE
+				incoming.translationY = 0f
+				titleAnimationRunning = false
+			}
+			.start()
+	}
+
+	private fun setTitleImmediate(text: String) {
+		titleAnimationToken++
+		titleAnimationRunning = false
+		val content = viewBinding.playerContent
+		content.tvContentTitle.animate().cancel()
+		content.tvContentTitleIncoming.animate().cancel()
+		content.tvContentTitle.text = text
+		content.tvContentTitle.translationY = 0f
+		content.tvContentTitleIncoming.translationY = 0f
+		content.tvContentTitleIncoming.visibility = View.INVISIBLE
+		viewBinding.topBar.tvTitle.text = text
 	}
 
 	private fun episodeLabel(episode: PlayerEpisode, index: Int): String {

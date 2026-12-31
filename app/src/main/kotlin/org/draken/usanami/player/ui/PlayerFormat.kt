@@ -54,12 +54,10 @@ object PlayerFormat {
 		return cleaned.ifEmpty { trimmed }
 	}
 
-	/** "Episode 1: デジャブ" with deduplicated prefix, or just "Episode 1" when untitled. */
+	/** Clean episode title without the redundant "Episode 1:" prefix, or a label when untitled. */
 	fun displayEpisodeTitle(context: Context, numberLabel: String, title: String): String {
 		val clean = cleanEpisodeTitle(title, numberLabel)
-		return if (clean.isNotEmpty()) {
-			context.getString(R.string.player_episode_title_pattern, numberLabel, clean)
-		} else {
+		return clean.ifEmpty {
 			context.getString(R.string.player_episode_label, numberLabel)
 		}
 	}
