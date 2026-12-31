@@ -44,6 +44,7 @@ import javax.inject.Inject
 
 @AndroidEntryPoint
 class EpisodesPagesSheet : BaseAdaptiveSheet<SheetEpisodesPagesBinding>(),
+	EpisodesSheetController,
 	TabLayout.OnTabSelectedListener,
 	ActionModeListener,
 	AdaptiveSheetCallback {

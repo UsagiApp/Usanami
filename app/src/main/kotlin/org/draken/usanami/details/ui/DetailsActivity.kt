@@ -94,6 +94,7 @@ import org.draken.usanami.core.util.ext.textAndVisible
 import org.draken.usanami.core.util.ext.toUriOrNull
 import org.draken.usanami.databinding.ActivityDetailsBinding
 import org.draken.usanami.databinding.LayoutDetailsTableBinding
+import org.draken.usanami.databinding.ViewDetailsWaveSheetBinding
 import org.draken.usanami.details.data.MediaDetails
 import org.draken.usanami.details.service.MediaPrefetchService
 import org.draken.usanami.details.ui.model.EpisodeListItem
@@ -141,6 +142,7 @@ class DetailsActivity :
 	private val viewModel: DetailsViewModel by viewModels()
 	private lateinit var menuProvider: DetailsMenuProvider
 	private lateinit var infoBinding: LayoutDetailsTableBinding
+	private lateinit var waveSheet: DetailsWaveSheet
 	private lateinit var readButtonDelegate: ReadButtonDelegate
 	private lateinit var backdropController: BackdropController
 	private var statusBarInset: Int = 0
@@ -191,17 +193,33 @@ class DetailsActivity :
 		viewBinding.btnDetailsShare.setOnClickListener { onShareClicked() }
 		viewBinding.btnDetailsDownload.setOnClickListener { onDownloadClicked() }
 		viewBinding.btnDetailsMore.setOnClickListener { showOverflowMenu() }
+		val waveSheetBinding = ViewDetailsWaveSheetBinding.bind(
+			viewBinding.root.findViewById(R.id.waveSheetRoot),
+		)
+		waveSheet = DetailsWaveSheet(this, waveSheetBinding, viewModel, settings, exceptionResolver)
 		viewBinding.btnEpisodesList.setOnClickListener {
-			router.showEpisodePagesSheet(EpisodesPagesSheet.TAB_CHAPTERS, expanded = true)
+			waveSheet.expand(EpisodesPagesSheet.TAB_CHAPTERS)
 		}
 		viewBinding.btnDetailsBookmark.setOnClickListener {
-			router.showEpisodePagesSheet(EpisodesPagesSheet.TAB_BOOKMARKS, expanded = true)
+			waveSheet.expand(EpisodesPagesSheet.TAB_BOOKMARKS)
 		}
-		val bottomBarMorph = BottomBarMorph(viewBinding.bottomBarContainer, viewBinding.bottomBar) {
-			router.showEpisodePagesSheet(EpisodesPagesSheet.TAB_CHAPTERS, expanded = true)
-		}
+		val bottomBarMorph = BottomBarMorph(viewBinding.bottomBarContainer, viewBinding.bottomBar)
 		(viewBinding.bottomBarContainer.layoutParams as? CoordinatorLayout.LayoutParams)?.behavior =
-			SwipeUpBehavior(this, bottomBarMorph::onDragStart, bottomBarMorph::onDrag, bottomBarMorph::onDragEnd)
+			SwipeUpBehavior(
+				this,
+				onDragStart = {
+					bottomBarMorph.onDragStart()
+					waveSheet.beginDrag()
+				},
+				onDrag = { progress ->
+					bottomBarMorph.onDrag(progress)
+					waveSheet.updateDrag(progress)
+				},
+				onDragEnd = { triggered ->
+					bottomBarMorph.onDragEnd(triggered)
+					if (triggered) waveSheet.expandFromDrag() else waveSheet.cancelDrag()
+				},
+			)
 		// Let touches on the empty part of the bar reach the behavior so its DOWN is
 		// not dropped before the swipe can be recognised.
 		viewBinding.bottomBarContainer.isClickable = true
@@ -395,6 +413,7 @@ class DetailsActivity :
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
 		val barsInsets = insets.getInsets(WindowInsetsCompat.Type.systemBars())
 		statusBarInset = barsInsets.top
+		if (::waveSheet.isInitialized) waveSheet.setTopInset(statusBarInset + dp(4))
 		viewBinding.topBar.updatePadding(top = statusBarInset + dp(4))
 		viewBinding.bottomBarContainer.updateLayoutParams<ViewGroup.MarginLayoutParams> {
 			bottomMargin = barsInsets.bottom + dp(8)

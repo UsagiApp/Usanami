@@ -774,4 +774,10 @@
 		</com.google.android.material.card.MaterialCardView>
 	</LinearLayout>
 
+	<include
+		android:id="@+id/waveSheetRoot"
+		layout="@layout/view_details_wave_sheet"
+		android:layout_width="match_parent"
+		android:layout_height="match_parent" />
+
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -19,7 +19,6 @@ import kotlin.math.roundToInt
 class BottomBarMorph(
 	private val container: ViewGroup,
 	private val card: MaterialCardView,
-	private val onOpen: () -> Unit,
 ) {
 	private val density = container.resources.displayMetrics.density
 	private val floatingRadius = 32f * density
@@ -77,7 +76,6 @@ class BottomBarMorph(
 					}
 				})
 				.start()
-			onOpen()
 		} else {
 			container.animate()
 				.translationY(0f)

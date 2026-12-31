@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout
+	xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	android:layout_width="match_parent"
+	android:layout_height="match_parent"
+	android:visibility="gone">
+
+	<View
+		android:id="@+id/scrim"
+		android:layout_width="match_parent"
+		android:layout_height="match_parent"
+		android:background="#000000"
+		android:clickable="true"
+		android:focusable="true" />
+
+	<LinearLayout
+		android:id="@+id/sheetPanel"
+		android:layout_width="match_parent"
+		android:layout_height="match_parent"
+		android:layout_gravity="bottom"
+		android:clickable="true"
+		android:clipChildren="false"
+		android:clipToPadding="false"
+		android:orientation="vertical">
+
+		<org.draken.usanami.player.ui.WaveEdgeView
+			android:id="@+id/sheetWaveEdge"
+			android:layout_width="match_parent"
+			android:layout_height="28dp" />
+
+		<LinearLayout
+			android:id="@+id/sheetSurface"
+			android:layout_width="match_parent"
+			android:layout_height="0dp"
+			android:layout_marginTop="-1dp"
+			android:layout_weight="1"
+			android:background="?attr/colorSurface"
+			android:clipChildren="false"
+			android:orientation="vertical">
+
+			<LinearLayout
+				android:id="@+id/sheetHeader"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:orientation="vertical">
+
+				<View
+					android:id="@+id/sheetDragHandle"
+					android:layout_width="36dp"
+					android:layout_height="4dp"
+					android:layout_gravity="center_horizontal"
+					android:layout_marginTop="6dp"
+					android:layout_marginBottom="2dp"
+					android:background="@drawable/bg_details_drag_handle" />
+
+				<LinearLayout
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:baselineAligned="false"
+					android:gravity="center_vertical"
+					android:orientation="horizontal"
+					android:paddingStart="20dp"
+					android:paddingTop="2dp"
+					android:paddingEnd="8dp"
+					android:paddingBottom="2dp">
+
+					<TextView
+						android:id="@+id/sheetTitle"
+						android:layout_width="0dp"
+						android:layout_height="wrap_content"
+						android:layout_weight="1"
+						android:ellipsize="end"
+						android:singleLine="true"
+						android:text="@string/episodes"
+						android:textAppearance="?attr/textAppearanceTitleLarge" />
+
+					<ImageButton
+						android:id="@+id/sheetClose"
+						android:layout_width="48dp"
+						android:layout_height="48dp"
+						android:background="?attr/selectableItemBackgroundBorderless"
+						android:contentDescription="@string/close"
+						android:padding="12dp"
+						android:tooltipText="@string/close"
+						app:srcCompat="?attr/actionModeCloseDrawable"
+						app:tint="?attr/colorOnSurface" />
+
+				</LinearLayout>
+
+			</LinearLayout>
+
+			<com.google.android.material.appbar.MaterialToolbar
+				android:id="@+id/toolbar"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content">
+
+				<com.google.android.material.tabs.TabLayout
+					android:id="@+id/tabs"
+					style="?attr/tabSecondaryStyle"
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:layout_gravity="start|center_vertical"
+					android:background="@null"
+					app:tabGravity="start"
+					app:tabIndicator="@drawable/bg_tab_pill"
+					app:tabIndicatorAnimationMode="fade"
+					app:tabIndicatorColor="?attr/colorSurfaceDim"
+					app:tabIndicatorFullWidth="true"
+					app:tabIndicatorGravity="stretch"
+					app:tabInlineLabel="true"
+					app:tabMinWidth="0dp"
+					app:tabMode="scrollable"
+					app:tabUnboundedRipple="true" />
+
+			</com.google.android.material.appbar.MaterialToolbar>
+
+			<org.draken.usanami.core.ui.widgets.TouchBlockLayout
+				android:id="@+id/layoutTouchBlock"
+				android:layout_width="match_parent"
+				android:layout_height="0dp"
+				android:layout_weight="1">
+
+				<androidx.viewpager2.widget.ViewPager2
+					android:id="@+id/pager"
+					android:layout_width="match_parent"
+					android:layout_height="match_parent" />
+
+			</org.draken.usanami.core.ui.widgets.TouchBlockLayout>
+
+		</LinearLayout>
+
+	</LinearLayout>
+
+</FrameLayout>

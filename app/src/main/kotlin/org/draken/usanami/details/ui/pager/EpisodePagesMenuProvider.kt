@@ -12,7 +12,6 @@ import com.google.android.material.slider.Slider
 import com.google.android.material.slider.TickVisibilityMode
 import org.draken.usanami.R
 import org.draken.usanami.core.prefs.AppSettings
-import org.draken.usanami.core.ui.sheet.BaseAdaptiveSheet
 import org.draken.usanami.core.util.ext.setValueRounded
 import org.draken.usanami.core.util.progress.IntPercentLabelFormatter
 import org.draken.usanami.details.ui.pager.EpisodesPagesSheet.Companion.TAB_BOOKMARKS
@@ -20,9 +19,15 @@ import org.draken.usanami.details.ui.pager.EpisodesPagesSheet.Companion.TAB_CHAP
 import org.draken.usanami.details.ui.pager.EpisodesPagesSheet.Companion.TAB_PAGES
 import java.lang.ref.WeakReference
 
+/** Lets the episodes menu lock the surrounding sheet (inline or dialog) while a search/slider is open. */
+interface EpisodesSheetController {
+	fun expandAndLock()
+	fun unlock()
+}
+
 class EpisodePagesMenuProvider(
 	private val viewModel: EpisodesPagesViewModel,
-	private val sheet: BaseAdaptiveSheet<*>,
+	private val sheet: EpisodesSheetController,
 	private val pager: ViewPager2,
 	private val settings: AppSettings,
 ) : OnBackPressedCallback(false), MenuProvider, SearchView.OnQueryTextListener, MenuItem.OnActionExpandListener,

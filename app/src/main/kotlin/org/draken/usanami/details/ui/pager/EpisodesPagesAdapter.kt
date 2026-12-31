@@ -1,6 +1,7 @@
 package org.draken.usanami.details.ui.pager
 
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentActivity
 import androidx.viewpager2.adapter.FragmentStateAdapter
 import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayoutMediator
@@ -9,12 +10,28 @@ import org.draken.usanami.details.ui.pager.bookmarks.BookmarksFragment
 import org.draken.usanami.details.ui.pager.episodes.EpisodesFragment
 import org.draken.usanami.details.ui.pager.pages.PagesFragment
 
-class EpisodesPagesAdapter(
-	fragment: Fragment,
-	val isPagesTabEnabled: Boolean,
-	private val isClassicUi: Boolean,
-) : FragmentStateAdapter(fragment),
-	TabLayoutMediator.TabConfigurationStrategy {
+class EpisodesPagesAdapter : FragmentStateAdapter, TabLayoutMediator.TabConfigurationStrategy {
+
+	val isPagesTabEnabled: Boolean
+	private val isClassicUi: Boolean
+
+	constructor(
+		fragment: Fragment,
+		isPagesTabEnabled: Boolean,
+		isClassicUi: Boolean,
+	) : super(fragment) {
+		this.isPagesTabEnabled = isPagesTabEnabled
+		this.isClassicUi = isClassicUi
+	}
+
+	constructor(
+		activity: FragmentActivity,
+		isPagesTabEnabled: Boolean,
+		isClassicUi: Boolean,
+	) : super(activity) {
+		this.isPagesTabEnabled = isPagesTabEnabled
+		this.isClassicUi = isClassicUi
+	}
 
 	override fun getItemCount(): Int = if (isPagesTabEnabled) 3 else 2
 
