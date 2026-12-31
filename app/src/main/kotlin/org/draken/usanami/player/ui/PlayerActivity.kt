@@ -79,6 +79,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 
 	private var isPipSupported = false
 	private var isLandscape = false
+	private var isFullscreen = false
 	private val touchSlop by lazy { ViewConfiguration.get(this).scaledTouchSlop }
 	private var originalOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
 
@@ -199,6 +200,8 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 
 	private fun bindUi() {
 		isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+		// Landscape player is always fullscreen; portrait fullscreen is entered explicitly.
+		if (isLandscape) isFullscreen = true
 		reducedMotion = isReducedMotionEnabled()
 		inlineEpisodesController = null
 		sideSheetController = null
@@ -222,13 +225,19 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 
 		applyNamiSurfaceTints()
 
-		if (isLandscape) {
+		if (isFullscreen) {
 			b.contentScroll.visibility = View.GONE
 			b.bottomBar.chipScroll.visibility = View.VISIBLE
 			b.bottomBar.btnFullscreenIcon.setIconResource(R.drawable.ic_p_fullscreen_exit)
 			b.bottomBar.btnFullscreenIcon.contentDescription = getString(R.string.player_exit_fullscreen)
 			b.waveEdge.visibility = View.GONE
 			b.waveEdge.setActive(false)
+			if (!isLandscape) {
+				val lp = b.videoContainer.layoutParams
+				lp.height = ViewGroup.LayoutParams.MATCH_PARENT
+				b.videoContainer.layoutParams = lp
+				compactChipRow()
+			}
 		} else {
 			b.contentScroll.visibility = View.VISIBLE
 			b.bottomBar.chipScroll.visibility = View.GONE
@@ -312,6 +321,16 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		}
 	}
 
+	/** Portrait fullscreen is narrower than landscape; tighten chip padding so all six fit. */
+	private fun compactChipRow() {
+		val row = viewBinding.bottomBar.chipScroll.getChildAt(0) as? ViewGroup ?: return
+		val pad = dp(8)
+		for (i in 0 until row.childCount) {
+			val child = row.getChildAt(i)
+			child.setPadding(pad, child.paddingTop, pad, child.paddingBottom)
+		}
+	}
+
 	private fun setupWaveEdge() {
 		val wave = viewBinding.waveEdge
 		wave.fillColor = pageBackgroundColor()
@@ -327,7 +346,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 	private fun updateWaveState() {
 		if (!hasViewBinding()) return
 		val wave = viewBinding.waveEdge
-		if (isLandscape) {
+		if (isFullscreen) {
 			wave.setActive(false)
 			return
 		}
@@ -342,7 +361,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		val b = viewBinding
 		val previewLp = b.seekPreviewCard.layoutParams as? FrameLayout.LayoutParams
 		if (previewLp != null) {
-			previewLp.bottomMargin = if (isLandscape) dp(110) else dp(74)
+			previewLp.bottomMargin = if (isFullscreen) dp(110) else dp(74)
 			b.seekPreviewCard.layoutParams = previewLp
 		}
 		val thumbLp = b.previewThumbCard.layoutParams
@@ -354,7 +373,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 
 		val holdLp = b.holdSpeedPill.layoutParams as? FrameLayout.LayoutParams
 		if (holdLp != null) {
-			holdLp.topMargin = if (isLandscape) dp(70) else dp(44)
+			holdLp.topMargin = if (isFullscreen) dp(70) else dp(44)
 			b.holdSpeedPill.layoutParams = holdLp
 		}
 
@@ -401,6 +420,9 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		dismissTransientSheets()
 		controlsVisible = false
 		bindUi()
+		if (!newLandscape && !isFullscreen && requestedOrientation != originalOrientation) {
+			requestedOrientation = originalOrientation
+		}
 	}
 
 	private fun dismissTransientSheets() {
@@ -438,7 +460,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 
 	private fun applyOrientationInsets() {
 		val root = viewBinding.root
-		if (!isLandscape) {
+		if (!isFullscreen) {
 			ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
 				val bars = insets.getInsets(
 					WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
@@ -489,7 +511,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 
 	private fun applySystemBars() {
 		val controller = WindowInsetsControllerCompat(window, window.decorView)
-		if (isLandscape) {
+		if (isFullscreen) {
 			controller.systemBarsBehavior =
 				WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
 			controller.hide(WindowInsetsCompat.Type.systemBars())
@@ -557,7 +579,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		}
 
 		bottom.btnFullscreenIcon.setOnClickListener {
-			if (isLandscape) exitFullscreen() else enterFullscreen()
+			if (isFullscreen) exitFullscreen() else enterFullscreen()
 		}
 
 		viewBinding.topBar.btnTopBookmark?.let { btn ->
@@ -625,7 +647,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 
 	private fun setupPortraitContent() {
 		val content = viewBinding.playerContent
-		if (isLandscape) {
+		if (isFullscreen) {
 			inlineEpisodesController = null
 			return
 		}
@@ -781,7 +803,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 	}
 
 	private fun refreshWave() {
-		if (hasViewBinding() && !isLandscape) viewBinding.waveEdge.refresh()
+		if (hasViewBinding() && !isFullscreen) viewBinding.waveEdge.refresh()
 	}
 
 	private fun setupPlayerListeners() {
@@ -1090,7 +1112,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			viewBinding.bufferingIndicator.visibility = View.GONE
 		} else {
 			viewBinding.btnUnlock.visibility = View.GONE
-			if (!isLandscape && !viewModel.isInPipMode.value) {
+			if (!isFullscreen && !viewModel.isInPipMode.value) {
 				viewBinding.contentScroll.visibility = View.VISIBLE
 			}
 			updateBufferingState(player?.playbackState == Player.STATE_BUFFERING)
@@ -1402,7 +1424,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 
 	private fun updateFullscreenDrag(event: MotionEvent) {
 		val dy = event.y - gestureStartY
-		val rawDistance = if (isLandscape) dy else -dy
+		val rawDistance = if (isFullscreen) dy else -dy
 		val distance = (rawDistance - touchSlop).coerceAtLeast(0f)
 		val indicator = viewBinding.gestureIndicator
 		if (distance <= 0f) {
@@ -1415,7 +1437,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		val eased = ratio * ratio * (3f - 2f * ratio)
 		applyFullscreenDragTransform(eased * FULLSCREEN_DRAG_MAX_PROGRESS)
 		indicator.text = getString(
-			if (isLandscape) R.string.player_gesture_fullscreen_exit else R.string.player_gesture_fullscreen_enter,
+			if (isFullscreen) R.string.player_gesture_fullscreen_exit else R.string.player_gesture_fullscreen_enter,
 		)
 		indicator.visibility = View.VISIBLE
 	}
@@ -1423,12 +1445,12 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 	private fun finishFullscreenDrag(event: MotionEvent, cancelled: Boolean) {
 		if (!hasViewBinding()) return
 		val dy = event.y - gestureStartY
-		val rawDistance = if (isLandscape) dy else -dy
+		val rawDistance = if (isFullscreen) dy else -dy
 		val distance = (rawDistance - touchSlop).coerceAtLeast(0f)
 		viewBinding.gestureIndicator.visibility = View.GONE
 		if (!cancelled && distance >= fullscreenDragThreshold()) {
 			resetFullscreenDragTransform(animated = false)
-			if (isLandscape) exitFullscreen() else enterFullscreen()
+			if (isFullscreen) exitFullscreen() else enterFullscreen()
 		} else {
 			resetFullscreenDragTransform(animated = true)
 		}
@@ -1447,7 +1469,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		pv.translationY = 0f
 		pv.pivotX = w / 2f
 		pv.pivotY = h
-		val scale = if (isLandscape) {
+		val scale = if (isFullscreen) {
 			(1f - FULLSCREEN_DRAG_SHRINK_FACTOR * progress).coerceAtLeast(0.78f)
 		} else {
 			1f + FULLSCREEN_DRAG_ZOOM_FACTOR * progress
@@ -2282,13 +2304,13 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 	private fun onEpisodesPillClick() {
 		if (isLandscape) {
 			openSideSheet()
-		} else {
+		} else if (!isFullscreen) {
 			scrollToInlineEpisodes()
 		}
 	}
 
 	private fun scrollToInlineEpisodes() {
-		if (isLandscape) return
+		if (isFullscreen) return
 		val scroll = viewBinding.contentScroll
 		val target = viewBinding.playerContent.episodesPanel.root
 		scroll.post {
@@ -2359,17 +2381,32 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 	// ───── Fullscreen / orientation ─────
 
 	private fun enterFullscreen() {
-		if (isLandscape) return
+		if (isFullscreen) return
+		isFullscreen = true
 		requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
 	}
 
 	private fun exitFullscreen() {
-		if (!isLandscape) return
-		requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-		showControls()
+		if (!isFullscreen) return
+		isFullscreen = false
+		if (isLandscape) {
+			requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+			showControls()
+		} else {
+			dismissTransientSheets()
+			controlsVisible = false
+			bindUi()
+			showControls()
+			requestedOrientation = originalOrientation
+		}
 	}
 
+	/** Toggles portrait/landscape while keeping the player in fullscreen mode. */
 	private fun rotateScreen() {
+		if (!isFullscreen) {
+			enterFullscreen()
+			return
+		}
 		requestedOrientation = if (isLandscape) {
 			ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
 		} else {
@@ -2443,7 +2480,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		if (!hasViewBinding()) return
 		val b = viewBinding
 		val lp = b.videoContainer.layoutParams
-		val targetHeight = if (inPip || isLandscape) {
+		val targetHeight = if (inPip || isFullscreen) {
 			ViewGroup.LayoutParams.MATCH_PARENT
 		} else {
 			ViewGroup.LayoutParams.WRAP_CONTENT
@@ -2452,7 +2489,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			lp.height = targetHeight
 			b.videoContainer.layoutParams = lp
 		}
-		if (!isLandscape) {
+		if (!isFullscreen) {
 			b.waveEdge.visibility = if (inPip) View.GONE else View.VISIBLE
 			if (!inPip) applyVideoAspectRatio()
 		}
