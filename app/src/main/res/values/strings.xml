@@ -1151,4 +1151,7 @@
 	<string name="player_rating_badge">★ %1$s</string>
 	<string name="player_episode_short">Episode %1$s</string>
 	<string name="player_gesture_seek_hint">Drag to seek</string>
+	<string name="player_captcha_required">This source requires a CAPTCHA. Solve it in the browser, then tap Retry.</string>
+	<string name="player_captcha_solved">CAPTCHA solved. Tap Retry to reload the video.</string>
+	<string name="player_captcha_cancelled">CAPTCHA not completed. Solve it or tap Retry to try again.</string>
 </resources>

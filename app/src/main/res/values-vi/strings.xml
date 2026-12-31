@@ -1187,4 +1187,7 @@
     <string name="hardware_acceleration_summary">Dùng giải mã phần cứng khi phát video</string>
     <string name="subtitle_use_default">Dùng phụ đề hệ thống</string>
     <string name="subtitle_use_default_summary">Dùng cài đặt phụ đề hệ thống khi phát video</string>
+    <string name="player_captcha_required">Nguồn này yêu cầu xác thực CAPTCHA. Hãy giải trong trình duyệt rồi nhấn Thử lại.</string>
+    <string name="player_captcha_solved">Đã giải CAPTCHA. Nhấn Thử lại để tải lại video.</string>
+    <string name="player_captcha_cancelled">Chưa hoàn tất xác thực CAPTCHA. Hãy xác thực hoặc nhấn Thử lại.</string>
 </resources>

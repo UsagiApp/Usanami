@@ -37,6 +37,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.doOnLayout
 import androidx.core.view.updatePadding
+import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
@@ -49,7 +50,9 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import com.google.android.material.color.DynamicColors
 import com.google.android.material.color.DynamicColorsOptions
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 import org.draken.usanami.R
+import org.draken.usanami.core.exceptions.CloudFlareProtectedException
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.core.ui.BaseFullscreenActivity
 import org.draken.usanami.core.util.ext.getThemeColor
@@ -113,6 +116,8 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 	private var speedBeforeHold = 1.0f
 	private var lastVideoError: String? = null
 	private var videoErrorExpanded = false
+	private var currentCaptchaError: CloudFlareProtectedException? = null
+	private var captchaSolving = false
 
 	// Touch gesture state machine
 	private var gestureMode = GESTURE_NONE
@@ -260,6 +265,10 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		applySystemBars()
 		applySubtitleStyle()
 		viewBinding.videoError.btnErrorMore.setOnClickListener { toggleVideoErrorExpanded() }
+		viewBinding.videoError.btnErrorRetry.setOnClickListener { retryVideo() }
+		viewBinding.videoError.btnErrorResolve.setOnClickListener {
+			currentCaptchaError?.let(::solveCaptcha)
+		}
 		lastVideoError?.let { showVideoError(it) }
 		if (viewModel.isLocked.value) {
 			updateLockUi()
@@ -738,12 +747,20 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		viewModel.onError.observeEvent(this) { error ->
 			showVideoError(error)
 		}
+		viewModel.onCaptchaRequired.observeEvent(this) { error ->
+			showVideoError(getString(R.string.player_captcha_required), captchaError = error)
+			solveCaptcha(error)
+		}
 	}
 
 	// ───── In-video error overlay ─────
 
-	private fun showVideoError(detail: String) {
+	private fun showVideoError(
+		detail: String,
+		captchaError: CloudFlareProtectedException? = null,
+	) {
 		lastVideoError = detail
+		currentCaptchaError = captchaError
 		videoErrorExpanded = false
 		val err = viewBinding.videoError
 		err.tvErrorDetail.text = detail
@@ -751,6 +768,9 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		err.tvErrorDetail.visibility = View.VISIBLE
 		err.svErrorFull.visibility = View.GONE
 		err.btnErrorMore.setText(R.string.player_error_more)
+		err.btnErrorResolve.visibility = if (captchaError != null) View.VISIBLE else View.GONE
+		err.btnErrorResolve.isEnabled = !captchaSolving
+		err.btnErrorRetry.isEnabled = !captchaSolving
 		err.videoErrorOverlay.visibility = View.VISIBLE
 		viewBinding.bufferingIndicator.visibility = View.GONE
 		hideAllGestureOverlays()
@@ -762,6 +782,40 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		err.tvErrorDetail.visibility = if (videoErrorExpanded) View.GONE else View.VISIBLE
 		err.svErrorFull.visibility = if (videoErrorExpanded) View.VISIBLE else View.GONE
 		err.btnErrorMore.setText(if (videoErrorExpanded) R.string.player_error_less else R.string.player_error_more)
+	}
+
+	/** Opens the WebView captcha screen; on return the user reloads the video manually. */
+	private fun solveCaptcha(error: CloudFlareProtectedException) {
+		if (captchaSolving) return
+		captchaSolving = true
+		updateErrorActions()
+		lifecycleScope.launch {
+			val resolved = runCatching { exceptionResolver.resolve(error) }.getOrDefault(false)
+			captchaSolving = false
+			if (!hasViewBinding()) return@launch
+			updateErrorActions()
+			if (resolved) {
+				showVideoError(getString(R.string.player_captcha_solved))
+			} else if (currentCaptchaError === error) {
+				showVideoError(getString(R.string.player_captcha_cancelled), captchaError = error)
+			}
+		}
+	}
+
+	private fun updateErrorActions() {
+		val err = viewBinding.videoError
+		err.btnErrorResolve.isEnabled = !captchaSolving
+		err.btnErrorRetry.isEnabled = !captchaSolving
+	}
+
+	private fun retryVideo() {
+		if (captchaSolving) return
+		player?.stop()
+		if (viewModel.retryCurrent()) {
+			currentCaptchaError = null
+			lastVideoError = null
+			viewBinding.videoError.videoErrorOverlay.visibility = View.GONE
+		}
 	}
 
 	private fun refreshAllState() {
@@ -792,6 +846,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			setupPlayerListeners()
 		}
 		lastVideoError = null
+		currentCaptchaError = null
 		viewBinding.videoError.videoErrorOverlay.visibility = View.GONE
 		player?.setMediaItem(mediaItem)
 		player?.prepare()

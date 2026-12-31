@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import org.draken.usanami.core.exceptions.CloudFlareProtectedException
 import org.draken.usanami.core.model.parcelable.ParcelableMedia
 import org.draken.usanami.core.nav.AppRouter
 import org.draken.usanami.core.parser.MediaRepository
@@ -67,6 +68,7 @@ class PlayerViewModel @Inject constructor(
 ) : ViewModel() {
 
 	val onError = MutableEventFlow<String>()
+	val onCaptchaRequired = MutableEventFlow<CloudFlareProtectedException>()
 
 	private val _mediaItem = MutableStateFlow<MediaItem?>(null)
 	val mediaItem: StateFlow<MediaItem?> = _mediaItem
@@ -695,6 +697,8 @@ class PlayerViewModel @Inject constructor(
 					repo.getVideoServers(episode)
 				} catch (e: CancellationException) {
 					throw e
+				} catch (e: CloudFlareProtectedException) {
+					throw e
 				} catch (_: Throwable) {
 					emptyList()
 				}
@@ -750,6 +754,9 @@ class PlayerViewModel @Inject constructor(
 				}
 			} catch (e: CancellationException) {
 				throw e
+			} catch (e: CloudFlareProtectedException) {
+				Log.w("PlayerVM", "captcha required for ${item.title}", e)
+				onCaptchaRequired.call(e)
 			} catch (e: Throwable) {
 				Log.w("PlayerVM", "playIndex failed for ${item.title}", e)
 				onError.call(formatErrorDetail(e, ERROR_NO_VIDEO))
@@ -757,6 +764,14 @@ class PlayerViewModel @Inject constructor(
 				if (_currentIndex.value == index) _isLoading.value = false
 			}
 		}
+	}
+
+	/** Reloads the current episode after a failure or captcha, keeping the saved server. */
+	fun retryCurrent(): Boolean {
+		val index = _currentIndex.value
+		if (index !in _episodes.value.indices) return false
+		playIndex(index)
+		return true
 	}
 
 	/**

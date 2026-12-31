@@ -9,6 +9,21 @@ import tsuki.network.CloudFlareHelper
 
 private const val LOOP_COUNTER = 5
 
+private val CHALLENGE_CHECK_JS = """
+(() => {
+  const title = (document.title || '').toLowerCase();
+  const text = ((document.body && document.body.innerText) || '').toLowerCase();
+  const marker = document.querySelector('#challenge-form, #challenge-running, #challenge-stage, #cf-wrapper, #turnstile-wrapper, .cf-turnstile, iframe[src*="challenges.cloudflare.com"]');
+  const challenge = !!marker ||
+    title.includes('just a moment') ||
+    title.includes('attention required') ||
+    text.includes('verify you are human') ||
+    text.includes('checking your browser') ||
+    text.includes('needs to review the security of your connection');
+  return !challenge;
+})()
+""".trimIndent()
+
 class CloudFlareClient(
 	private val cookieJar: MutableCookieJar,
 	private val callback: CloudFlareCallback,
@@ -18,6 +33,7 @@ class CloudFlareClient(
 
 	private val oldClearance = getClearance()
 	private var counter = 0
+	private var passed = false
 
 	override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
 		super.onPageStarted(view, url, favicon)
@@ -32,6 +48,7 @@ class CloudFlareClient(
 	override fun onPageFinished(webView: WebView, url: String) {
 		super.onPageFinished(webView, url)
 		callback.onPageLoaded()
+		checkPageReady(webView, url)
 	}
 
 	fun reset() {
@@ -39,9 +56,10 @@ class CloudFlareClient(
 	}
 
 	private fun checkClearance() {
+		if (passed) return
 		val clearance = getClearance()
 		if (clearance != null && clearance != oldClearance) {
-			callback.onCheckPassed()
+			markPassed()
 		} else {
 			counter++
 			if (counter >= LOOP_COUNTER) {
@@ -49,6 +67,29 @@ class CloudFlareClient(
 				callback.onLoopDetected()
 			}
 		}
+	}
+
+	/**
+	 * Some sites let the WebView pass Cloudflare immediately (for example because it
+	 * sends browser client hints) without issuing a new cf_clearance cookie. Once the
+	 * loaded document is no longer a challenge page, treat it as solved so the user
+	 * returns to the player and reloads manually.
+	 */
+	private fun checkPageReady(webView: WebView, url: String) {
+		if (passed || (!url.startsWith("http://", ignoreCase = true) && !url.startsWith("https://", ignoreCase = true))) {
+			return
+		}
+		webView.evaluateJavascript(CHALLENGE_CHECK_JS) { result ->
+			if (!passed && result == "true") {
+				markPassed()
+			}
+		}
+	}
+
+	private fun markPassed() {
+		if (passed) return
+		passed = true
+		callback.onCheckPassed()
 	}
 
 	private fun getClearance() = CloudFlareHelper.getClearanceCookie(cookieJar, targetUrl)
