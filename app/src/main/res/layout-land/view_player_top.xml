@@ -21,7 +21,7 @@
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
 		android:layout_marginStart="56dp"
-		android:layout_marginEnd="200dp"
+		android:layout_marginEnd="260dp"
 		android:orientation="vertical">
 
 		<TextView
@@ -92,6 +92,16 @@
 			android:layout_width="wrap_content"
 			android:layout_height="34dp"
 			android:layout_marginEnd="8dp" />
+
+		<com.google.android.material.materialswitch.MaterialSwitch
+			android:id="@+id/switchAutoplay"
+			android:layout_width="42dp"
+			android:layout_height="42dp"
+			android:layout_marginEnd="4dp"
+			android:contentDescription="@string/autoplay_next"
+			android:scaleX="0.93"
+			android:scaleY="0.93"
+			android:tooltipText="@string/autoplay_next" />
 
 		<com.google.android.material.button.MaterialButton
 			android:id="@+id/btnTopBookmark"

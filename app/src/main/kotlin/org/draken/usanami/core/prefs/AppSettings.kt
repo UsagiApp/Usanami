@@ -738,6 +738,10 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		get() = prefs.getBoolean(KEY_PLAYER_EPISODES_REVERSED, false)
 		set(value) = prefs.edit { putBoolean(KEY_PLAYER_EPISODES_REVERSED, value) }
 
+	var isAutoplayNext: Boolean
+		get() = prefs.getBoolean(KEY_PLAYER_AUTOPLAY_NEXT, true)
+		set(value) = prefs.edit { putBoolean(KEY_PLAYER_AUTOPLAY_NEXT, value) }
+
 	init {
 		migrateBackdropBlur()
 	}
@@ -922,6 +926,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_PLAYER_EPISODES_GRID = "player_episodes_grid"
 		const val KEY_PLAYER_EPISODES_FILTER = "player_episodes_filter"
 		const val KEY_PLAYER_EPISODES_REVERSED = "player_episodes_reversed"
+		const val KEY_PLAYER_AUTOPLAY_NEXT = "player_autoplay_next"
 
 		// keys for non-persistent preferences
 		const val KEY_APP_VERSION = "app_version"

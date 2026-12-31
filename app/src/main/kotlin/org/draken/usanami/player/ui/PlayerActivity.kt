@@ -510,6 +510,10 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		top.btnBack.setOnClickListener { handleBackPressed() }
 		top.btnPip.visibility = if (isPipSupported) View.VISIBLE else View.GONE
 		top.btnPip.setOnClickListener { enterPipMode() }
+		top.switchAutoplay.isChecked = settings.isAutoplayNext
+		top.switchAutoplay.setOnCheckedChangeListener { _, checked ->
+			settings.isAutoplayNext = checked
+		}
 		top.btnDownload.setOnClickListener { onDownloadClicked() }
 		top.episodesPill.root.setOnClickListener { onEpisodesPillClick() }
 
@@ -582,6 +586,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		val top = viewBinding.topBar
 		top.root.touchDelegate = TouchDelegateGroup(top.root).apply {
 			addHitArea(top.btnBack, min)
+			addHitArea(top.switchAutoplay, min)
 			addHitArea(top.btnPip, min)
 			addHitArea(top.btnDownload, min)
 		}
@@ -777,7 +782,13 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 				if (playbackState == Player.STATE_READY) refreshTracks()
 				if (playbackState == Player.STATE_ENDED) {
 					viewModel.onEpisodeEnded()
-					if (viewModel.isLocked.value) updateLockUi() else showControls()
+					if (settings.isAutoplayNext && viewModel.hasNext()) {
+						viewModel.playNext()
+					} else if (viewModel.isLocked.value) {
+						updateLockUi()
+					} else {
+						showControls()
+					}
 				}
 				updatePlayPauseState()
 				updateWaveState()
