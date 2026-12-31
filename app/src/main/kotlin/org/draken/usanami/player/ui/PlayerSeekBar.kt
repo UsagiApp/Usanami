@@ -61,6 +61,14 @@ class PlayerSeekBar @JvmOverloads constructor(
 			}
 		}
 
+	var showHandle: Boolean = true
+		set(value) {
+			if (field != value) {
+				field = value
+				invalidate()
+			}
+		}
+
 	var previewActive: Boolean = false
 		private set
 
@@ -84,22 +92,25 @@ class PlayerSeekBar @JvmOverloads constructor(
 		val trackHalf = (if (previewActive) previewTrackHeight else normalTrackHeight) / 2f
 		val top = cy - trackHalf
 		val bottom = cy + trackHalf
-		val usable = (w - handleWidth).coerceAtLeast(1f)
+		val startInset = if (showHandle) handleHalf else 0f
+		val usable = if (showHandle) (w - handleWidth).coerceAtLeast(1f) else w
 
 		trackPaint.color = inactiveColor
 		canvas.drawRoundRect(0f, top, w, bottom, trackHalf, trackHalf, trackPaint)
 
 		if (bufferedProgress > 0f) {
-			val bufferedRight = handleHalf + bufferedProgress * usable
+			val bufferedRight = startInset + bufferedProgress * usable
 			trackPaint.color = bufferedColor
 			canvas.drawRoundRect(0f, top, bufferedRight, bottom, trackHalf, trackHalf, trackPaint)
 		}
 
-		val activeRight = handleHalf + progress * usable
+		val activeRight = startInset + progress * usable
 		trackPaint.color = activeColor
 		canvas.drawRoundRect(0f, top, activeRight, bottom, trackHalf, trackHalf, trackPaint)
 
-		drawTeardrop(canvas, activeRight, cy)
+		if (showHandle) {
+			drawTeardrop(canvas, activeRight, cy)
+		}
 	}
 
 	private fun drawTeardrop(canvas: Canvas, cx: Float, cy: Float) {
@@ -158,8 +169,9 @@ class PlayerSeekBar @JvmOverloads constructor(
 	}
 
 	private fun updateFromTouch(x: Float) {
-		val usable = (width - handleWidth).coerceAtLeast(1f)
-		val fraction = ((x - handleHalf) / usable).coerceIn(0f, 1f)
+		val usable = if (showHandle) (width - handleWidth).coerceAtLeast(1f) else width.toFloat().coerceAtLeast(1f)
+		val startInset = if (showHandle) handleHalf else 0f
+		val fraction = ((x - startInset) / usable).coerceIn(0f, 1f)
 		progress = fraction
 		onSeekProgress?.invoke(fraction)
 	}

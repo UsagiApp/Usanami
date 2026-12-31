@@ -3,13 +3,9 @@ package org.draken.usanami.details.ui
 import android.annotation.SuppressLint
 import android.app.assist.AssistContent
 import android.content.Context
-import android.content.res.ColorStateList
 import android.graphics.drawable.Drawable
-import android.graphics.drawable.InsetDrawable
-import android.graphics.drawable.RippleDrawable
 import android.os.Build
 import android.os.Bundle
-import android.text.SpannedString
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -17,9 +13,9 @@ import android.view.ViewTreeObserver
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.core.graphics.ColorUtils
-import androidx.core.text.buildSpannedString
-import androidx.core.text.inSpans
+import android.graphics.Rect
+import androidx.appcompat.widget.PopupMenu
+import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.text.method.LinkMovementMethodCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -28,7 +24,6 @@ import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
-import androidx.core.view.updatePaddingRelative
 import androidx.core.widget.NestedScrollView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import androidx.transition.TransitionManager
@@ -41,9 +36,12 @@ import coil3.request.lifecycle
 import coil3.request.transformations
 import coil3.size.Precision
 import coil3.transform.RoundedCornersTransformation
-import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.color.MaterialColors
+import androidx.core.view.updatePaddingRelative
+import androidx.core.text.buildSpannedString
+import androidx.core.text.inSpans
 import com.google.android.material.chip.Chip
-import com.google.android.material.shape.MaterialShapeDrawable
+import androidx.core.view.marginBottom
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
@@ -60,6 +58,7 @@ import org.draken.usanami.core.model.UnknownMediaSource
 import org.draken.usanami.core.model.getSummary
 import org.draken.usanami.core.model.getTitle
 import org.draken.usanami.core.model.titleResId
+import org.draken.usanami.core.nav.AppRouter
 import org.draken.usanami.core.nav.ReaderIntent
 import org.draken.usanami.core.nav.router
 import org.draken.usanami.core.os.AppShortcutManager
@@ -72,7 +71,6 @@ import org.draken.usanami.core.ui.image.FaviconDrawable
 import org.draken.usanami.core.ui.image.TextDrawable
 import org.draken.usanami.core.ui.image.TextViewTarget
 import org.draken.usanami.core.ui.list.OnListItemClickListener
-import org.draken.usanami.core.ui.sheet.BottomSheetCollapseCallback
 import org.draken.usanami.core.ui.util.MenuInvalidator
 import org.draken.usanami.core.ui.util.ReversibleActionObserver
 import org.draken.usanami.core.ui.widgets.ChipsView
@@ -81,7 +79,6 @@ import org.draken.usanami.core.util.LocaleUtils
 import org.draken.usanami.core.util.ext.consume
 import org.draken.usanami.core.util.ext.copyToClipboard
 import org.draken.usanami.core.util.ext.drawableStart
-import org.draken.usanami.core.util.ext.end
 import org.draken.usanami.core.util.ext.enqueueWith
 import org.draken.usanami.core.util.ext.getQuantityStringSafe
 import org.draken.usanami.core.util.ext.isAnimationsEnabled
@@ -98,10 +95,11 @@ import org.draken.usanami.core.util.ext.toUriOrNull
 import org.draken.usanami.databinding.ActivityDetailsBinding
 import org.draken.usanami.databinding.LayoutDetailsTableBinding
 import org.draken.usanami.details.data.MediaDetails
-import org.draken.usanami.details.data.ReadingTime
 import org.draken.usanami.details.service.MediaPrefetchService
 import org.draken.usanami.details.ui.model.EpisodeListItem
 import org.draken.usanami.details.ui.model.HistoryInfo
+import org.draken.usanami.details.ui.pager.EpisodesPagesSheet
+import org.draken.usanami.details.ui.ReadButtonDelegate
 import org.draken.usanami.details.ui.scrobbling.ScrobblingItemDecoration
 import org.draken.usanami.details.ui.scrobbling.ScrollingInfoAdapter
 import org.draken.usanami.download.ui.worker.DownloadStartedObserver
@@ -121,6 +119,7 @@ import tsuki.util.toTitleCase
 import org.draken.usanami.scrobbling.common.domain.model.ScrobblingInfo
 import javax.inject.Inject
 import kotlin.math.roundToInt
+import java.util.Locale
 import com.google.android.material.R as materialR
 
 @AndroidEntryPoint
@@ -142,17 +141,24 @@ class DetailsActivity :
 	private val viewModel: DetailsViewModel by viewModels()
 	private lateinit var menuProvider: DetailsMenuProvider
 	private lateinit var infoBinding: LayoutDetailsTableBinding
+	private lateinit var readButtonDelegate: ReadButtonDelegate
 	private lateinit var backdropController: BackdropController
 	private var statusBarInset: Int = 0
 	private var faviconDisposable: Disposable? = null
+	private var isBannerCover = false
+	private var descriptionExpanded = false
+	private var lastHistoryInfo: HistoryInfo? = null
+	private var episodesLoading: Boolean = false
 
 	override val bottomSheet: View?
-		get() = viewBinding.containerBottomSheet
+		get() = null
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		setContentView(ActivityDetailsBinding.inflate(layoutInflater))
 		infoBinding = LayoutDetailsTableBinding.bind(viewBinding.root)
+		infoBinding.progress.showHandle = false
+		infoBinding.progress.isEnabled = false
 		WindowCompat.setDecorFitsSystemWindows(window, false)
 		enableEdgeToEdge()
 		WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = false
@@ -165,69 +171,71 @@ class DetailsActivity :
 			lifecycle = this,
 			settings = settings,
 		)
+		// Static wave edge on the details screen: drawn once, never animated.
+		viewBinding.waveEdge.fillColor = MaterialColors.getColor(
+			viewBinding.root,
+			materialR.attr.colorSurface,
+		)
 		viewBinding.scrollView.setOnScrollChangeListener(
 			NestedScrollView.OnScrollChangeListener { _, _, scrollY, _, _ ->
 				if (settings.isBackdropEnabled) {
 					viewBinding.backdropContainer.translationY = -scrollY.toFloat()
 				}
-				updateAppBarScrim(scrollY)
-				val titleView = viewBinding.textViewTitle
-				val loc = IntArray(2)
-				titleView.getLocationOnScreen(loc)
-				val titleBottom = loc[1] + titleView.height
-				viewBinding.appbar.getLocationOnScreen(loc)
-				val appBarBottom = loc[1] + viewBinding.appbar.height
-				supportActionBar?.setDisplayShowTitleEnabled(titleBottom < appBarBottom)
 			},
 		)
-		setDisplayHomeAsUp(isEnabled = true, showUpAsClose = false)
-		supportActionBar?.setDisplayShowTitleEnabled(false)
-		viewBinding.chipFavorite.setOnClickListener(this)
-		infoBinding.textViewLocal.setOnClickListener(this)
-		infoBinding.textViewSource.setOnClickListener(this)
 		viewBinding.imageViewCover.setOnClickListener(this)
-		viewBinding.backdropClickArea.setOnClickListener(this)
+		viewBinding.imageViewCover.addImageRequestListener(CoverRatioListener())
+		viewBinding.imageViewBanner.setOnClickListener(this)
+		viewBinding.chipFavorite.setOnClickListener(this)
+		viewBinding.btnDetailsBack.setOnClickListener { finishAfterTransition() }
+		viewBinding.btnDetailsShare.setOnClickListener { onShareClicked() }
+		viewBinding.btnDetailsDownload.setOnClickListener { onDownloadClicked() }
+		viewBinding.btnDetailsMore.setOnClickListener { showOverflowMenu() }
+		viewBinding.btnEpisodesList.setOnClickListener {
+			router.showEpisodePagesSheet(EpisodesPagesSheet.TAB_CHAPTERS, expanded = true)
+		}
+		viewBinding.btnDetailsBookmark.setOnClickListener {
+			router.showEpisodePagesSheet(EpisodesPagesSheet.TAB_BOOKMARKS, expanded = true)
+		}
+		(viewBinding.bottomBarContainer.layoutParams as? CoordinatorLayout.LayoutParams)?.behavior =
+			SwipeUpBehavior(this) {
+				router.showEpisodePagesSheet(EpisodesPagesSheet.TAB_CHAPTERS, expanded = true)
+			}
+		// Let touches on the empty part of the bar reach the behavior so its DOWN is
+		// not dropped before the swipe can be recognised.
+		viewBinding.bottomBarContainer.isClickable = true
+		viewBinding.bottomBarContainer.setOnClickListener {}
 		viewBinding.textViewTitle.setOnClickListener(this)
 		viewBinding.buttonDescriptionMore.setOnClickListener(this)
 		viewBinding.buttonScrobblingMore.setOnClickListener(this)
 		viewBinding.buttonRelatedMore.setOnClickListener(this)
 		viewBinding.textViewDescription.addOnLayoutChangeListener(this)
-		viewBinding.swipeRefreshLayout.setOnRefreshListener(this)
+		viewBinding.bottomBarContainer.addOnLayoutChangeListener(this)
 		viewBinding.textViewDescription.viewTreeObserver.addOnDrawListener(this)
-		infoBinding.textViewAuthor.movementMethod = LinkMovementMethodCompat.getInstance()
 		viewBinding.textViewDescription.movementMethod = LinkMovementMethodCompat.getInstance()
 		viewBinding.chipsTags.onChipClickListener = this
+		viewModel.tags.observe(this, ::onTagsChanged)
 		if (settings.isDescriptionExpanded) {
+			descriptionExpanded = true
 			viewBinding.textViewDescription.maxLines = Int.MAX_VALUE - 1
 		}
-		viewBinding.containerBottomSheet?.let { sheet ->
-			sheet.setOnClickListener(this)
-			sheet.addOnLayoutChangeListener(this)
-			onBackPressedDispatcher.addCallback(BottomSheetCollapseCallback(sheet))
-			BottomSheetBehavior.from(sheet).addBottomSheetCallback(
-				DetailsBottomSheetCallback(viewBinding.swipeRefreshLayout, checkNotNull(viewBinding.navbarDim)),
-			)
-		}
-		val appRouter = router
+		readButtonDelegate = ReadButtonDelegate(viewBinding.splitButtonRead, viewModel, router)
+		readButtonDelegate.attach(this)
 		viewModel.mangaDetails.filterNotNull().observe(this, ::onMediaUpdated)
 		viewModel.coverUrl.observe(this, ::loadCover)
 		viewModel.backdropUrl.observe(this, ::loadLargeCover)
 		viewModel.onMediaRemoved.observeEvent(this, ::onMediaRemoved)
-		viewModel.onError
-			.filterNot { appRouter.isEpisodePagesSheetShown() }
-			.observeEvent(
-				this,
-				DetailsErrorObserver(
-					activity = this,
-					snackbarHost = viewBinding.scrollView,
-					bottomSheet = viewBinding.containerBottomSheet,
-					viewModel = viewModel,
-					resolver = exceptionResolver,
-				),
-			)
-		viewModel.onActionDone
-			.filterNot { appRouter.isEpisodePagesSheetShown() }
-			.observeEvent(this, ReversibleActionObserver(viewBinding.scrollView))
+		viewModel.onError.observeEvent(
+			this,
+			DetailsErrorObserver(
+				activity = this,
+				snackbarHost = viewBinding.scrollView,
+				bottomSheet = null,
+				viewModel = viewModel,
+				resolver = exceptionResolver,
+			),
+		)
+		viewModel.onActionDone.observeEvent(this, ReversibleActionObserver(viewBinding.scrollView))
 		combine(viewModel.historyInfo, viewModel.isLoading, ::Pair).observe(this) {
 			onHistoryChanged(it.first, it.second)
 		}
@@ -236,14 +244,9 @@ class DetailsActivity :
 		viewModel.localSize.observe(this, ::onLocalSizeChanged)
 		viewModel.relatedMedia.observe(this, ::onRelatedMediaChanged)
 		viewModel.favouriteCategories.observe(this, ::onFavoritesChanged)
-		val menuInvalidator = MenuInvalidator(this)
-		viewModel.isStatsAvailable.observe(this, menuInvalidator)
-		viewModel.remoteMedia.observe(this, menuInvalidator)
-		viewModel.tags.observe(this, ::onTagsChanged)
 		viewModel.episodes.observe(this, PrefetchObserver(this))
-		viewModel.onDownloadStarted
-			.filterNot { appRouter.isEpisodePagesSheetShown() }
-			.observeEvent(this, DownloadStartedObserver(viewBinding.scrollView))
+		viewModel.episodes.observe(this) { refreshEpisodesRow() }
+		viewModel.onDownloadStarted.observeEvent(this, DownloadStartedObserver(viewBinding.scrollView))
 		menuProvider = DetailsMenuProvider(
 			activity = this,
 			viewModel = viewModel,
@@ -282,34 +285,26 @@ class DetailsActivity :
 				val manga = viewModel.getMediaOrNull() ?: return
 				router.showFavoriteDialog(manga)
 			}
-			R.id.imageView_cover -> {
-				val manga = viewModel.getMediaOrNull() ?: return
-				router.openImage(
-					url = viewModel.coverUrl.value ?: return,
-					source = manga.source,
-					preview = CoilMemoryCacheKey.from(viewBinding.imageViewCover),
-					anchor = v,
-				)
-			}
-			R.id.backdrop_click_area -> {
-				val manga = viewModel.getMediaOrNull() ?: return
-				router.openImage(
-					url = viewModel.backdropUrl.value ?: return,
-					source = manga.source,
-					preview = CoilMemoryCacheKey.from(viewBinding.backdrop),
-					anchor = v,
-				)
+			R.id.imageView_cover -> openCoverImage()
+			R.id.imageView_banner -> openCoverImage()
+			R.id.textView_title -> {
+				val title = viewModel.getMediaOrNull()?.title?.nullIfEmpty() ?: return
+				buildAlertDialog(this) {
+					setMessage(title)
+					setNegativeButton(R.string.close, null)
+					setPositiveButton(androidx.preference.R.string.copy) { _, _ ->
+						copyToClipboard(getString(R.string.content_type_media), title)
+					}
+				}.show()
 			}
 			R.id.button_description_more -> {
 				val tv = viewBinding.textViewDescription
 				if (tv.context.isAnimationsEnabled) {
 					tv.parentView?.let { TransitionManager.beginDelayedTransition(it) }
 				}
-				tv.maxLines = if (tv.maxLines in 1 until Integer.MAX_VALUE) {
-					Integer.MAX_VALUE
-				} else {
-					resources.getInteger(R.integer.details_description_lines)
-				}
+				descriptionExpanded = !descriptionExpanded
+				tv.maxLines = if (descriptionExpanded) Int.MAX_VALUE else DESCRIPTION_COLLAPSED_LINES
+				refreshDescriptionButton()
 			}
 			R.id.button_scrobbling_more -> {
 				router.showScrobblingSelectorSheet(
@@ -321,17 +316,41 @@ class DetailsActivity :
 				val manga = viewModel.getMediaOrNull() ?: return
 				router.openRelated(manga)
 			}
-			R.id.textView_title -> {
-				val title = viewModel.getMediaOrNull()?.title?.nullIfEmpty() ?: return
-				buildAlertDialog(this) {
-					setMessage(title)
-					setNegativeButton(R.string.close, null)
-					setPositiveButton(androidx.preference.R.string.copy) { _, _ ->
-						copyToClipboard(getString(R.string.content_type_media), title)
-					}
-				}.show()
-			}
 		}
+	}
+
+	private fun openCoverImage() {
+		val manga = viewModel.getMediaOrNull() ?: return
+		val url = viewModel.coverUrl.value ?: return
+		router.openImage(
+			url = url,
+			source = manga.source,
+			preview = CoilMemoryCacheKey.from(viewBinding.imageViewCover),
+			anchor = if (isBannerCover) viewBinding.imageViewBanner else viewBinding.imageViewCover,
+		)
+	}
+
+	private fun onShareClicked() {
+		val manga = viewModel.getMediaOrNull() ?: return
+		if (AppRouter.isShareSupported(manga)) {
+			router.showShareDialog(manga)
+		}
+	}
+
+	private fun onDownloadClicked() {
+		val manga = viewModel.getMediaOrNull() ?: return
+		router.showDownloadDialog(manga, viewBinding.scrollView)
+	}
+
+	private fun showOverflowMenu() {
+		val popup = PopupMenu(this, viewBinding.btnDetailsMore)
+		popup.menuInflater.inflate(R.menu.opt_details, popup.menu)
+		menuProvider.onPrepareMenu(popup.menu)
+		// Share and download already live as glass buttons on the hero top bar.
+		popup.menu.findItem(R.id.action_share)?.isVisible = false
+		popup.menu.findItem(R.id.action_save)?.isVisible = false
+		popup.setOnMenuItemClickListener { menuProvider.onMenuItemSelected(it) }
+		popup.show()
 	}
 
 	override fun onAuthorClick(author: String) {
@@ -351,72 +370,51 @@ class DetailsActivity :
 	override fun onRefresh() = viewModel.reload()
 
 	override fun onDraw() {
-		viewBinding.buttonDescriptionMore.isVisible = viewBinding.textViewDescription.maxLines == Int.MAX_VALUE ||
-			viewBinding.textViewDescription.isTextTruncated
+		refreshDescriptionButton()
 	}
 
 	override fun onLayoutChange(
 		v: View?, left: Int, top: Int, right: Int, bottom: Int,
 		oldLeft: Int, oldTop: Int, oldRight: Int, oldBottom: Int,
 	) {
-		viewBinding.containerBottomSheet?.let { sheet ->
-			val peekHeight = BottomSheetBehavior.from(sheet).peekHeight
-			if (viewBinding.scrollView.paddingBottom != peekHeight) {
-				viewBinding.scrollView.updatePadding(bottom = peekHeight)
+		if (v === viewBinding.bottomBarContainer) {
+			val padding = viewBinding.bottomBarContainer.height + viewBinding.bottomBarContainer.marginBottom + dp(12)
+			if (viewBinding.scrollView.paddingBottom != padding) {
+				viewBinding.scrollView.updatePadding(bottom = padding)
+			}
+			// Exclude the bar from the system back/home gesture so swiping up from it
+			// opens the episodes sheet instead of leaving the app.
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+				viewBinding.bottomBarContainer.systemGestureExclusionRects =
+					listOf(Rect(0, 0, viewBinding.bottomBarContainer.width, viewBinding.bottomBarContainer.height))
 			}
 		}
 	}
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val typeMask = WindowInsetsCompat.Type.systemBars()
-		val barsInsets = insets.getInsets(typeMask)
+		val barsInsets = insets.getInsets(WindowInsetsCompat.Type.systemBars())
 		statusBarInset = barsInsets.top
-		if (viewBinding.cardEpisodes != null) {
-			viewBinding.appbar.updatePadding(top = barsInsets.top)
-			viewBinding.cardEpisodes?.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-				marginEnd = barsInsets.end(v) + resources.getDimensionPixelOffset(R.dimen.side_card_offset)
-				bottomMargin = barsInsets.bottom + resources.getDimensionPixelOffset(R.dimen.side_card_offset)
-			}
-			val tv = android.util.TypedValue()
-			theme.resolveAttribute(android.R.attr.actionBarSize, tv, true)
-			val actionBarSize = android.util.TypedValue.complexToDimensionPixelSize(tv.data, resources.displayMetrics)
-			viewBinding.scrollView.updatePaddingRelative(
-				top = actionBarSize + barsInsets.top,
-				bottom = barsInsets.bottom,
-				start = barsInsets.start(v),
-			)
-			viewBinding.swipeRefreshLayout.setProgressViewOffset(false, barsInsets.top, barsInsets.top + 180)
-			viewBinding.appbar.updatePaddingRelative(start = barsInsets.start(v))
-			if (!settings.isBackdropEnabled) {
-				viewBinding.contentContainer.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-					topMargin = resources.getDimensionPixelOffset(R.dimen.margin_normal)
-				}
-			}
-			return insets.consume(v, typeMask, bottom = true, end = true)
-		} else {
-			viewBinding.navbarDim?.updateLayoutParams { height = barsInsets.bottom }
-			viewBinding.appbar.updatePadding(top = barsInsets.top)
-			viewBinding.swipeRefreshLayout.setProgressViewOffset(false, barsInsets.top, barsInsets.top + 180)
-			if (!settings.isBackdropEnabled) {
-				viewBinding.contentContainer.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-					topMargin = barsInsets.top
-				}
-			}
-			return insets
+		viewBinding.topBar.updatePadding(top = statusBarInset + dp(4))
+		viewBinding.bottomBarContainer.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+			bottomMargin = barsInsets.bottom + dp(8)
 		}
+		viewBinding.scrollView.updatePadding(bottom = barsInsets.bottom + dp(120))
+		viewBinding.swipeRefreshLayout.setProgressViewOffset(false, statusBarInset, statusBarInset + 180)
+		return insets
 	}
 
-	private fun getSurfaceColor(): Int {
-		val ta = theme.obtainStyledAttributes(intArrayOf(android.R.attr.colorBackground))
-		return try { ta.getColor(0, 0) } finally { ta.recycle() }
+	private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+	private fun refreshDescriptionButton() {
+		val tv = viewBinding.textViewDescription
+		viewBinding.buttonDescriptionMore.isVisible = descriptionExpanded || tv.isTextTruncated
+		viewBinding.buttonDescriptionMore.setText(
+			if (descriptionExpanded) R.string.collapse else R.string.more,
+		)
 	}
 
 	private fun onFavoritesChanged(categories: Set<FavouriteCategory>) {
 		val chip = viewBinding.chipFavorite
-		chip.background.unwrapToMaterialShape()?.let { shape ->
-			val current = shape.fillColor?.defaultColor ?: return@let
-			shape.fillColor = ColorStateList.valueOf(ColorUtils.setAlphaComponent(current, 150))
-		}
 		chip.setChipIconResource(if (categories.isEmpty()) R.drawable.ic_heart_outline else R.drawable.ic_heart)
 		chip.text = categories.takeIf { it.isNotEmpty() }
 			?.joinToStringWithLimit(this, FAV_LABEL_LIMIT) { it.title }
@@ -464,12 +462,32 @@ class DetailsActivity :
 
 	private fun onMediaUpdated(details: MediaDetails) {
 		val manga = details.toMedia()
+		val altTitles = manga.altTitles
+			.filter { it.isNotBlank() && !it.equals(manga.title, ignoreCase = true) }
+			.take(2)
+		val heroLabel = heroLabel(manga)
+		val subtitleText = altTitles.joinToString("\n")
 		with(viewBinding) {
 			textViewTitle.text = manga.title
-			textViewSubtitle.textAndVisible = manga.altTitles.joinToString("\n")
+			textViewSubtitle.textAndVisible = subtitleText
+			textViewHeroLabel.textAndVisible = heroLabel
+			bannerTitle.text = manga.title
+			bannerSubtitle.textAndVisible = subtitleText
+			bannerLabel.textAndVisible = heroLabel
 			textViewNsfw16.isVisible = manga.contentRating == ContentRating.SUGGESTIVE
 			textViewNsfw18.isVisible = manga.contentRating == ContentRating.ADULT
-			textViewDescription.setTextSafely(details.description.ifNullOrEmpty { getString(R.string.no_description) })
+			bannerNsfw16.isVisible = manga.contentRating == ContentRating.SUGGESTIVE
+			bannerNsfw18.isVisible = manga.contentRating == ContentRating.ADULT
+			groupDescription.isVisible = !details.description.isNullOrBlank()
+			if (details.description.isNullOrBlank()) {
+				textViewDescription.text = ""
+			} else {
+				textViewDescription.text = details.description
+			}
+			if (manga.hasRating) {
+				tvDetailsRatingBadge.text = String.format(Locale.US, "%.1f", manga.rating * 10f)
+			}
+			tvDetailsRatingBadge.isVisible = manga.hasRating
 		}
 		with(infoBinding) {
 			val translation = details.getLocale()
@@ -479,14 +497,6 @@ class DetailsActivity :
 			textViewTranslationLabel.isVisible = textViewTranslation.isVisible
 			textViewAuthor.textAndVisible = manga.getAuthorsString()
 			textViewAuthorLabel.isVisible = textViewAuthor.isVisible
-			if (manga.hasRating) {
-				ratingBarRating.rating = manga.rating * ratingBarRating.numStars
-				ratingBarRating.isVisible = true
-				textViewRatingLabel.isVisible = true
-			} else {
-				ratingBarRating.isVisible = false
-				textViewRatingLabel.isVisible = false
-			}
 			manga.state?.let { state ->
 				textViewState.textAndVisible = resources.getString(state.titleResId)
 				textViewStateLabel.isVisible = textViewState.isVisible
@@ -519,8 +529,15 @@ class DetailsActivity :
 				.allowRgb565(true)
 				.enqueueWith(coil)
 		}
+		refreshEpisodesRow()
 		title = manga.title
 		invalidateOptionsMenu()
+	}
+
+	private fun heroLabel(manga: Media): CharSequence? {
+		val type = manga.source.contentType
+		if (type == tsuki.model.ContentType.OTHER) return null
+		return getString(type.titleResId)
 	}
 
 	private fun onMediaRemoved(manga: Media) {
@@ -528,30 +545,56 @@ class DetailsActivity :
 		finishAfterTransition()
 	}
 
-	private fun onHistoryChanged(info: HistoryInfo, isLoading: Boolean) = with(infoBinding) {
-		textViewEpisodes.text = when {
-			isLoading -> getString(R.string.loading_)
-			info.currentEpisode >= 0 -> getString(
-				R.string.episode_d_of_d,
-				info.currentEpisode + 1,
-				info.totalEpisodes,
-			).withEstimatedTime(info.estimatedTime)
+	private fun onHistoryChanged(info: HistoryInfo, isLoading: Boolean) {
+		lastHistoryInfo = info
+		episodesLoading = isLoading
+		refreshEpisodesRow()
+		with(infoBinding) {
+			progress.progress = info.percent.coerceIn(0f, 1f)
+			textViewProgress.textAndVisible = if (info.percent <= 0f) {
+				null
+			} else {
+				val displayPercent = if (ReadingProgress.isCompleted(info.percent)) 100 else (info.percent * 100f).toInt()
+				getString(R.string.percent_string_pattern, displayPercent.toString())
+			}
+			val hasHistory = info.history != null
+			textViewProgressLabel.isVisible = hasHistory
+			textViewProgress.isVisible = hasHistory
+			progress.isVisible = hasHistory
+		}
+	}
+
+	@SuppressLint("SetTextI18n")
+	private fun refreshEpisodesRow() {
+		if (!this::infoBinding.isInitialized) return
+		val info = lastHistoryInfo ?: return
+		val durationSec = viewModel.episodes.value
+			?.firstOrNull()?.chapter?.duration?.takeIf { it > 0 }
+		val perEpisode = durationSec?.let {
+			val minutes = (it + 59) / 60
+			getString(R.string.details_episode_duration_per, getString(R.string.minutes_short, minutes))
+		}
+		infoBinding.textViewEpisodes.text = when {
+			episodesLoading -> getString(R.string.loading_)
+			info.currentEpisode >= 0 -> buildString {
+				append(getString(R.string.episode_d_of_d, info.currentEpisode + 1, info.totalEpisodes))
+				if (perEpisode != null) {
+					append(" · ")
+					append(perEpisode)
+				}
+			}
 			info.totalEpisodes == 0 -> getString(R.string.no_episodes)
 			info.totalEpisodes == -1 -> getString(R.string.error_occurred)
-			else -> resources.getQuantityStringSafe(R.plurals.episodes, info.totalEpisodes, info.totalEpisodes)
-				.withEstimatedTime(info.estimatedTime)
+			else -> buildString {
+				append(
+					resources.getQuantityStringSafe(R.plurals.episodes, info.totalEpisodes, info.totalEpisodes),
+				)
+				if (perEpisode != null) {
+					append(" · ")
+					append(perEpisode)
+				}
+			}
 		}
-		textViewProgress.textAndVisible = if (info.percent <= 0f) {
-			null
-		} else {
-			val displayPercent = if (ReadingProgress.isCompleted(info.percent)) 100 else (info.percent * 100f).toInt()
-			getString(R.string.percent_string_pattern, displayPercent.toString())
-		}
-		progress.setProgressCompat((progress.max * info.percent.coerceIn(0f, 1f)).roundToInt(), true)
-		val hasHistory = info.history != null
-		textViewProgressLabel.isVisible = hasHistory
-		textViewProgress.isVisible = hasHistory
-		progress.isVisible = hasHistory
 	}
 
 	private fun onTagsChanged(tags: Collection<ChipsView.ChipModel>) {
@@ -560,7 +603,17 @@ class DetailsActivity :
 	}
 
 	private fun loadCover(imageUrl: String?) {
-		viewBinding.imageViewCover.setImageAsync(imageUrl, viewModel.getMediaOrNull())
+		val letter = viewModel.getMediaOrNull()?.title?.trim()?.take(1)?.uppercase() ?: "?"
+		viewBinding.coverLetter.text = letter
+		viewBinding.bannerLetter.text = letter
+		val hasCover = !imageUrl.isNullOrBlank()
+		viewBinding.coverLetter.isVisible = !hasCover
+		viewBinding.bannerLetter.isVisible = !hasCover
+		if (hasCover) {
+			viewBinding.imageViewCover.setImageAsync(imageUrl, viewModel.getMediaOrNull())
+		} else {
+			viewBinding.imageViewCover.setImageAsync(null, viewModel.getMediaOrNull())
+		}
 	}
 
 	private fun loadLargeCover(imageUrl: String?) {
@@ -568,36 +621,38 @@ class DetailsActivity :
 			backdropController.load(imageUrl, viewModel.getMediaOrNull()?.source)
 		} else {
 			viewBinding.backdropContainer.isGone = true
-			val isTablet = viewBinding.cardEpisodes != null
-			viewBinding.contentContainer.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-				topMargin = if (isTablet) 0 else statusBarInset
+		}
+	}
+
+	private fun setCoverMode(isBanner: Boolean) {
+		if (isBannerCover == isBanner) return
+		isBannerCover = isBanner
+		viewBinding.headerPortrait.isVisible = !isBanner
+		viewBinding.headerBanner.isVisible = isBanner
+		if (isBanner) {
+			viewBinding.imageViewBanner.setImageAsync(
+				viewModel.coverUrl.value,
+				viewModel.getMediaOrNull(),
+			)
+		}
+	}
+
+	private inner class CoverRatioListener : coil3.request.ImageRequest.Listener {
+
+		override fun onSuccess(request: ImageRequest, result: coil3.request.SuccessResult) {
+			super.onSuccess(request, result)
+			viewBinding.imageViewCover.post {
+				val drawable: Drawable = viewBinding.imageViewCover.drawable ?: return@post
+				val w = drawable.intrinsicWidth
+				val h = drawable.intrinsicHeight
+				if (w > 0 && h > 0 && w.toFloat() / h >= BANNER_RATIO_THRESHOLD) {
+					setCoverMode(isBanner = true)
+				}
 			}
-			viewBinding.appbar.setBackgroundColor(getSurfaceColor())
 		}
 	}
 
-	private fun updateAppBarScrim(scrollY: Int) {
-		val alpha = if (!settings.isBackdropEnabled) 255 else {
-			val threshold = resources.displayMetrics.density * SCRIM_SCROLL_THRESHOLD_DP
-			(scrollY / threshold).coerceIn(0f, 1f).times(255).toInt()
-		}
-		viewBinding.appbar.setBackgroundColor(ColorUtils.setAlphaComponent(getSurfaceColor(), alpha))
-	}
-
-	private fun String.withEstimatedTime(time: ReadingTime?): String {
-		time ?: return this
-		return getString(R.string.episodes_time_pattern, this, time.formatShort(resources))
-	}
-
-	@SuppressLint("UseCompatLoadingForDrawables")
-	private fun Drawable.unwrapToMaterialShape(): MaterialShapeDrawable? = when (this) {
-		is MaterialShapeDrawable -> this
-		is InsetDrawable -> drawable?.unwrapToMaterialShape()
-		is RippleDrawable -> getDrawable(0)?.unwrapToMaterialShape()
-		else -> null
-	}
-
-	private fun Media.getAuthorsString(): SpannedString? {
+	private fun Media.getAuthorsString(): android.text.SpannedString? {
 		if (authors.isEmpty()) return null
 		return buildSpannedString {
 			authors.forEach { a ->
@@ -621,6 +676,8 @@ class DetailsActivity :
 
 	companion object {
 		private const val FAV_LABEL_LIMIT = 16
-		private const val SCRIM_SCROLL_THRESHOLD_DP = 160f
+		private const val DESCRIPTION_COLLAPSED_LINES = 2
+		/** Covers wider than this ratio are displayed as a full-width banner (image 09). */
+		private const val BANNER_RATIO_THRESHOLD = 1.15f
 	}
 }

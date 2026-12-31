@@ -67,15 +67,11 @@ class EpisodesPagesSheet : BaseAdaptiveSheet<SheetEpisodesPagesBinding>(),
 		if (!adapter.isPagesTabEnabled) {
 			defaultTab = (defaultTab - 1).coerceAtLeast(TAB_CHAPTERS)
 		}
-		(viewModel as? DetailsViewModel)?.let { dvm ->
-			if (isClassicUi) {
-				binding.splitButtonRead.isVisible = false
-			} else {
-				ReadButtonDelegate(binding.splitButtonRead, dvm, router).attach(viewLifecycleOwner)
-			}
-		}
+		// The read split button now lives on the details screen's floating bottom bar;
+		// the sheet only hosts the episodes/bookmarks pages.
+		binding.splitButtonRead.isVisible = false
 		binding.pager.offscreenPageLimit = adapter.itemCount
-		binding.pager.recyclerView?.isNestedScrollingEnabled = false
+		binding.pager.recyclerView?.isNestedScrollingEnabled = true
 		binding.pager.adapter = adapter
 		binding.pager.doOnPageChanged(::onPageChanged)
 		TabLayoutMediator(binding.tabs, binding.pager, adapter).attach()
@@ -113,8 +109,13 @@ class EpisodesPagesSheet : BaseAdaptiveSheet<SheetEpisodesPagesBinding>(),
 			viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(binding.pager, this))
 			viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(binding.pager))
 			viewModel.onDownloadStarted.observeEvent(viewLifecycleOwner, DownloadStartedObserver(binding.pager))
-		} else {
-			PeekHeightController(arrayOf(binding.headerBar, binding.toolbar)).attach()
+		}
+		// Set the collapsed peek height for both dialog and embedded presentations so the
+		// handle/tabs stay visible and the sheet can be dragged up to full height.
+		PeekHeightController(arrayOf(binding.headerBar, binding.toolbar)).attach()
+		behavior?.let { it.isDraggable = true }
+		if (args.getBoolean(KEY_EXPANDED, false)) {
+			binding.root.post { behavior?.state = STATE_EXPANDED }
 		}
 	}
 
@@ -128,12 +129,6 @@ class EpisodesPagesSheet : BaseAdaptiveSheet<SheetEpisodesPagesBinding>(),
         }
 		val isActionModeStarted = actionModeDelegate?.isActionModeStarted == true
 		binding.toolbar.menuView?.isVisible = newState == STATE_EXPANDED && !isActionModeStarted
-		if (settings.detailsUiMode == DetailsUiMode.CLASSIC) {
-			binding.splitButtonRead.isVisible = false
-		} else {
-			binding.splitButtonRead.isVisible = newState != STATE_EXPANDED && !isActionModeStarted
-				&& viewModel is DetailsViewModel
-		}
 	}
 
 	override fun onActionModeStarted(mode: ActionMode) {
@@ -199,5 +194,6 @@ class EpisodesPagesSheet : BaseAdaptiveSheet<SheetEpisodesPagesBinding>(),
 		const val TAB_CHAPTERS = 0
 		const val TAB_PAGES = 1
 		const val TAB_BOOKMARKS = 2
+		const val KEY_EXPANDED = "expanded"
 	}
 }

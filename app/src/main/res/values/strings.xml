@@ -903,6 +903,12 @@
     <string name="details_ui">Details screen style</string>
     <string name="details_ui_modern">Modern (New)</string>
     <string name="details_ui_classic">Classic (Old)</string>
+    <!-- Nami details screen -->
+    <string name="details_back_cd">Back</string>
+    <string name="details_read_now">Watch now</string>
+    <string name="details_read_continue">Continue</string>
+    <string name="details_read_continue_time">Continue · %1$s left</string>
+    <string name="details_episode_duration_per">%1$s/ep</string>
     <string name="creating_backup">Creating backup</string>
     <string name="share_backup">Share backup</string>
     <string name="reader_multitask">Open reader in a separate task</string>

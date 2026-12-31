@@ -2,10 +2,13 @@ package org.draken.usanami.details.ui
 
 import android.content.Context
 import android.graphics.Color
+import android.graphics.Typeface
 import android.text.style.DynamicDrawableSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.ImageSpan
 import android.text.style.RelativeSizeSpan
+import android.text.style.StyleSpan
+import androidx.core.graphics.ColorUtils
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
@@ -130,15 +133,40 @@ class ReadButtonDelegate(
 
 	private fun onHistoryChanged(isLoading: Boolean, info: HistoryInfo) {
 		val isEpisodesLoading = isLoading && (info.totalEpisodes <= 0 || info.isEpisodeMissing)
-		buttonRead.setText(
-			when {
-				isEpisodesLoading -> R.string.loading_
-				info.isIncognitoMode -> R.string.incognito
-				info.canContinue -> R.string._continue
-				else -> R.string.read
-			},
-		)
+		buttonRead.text = buildLabel(isLoading, info)
 		splitButton.isEnabled = !isEpisodesLoading && info.isValid
+	}
+
+	/** Two-line label: a small "Continue · 21m left" hint above a bold "Episode N". */
+	private fun buildLabel(isLoading: Boolean, info: HistoryInfo): CharSequence {
+		if (isLoading) return context.getString(R.string.loading_)
+		if (info.isIncognitoMode) return context.getString(R.string.incognito)
+		val hint = when {
+			info.canContinue && info.estimatedTime?.formatShort(context.resources) != null ->
+				context.getString(
+					R.string.details_read_continue_time,
+					checkNotNull(info.estimatedTime.formatShort(context.resources)),
+				)
+			info.canContinue -> context.getString(R.string.details_read_continue)
+			else -> context.getString(R.string.details_read_now)
+		}
+		val episodeLabel = context.getString(
+			R.string.player_episode_label,
+			(info.currentEpisode + 1).coerceAtLeast(1).toString(),
+		)
+		val baseColor = buttonRead.currentTextColor.takeIf { it != 0 } ?: Color.WHITE
+		return buildSpannedString {
+			inSpans(
+				RelativeSizeSpan(0.72f),
+				ForegroundColorSpan(ColorUtils.setAlphaComponent(baseColor, 184)),
+			) {
+				append(hint)
+			}
+			append('\n')
+			inSpans(StyleSpan(Typeface.BOLD)) {
+				append(episodeLabel)
+			}
+		}
 	}
 
 	private fun Menu.populateBranchList() {

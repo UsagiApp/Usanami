@@ -504,9 +504,10 @@ class AppRouter private constructor(
         EpisodesPagesSheet().showDistinct()
     }
 
-    fun showEpisodePagesSheet(defaultTab: Int) {
-        EpisodesPagesSheet().withArgs(1) {
+    fun showEpisodePagesSheet(defaultTab: Int, expanded: Boolean = false) {
+        EpisodesPagesSheet().withArgs(2) {
             putInt(KEY_TAB, defaultTab)
+            putBoolean(EpisodesPagesSheet.KEY_EXPANDED, expanded)
         }.showDistinct()
     }
 

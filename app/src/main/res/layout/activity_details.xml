@@ -6,43 +6,7 @@
 	android:layout_width="match_parent"
 	android:layout_height="match_parent"
 	android:clipToPadding="false"
-	tools:context=".details.ui.DetailsActivity"
-	tools:ignore="ViewBindingType"
-	tools:viewBindingType="android.view.ViewGroup">
-
-	<FrameLayout
-		android:id="@+id/backdrop_container"
-		android:layout_width="match_parent"
-		android:layout_height="420dp"
-		android:layout_gravity="top">
-
-		<View
-			android:id="@+id/true_backdrop"
-			android:layout_width="match_parent"
-			android:layout_height="match_parent" />
-
-		<ImageView
-			android:id="@+id/backdrop"
-			android:layout_width="match_parent"
-			android:layout_height="match_parent"
-			android:alpha="0.1"
-			android:scaleType="centerCrop"
-			tools:ignore="ContentDescription"
-			tools:src="@tools:sample/backgrounds/scenic" />
-
-		<View
-			android:id="@+id/backdrop_gradient"
-			android:layout_width="match_parent"
-			android:layout_height="330dp"
-			android:layout_gravity="bottom" />
-
-		<View
-			android:id="@+id/backdrop_top_gradient"
-			android:layout_width="match_parent"
-			android:layout_height="180dp"
-			android:layout_gravity="top" />
-
-	</FrameLayout>
+	tools:context=".details.ui.DetailsActivity">
 
 	<androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 		android:id="@+id/swipeRefreshLayout"
@@ -54,338 +18,760 @@
 			android:layout_width="match_parent"
 			android:layout_height="match_parent"
 			android:clipToPadding="false"
-			android:paddingTop="?attr/actionBarSize"
-			android:scrollbars="vertical">
+			android:scrollbars="none">
 
-			<FrameLayout
+			<androidx.constraintlayout.widget.ConstraintLayout
+				android:id="@+id/content_container"
 				android:layout_width="match_parent"
-				android:layout_height="match_parent">
+				android:layout_height="wrap_content"
+				android:paddingBottom="24dp">
 
-				<View
-					android:id="@+id/backdrop_click_area"
-					android:layout_width="match_parent"
-					android:layout_height="110dp" />
+				<!-- ============ Hero: blurred backdrop + wave edge + cover ============ -->
 
-				<androidx.constraintlayout.widget.ConstraintLayout
-					android:id="@+id/content_container"
-					android:layout_width="match_parent"
-					android:layout_height="match_parent"
-					android:layout_marginTop="110dp"
-					android:paddingBottom="@dimen/margin_normal">
+				<FrameLayout
+					android:id="@+id/heroContainer"
+					android:layout_width="0dp"
+					android:layout_height="wrap_content"
+					app:layout_constraintEnd_toEndOf="parent"
+					app:layout_constraintStart_toStartOf="parent"
+					app:layout_constraintTop_toTopOf="parent">
 
-					<org.draken.usanami.image.ui.CoverImageView
-						android:id="@+id/imageView_cover"
-						android:layout_width="0dp"
-						android:layout_height="0dp"
-						android:layout_marginStart="16dp"
-						android:layout_marginTop="16dp"
-						android:background="?colorSecondaryContainer"
-						android:clipToOutline="true"
-						android:foreground="?selectableItemBackground"
-						android:scaleType="centerCrop"
-						app:allowRgb565="false"
-						app:aspectRationHeight="0"
-						app:aspectRationWidth="0"
-						app:layout_constraintDimensionRatio="H,13:18"
-						app:layout_constraintEnd_toEndOf="parent"
-						app:layout_constraintHorizontal_bias="0"
-						app:layout_constraintStart_toStartOf="parent"
-						app:layout_constraintTop_toTopOf="parent"
-						app:layout_constraintWidth_percent="0.3"
-						app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.Usanami.Cover"
-						app:useExistingDrawable="true"
-						tools:background="@tools:sample/backgrounds/scenic[5]"
-						tools:ignore="ContentDescription,UnusedAttribute" />
+					<FrameLayout
+						android:id="@+id/backdrop_container"
+						android:layout_width="match_parent"
+						android:layout_height="match_parent">
 
-					<TextView
-						android:id="@+id/textView_nsfw_16"
-						style="@style/Widget.Usanami.TextView.Badge"
-						android:layout_width="wrap_content"
+						<View
+							android:id="@+id/true_backdrop"
+							android:layout_width="match_parent"
+							android:layout_height="match_parent" />
+
+						<ImageView
+							android:id="@+id/backdrop"
+							android:layout_width="match_parent"
+							android:layout_height="match_parent"
+							android:alpha="0.1"
+							android:scaleType="centerCrop"
+							tools:ignore="ContentDescription"
+							tools:src="@tools:sample/backgrounds/scenic" />
+
+						<View
+							android:id="@+id/backdrop_gradient"
+							android:layout_width="match_parent"
+							android:layout_height="330dp"
+							android:layout_gravity="bottom" />
+
+						<View
+							android:id="@+id/backdrop_top_gradient"
+							android:layout_width="match_parent"
+							android:layout_height="180dp"
+							android:layout_gravity="top" />
+
+					</FrameLayout>
+
+					<!-- Nami wave edge flowing into the page surface (static on this screen) -->
+					<org.draken.usanami.player.ui.WaveEdgeView
+						android:id="@+id/waveEdge"
+						android:layout_width="match_parent"
+						android:layout_height="28dp"
+						android:layout_gravity="bottom" />
+
+					<LinearLayout
+						android:id="@+id/heroContent"
+						android:layout_width="match_parent"
 						android:layout_height="wrap_content"
-						android:layout_margin="@dimen/card_indicator_offset"
-						android:backgroundTint="@color/nsfw_16"
-						android:text="@string/nsfw_16"
-						android:visibility="gone"
-						app:layout_constraintBottom_toBottomOf="@id/imageView_cover"
-						app:layout_constraintEnd_toEndOf="@id/imageView_cover"
-						tools:visibility="visible" />
+						android:orientation="vertical">
 
-					<TextView
-						android:id="@+id/textView_nsfw_18"
-						style="@style/Widget.Usanami.TextView.Badge"
-						android:layout_width="wrap_content"
-						android:layout_height="wrap_content"
-						android:layout_margin="@dimen/card_indicator_offset"
-						android:backgroundTint="@color/nsfw_18"
-						android:text="@string/nsfw"
-						android:visibility="gone"
-						app:layout_constraintBottom_toBottomOf="@id/imageView_cover"
-						app:layout_constraintEnd_toEndOf="@id/imageView_cover" />
+						<!-- Top bar: back left; share / download / overflow right -->
+						<LinearLayout
+							android:id="@+id/topBar"
+							android:layout_width="match_parent"
+							android:layout_height="wrap_content"
+							android:baselineAligned="false"
+							android:gravity="center_vertical"
+							android:orientation="horizontal"
+							android:paddingStart="12dp"
+							android:paddingTop="4dp"
+							android:paddingEnd="12dp">
 
-					<org.draken.usanami.core.ui.widgets.SelectableTextView
-						android:id="@+id/textView_title"
-						android:layout_width="0dp"
-						android:layout_height="wrap_content"
-						android:layout_marginStart="16dp"
-						android:layout_marginTop="16dp"
-						android:layout_marginEnd="16dp"
-						android:ellipsize="end"
-						android:maxLines="@integer/details_title_lines"
-						android:textAppearance="?attr/textAppearanceHeadlineSmall"
-						android:textIsSelectable="true"
-						app:layout_constraintEnd_toEndOf="parent"
-						app:layout_constraintStart_toEndOf="@id/imageView_cover"
-						app:layout_constraintTop_toTopOf="parent"
-						tools:text="@tools:sample/lorem" />
+							<com.google.android.material.button.MaterialButton
+								android:id="@+id/btnDetailsBack"
+								style="@style/Widget.Usanami.Details.GlassButton"
+								android:layout_width="42dp"
+								android:layout_height="42dp"
+								android:contentDescription="@string/details_back_cd"
+								app:icon="@drawable/ic_p_back" />
 
-					<org.draken.usanami.core.ui.widgets.SelectableTextView
-						android:id="@+id/textView_subtitle"
-						android:layout_width="0dp"
-						android:layout_height="wrap_content"
-						android:layout_marginStart="16dp"
-						android:layout_marginTop="4dp"
-						android:layout_marginEnd="16dp"
-						android:ellipsize="end"
-						android:maxLines="3"
-						android:textAppearance="?attr/textAppearanceBodyMedium"
-						android:textIsSelectable="true"
-						app:layout_constraintEnd_toEndOf="parent"
-						app:layout_constraintStart_toEndOf="@id/imageView_cover"
-						app:layout_constraintTop_toBottomOf="@id/textView_title"
-						tools:text="@tools:sample/lorem[12]" />
+							<Space
+								android:layout_width="0dp"
+								android:layout_height="1dp"
+								android:layout_weight="1" />
 
-					<com.google.android.material.chip.Chip
-						android:id="@+id/chip_favorite"
-						style="@style/Widget.Usanami.Chip.Dropdown"
-						android:layout_width="wrap_content"
-						android:layout_height="wrap_content"
-						android:layout_marginStart="16dp"
-						android:layout_marginTop="8dp"
-						app:chipIcon="@drawable/ic_heart_outline"
-						app:layout_constraintStart_toEndOf="@id/imageView_cover"
-						app:layout_constraintTop_toBottomOf="@id/textView_subtitle"
-						tools:text="@string/add_to_favourites" />
+							<com.google.android.material.button.MaterialButton
+								android:id="@+id/btnDetailsShare"
+								style="@style/Widget.Usanami.Details.GlassButton"
+								android:layout_width="42dp"
+								android:layout_height="42dp"
+								android:contentDescription="@string/share"
+								app:icon="?attr/actionModeShareDrawable" />
 
-					<androidx.constraintlayout.widget.Barrier
-						android:id="@+id/barrier_header"
-						android:layout_width="0dp"
-						android:layout_height="wrap_content"
-						app:barrierDirection="bottom"
-						app:barrierMargin="@dimen/margin_normal"
-						app:constraint_referenced_ids="imageView_cover,chip_favorite" />
+							<com.google.android.material.button.MaterialButton
+								android:id="@+id/btnDetailsDownload"
+								style="@style/Widget.Usanami.Details.GlassButton"
+								android:layout_width="42dp"
+								android:layout_height="42dp"
+								android:layout_marginStart="8dp"
+								android:contentDescription="@string/download"
+								app:icon="@drawable/ic_download" />
 
-					<include layout="@layout/layout_details_table" />
+							<com.google.android.material.button.MaterialButton
+								android:id="@+id/btnDetailsMore"
+								style="@style/Widget.Usanami.Details.GlassButton"
+								android:layout_width="42dp"
+								android:layout_height="42dp"
+								android:layout_marginStart="8dp"
+								android:contentDescription="@string/show_menu"
+								app:icon="@drawable/ic_details_more" />
+						</LinearLayout>
+
+						<!-- Portrait cover: cover left, titles right -->
+						<androidx.constraintlayout.widget.ConstraintLayout
+							android:id="@+id/headerPortrait"
+							android:layout_width="match_parent"
+							android:layout_height="wrap_content"
+							android:layout_marginTop="8dp">
+
+							<org.draken.usanami.image.ui.CoverImageView
+								android:id="@+id/imageView_cover"
+								android:layout_width="0dp"
+								android:layout_height="wrap_content"
+								android:layout_marginStart="16dp"
+								android:background="?attr/colorSurfaceContainerHigh"
+								android:elevation="4dp"
+								android:foreground="?attr/selectableItemBackground"
+								android:scaleType="centerCrop"
+								app:allowRgb565="false"
+								app:aspectRationHeight="3"
+								app:aspectRationWidth="2"
+								app:layout_constraintEnd_toStartOf="@id/textView_title"
+								app:layout_constraintHorizontal_bias="0"
+								app:layout_constraintStart_toStartOf="parent"
+								app:layout_constraintTop_toTopOf="parent"
+								app:layout_constraintWidth_percent="0.32"
+								app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.Usanami.Details.Cover"
+								app:useExistingDrawable="true"
+								tools:ignore="ContentDescription,UnusedAttribute"
+								tools:src="@tools:sample/backgrounds/scenic[5]" />
+
+							<TextView
+								android:id="@+id/coverLetter"
+								android:layout_width="wrap_content"
+								android:layout_height="wrap_content"
+								android:layout_gravity="center"
+								android:elevation="4dp"
+								android:textAppearance="?attr/textAppearanceDisplaySmall"
+								android:textColor="?attr/colorPrimary"
+								android:textStyle="bold"
+								android:visibility="gone"
+								app:layout_constraintBottom_toBottomOf="@id/imageView_cover"
+								app:layout_constraintEnd_toEndOf="@id/imageView_cover"
+								app:layout_constraintStart_toStartOf="@id/imageView_cover"
+								app:layout_constraintTop_toTopOf="@id/imageView_cover"
+								tools:text="A"
+								tools:visibility="visible" />
+
+							<TextView
+								android:id="@+id/textView_nsfw_16"
+								style="@style/Widget.Usanami.TextView.Badge"
+								android:layout_width="wrap_content"
+								android:layout_height="wrap_content"
+								android:layout_margin="@dimen/card_indicator_offset"
+								android:backgroundTint="@color/nsfw_16"
+								android:elevation="6dp"
+								android:text="@string/nsfw_16"
+								android:visibility="gone"
+								app:layout_constraintBottom_toBottomOf="@id/imageView_cover"
+								app:layout_constraintEnd_toEndOf="@id/imageView_cover"
+								tools:visibility="visible" />
+
+							<TextView
+								android:id="@+id/textView_nsfw_18"
+								style="@style/Widget.Usanami.TextView.Badge"
+								android:layout_width="wrap_content"
+								android:layout_height="wrap_content"
+								android:layout_margin="@dimen/card_indicator_offset"
+								android:backgroundTint="@color/nsfw_18"
+								android:elevation="6dp"
+								android:text="@string/nsfw"
+								android:visibility="gone"
+								app:layout_constraintBottom_toBottomOf="@id/imageView_cover"
+								app:layout_constraintEnd_toEndOf="@id/imageView_cover" />
+
+							<TextView
+								android:id="@+id/textView_hero_label"
+								android:layout_width="0dp"
+								android:layout_height="wrap_content"
+								android:layout_marginStart="18dp"
+								android:ellipsize="end"
+								android:letterSpacing="0.12"
+								android:maxLines="1"
+								android:textAllCaps="true"
+								android:textAppearance="?attr/textAppearanceLabelMedium"
+								android:textColor="?attr/colorPrimary"
+								android:textStyle="bold"
+								android:visibility="gone"
+								app:layout_constraintEnd_toEndOf="parent"
+								app:layout_constraintStart_toEndOf="@id/imageView_cover"
+								app:layout_constraintTop_toTopOf="@id/imageView_cover"
+								tools:text="ANIME · TV"
+								tools:visibility="visible" />
+
+							<org.draken.usanami.core.ui.widgets.SelectableTextView
+								android:id="@+id/textView_title"
+								android:layout_width="0dp"
+								android:layout_height="wrap_content"
+								android:layout_marginStart="18dp"
+								android:layout_marginTop="2dp"
+								android:layout_marginEnd="16dp"
+								android:ellipsize="end"
+								android:maxLines="@integer/details_title_lines"
+								android:textAppearance="?attr/textAppearanceHeadlineSmall"
+								android:textColor="?attr/colorOnSurface"
+								android:textIsSelectable="true"
+								android:textStyle="bold"
+								app:layout_constraintEnd_toEndOf="parent"
+								app:layout_constraintStart_toEndOf="@id/imageView_cover"
+								app:layout_constraintTop_toBottomOf="@id/textView_hero_label"
+								tools:text="@tools:sample/lorem" />
+
+							<org.draken.usanami.core.ui.widgets.SelectableTextView
+								android:id="@+id/textView_subtitle"
+								android:layout_width="0dp"
+								android:layout_height="wrap_content"
+								android:layout_marginStart="18dp"
+								android:layout_marginTop="4dp"
+								android:layout_marginEnd="16dp"
+								android:ellipsize="end"
+								android:maxLines="2"
+								android:textAppearance="?attr/textAppearanceBodyMedium"
+								android:textColor="?attr/colorOnSurfaceVariant"
+								android:textIsSelectable="true"
+								app:layout_constraintEnd_toEndOf="parent"
+								app:layout_constraintStart_toEndOf="@id/imageView_cover"
+								app:layout_constraintTop_toBottomOf="@id/textView_title"
+								tools:text="@tools:sample/lorem[12]" />
+
+						</androidx.constraintlayout.widget.ConstraintLayout>
+
+						<!-- Banner cover: full-width 16:9 with titles on the bottom scrim -->
+						<com.google.android.material.card.MaterialCardView
+							android:id="@+id/headerBanner"
+							android:layout_width="match_parent"
+							android:layout_height="wrap_content"
+							android:layout_marginStart="16dp"
+							android:layout_marginTop="8dp"
+							android:layout_marginEnd="16dp"
+							android:visibility="gone"
+							app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
+							app:cardCornerRadius="24dp"
+							app:cardElevation="4dp"
+							app:cardPreventCornerOverlap="false"
+							app:cardUseCompatPadding="false"
+							app:strokeWidth="0dp">
+
+							<androidx.constraintlayout.widget.ConstraintLayout
+								android:layout_width="match_parent"
+								android:layout_height="wrap_content">
+
+								<org.draken.usanami.image.ui.CoverImageView
+									android:id="@+id/imageView_banner"
+									android:layout_width="0dp"
+									android:layout_height="0dp"
+									android:foreground="?attr/selectableItemBackground"
+									android:scaleType="centerCrop"
+									app:allowRgb565="false"
+									app:layout_constraintDimensionRatio="H,16:9"
+									app:layout_constraintEnd_toEndOf="parent"
+									app:layout_constraintStart_toStartOf="parent"
+									app:layout_constraintTop_toTopOf="parent"
+									app:layout_constraintWidth_max="640dp"
+									app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.Usanami.Details.Banner"
+									app:useExistingDrawable="true"
+									tools:ignore="ContentDescription"
+									tools:src="@tools:sample/backgrounds/scenic" />
+
+								<View
+									android:id="@+id/banner_scrim"
+									android:layout_width="0dp"
+									android:layout_height="0dp"
+									android:background="@drawable/bg_details_banner_scrim"
+									app:layout_constraintBottom_toBottomOf="@id/imageView_banner"
+									app:layout_constraintEnd_toEndOf="@id/imageView_banner"
+									app:layout_constraintStart_toStartOf="@id/imageView_banner"
+									app:layout_constraintTop_toTopOf="@id/imageView_banner" />
+
+								<TextView
+									android:id="@+id/bannerLetter"
+									android:layout_width="wrap_content"
+									android:layout_height="wrap_content"
+									android:textAppearance="?attr/textAppearanceDisplaySmall"
+									android:textColor="?attr/colorPrimary"
+									android:textStyle="bold"
+									android:visibility="gone"
+									app:layout_constraintBottom_toBottomOf="@id/imageView_banner"
+									app:layout_constraintEnd_toEndOf="@id/imageView_banner"
+									app:layout_constraintStart_toStartOf="@id/imageView_banner"
+									app:layout_constraintTop_toTopOf="@id/imageView_banner"
+									tools:text="A" />
+
+								<TextView
+									android:id="@+id/banner_nsfw_16"
+									style="@style/Widget.Usanami.TextView.Badge"
+									android:layout_width="wrap_content"
+									android:layout_height="wrap_content"
+									android:layout_margin="@dimen/card_indicator_offset"
+									android:backgroundTint="@color/nsfw_16"
+									android:text="@string/nsfw_16"
+									android:visibility="gone"
+									app:layout_constraintEnd_toEndOf="@id/imageView_banner"
+									app:layout_constraintTop_toTopOf="@id/imageView_banner"
+									tools:visibility="visible" />
+
+								<TextView
+									android:id="@+id/banner_nsfw_18"
+									style="@style/Widget.Usanami.TextView.Badge"
+									android:layout_width="wrap_content"
+									android:layout_height="wrap_content"
+									android:layout_margin="@dimen/card_indicator_offset"
+									android:backgroundTint="@color/nsfw_18"
+									android:text="@string/nsfw"
+									android:visibility="gone"
+									app:layout_constraintEnd_toEndOf="@id/imageView_banner"
+									app:layout_constraintTop_toTopOf="@id/imageView_banner" />
+
+								<TextView
+									android:id="@+id/banner_label"
+									android:layout_width="0dp"
+									android:layout_height="wrap_content"
+									android:layout_marginStart="20dp"
+									android:layout_marginEnd="20dp"
+									android:ellipsize="end"
+									android:letterSpacing="0.12"
+									android:maxLines="1"
+									android:textAllCaps="true"
+									android:textAppearance="?attr/textAppearanceLabelMedium"
+									android:textColor="?attr/colorPrimary"
+									android:textStyle="bold"
+									android:visibility="gone"
+									app:layout_constraintBottom_toTopOf="@id/banner_title"
+									app:layout_constraintEnd_toEndOf="parent"
+									app:layout_constraintStart_toStartOf="parent"
+									tools:text="ANIME · TV"
+									tools:visibility="visible" />
+
+								<org.draken.usanami.core.ui.widgets.SelectableTextView
+									android:id="@+id/banner_title"
+									android:layout_width="0dp"
+									android:layout_height="wrap_content"
+									android:layout_marginStart="20dp"
+									android:layout_marginEnd="20dp"
+									android:ellipsize="end"
+									android:maxLines="2"
+									android:textAppearance="?attr/textAppearanceHeadlineSmall"
+									android:textColor="?attr/colorOnSurface"
+									android:textIsSelectable="true"
+									android:textStyle="bold"
+									app:layout_constraintBottom_toTopOf="@id/banner_subtitle"
+									app:layout_constraintEnd_toEndOf="parent"
+									app:layout_constraintStart_toStartOf="parent"
+									tools:text="@tools:sample/lorem" />
+
+								<org.draken.usanami.core.ui.widgets.SelectableTextView
+									android:id="@+id/banner_subtitle"
+									android:layout_width="0dp"
+									android:layout_height="wrap_content"
+									android:layout_marginStart="20dp"
+									android:layout_marginTop="2dp"
+									android:layout_marginEnd="20dp"
+									android:layout_marginBottom="14dp"
+									android:ellipsize="end"
+									android:maxLines="1"
+									android:textAppearance="?attr/textAppearanceBodyMedium"
+									android:textColor="?attr/colorOnSurfaceVariant"
+									android:textIsSelectable="true"
+									app:layout_constraintBottom_toBottomOf="@id/imageView_banner"
+									app:layout_constraintEnd_toEndOf="parent"
+									app:layout_constraintStart_toStartOf="parent"
+									tools:text="@tools:sample/lorem[12]" />
+
+							</androidx.constraintlayout.widget.ConstraintLayout>
+						</com.google.android.material.card.MaterialCardView>
+
+						<!-- Favourite category pill -->
+						<com.google.android.material.chip.Chip
+							android:id="@+id/chip_favorite"
+							style="@style/Widget.Usanami.Chip.Dropdown"
+							android:layout_width="wrap_content"
+							android:layout_height="wrap_content"
+							android:layout_marginStart="16dp"
+							android:layout_marginTop="14dp"
+							android:layout_marginBottom="22dp"
+							app:chipBackgroundColor="@color/details_glass_bg"
+							app:chipIcon="@drawable/ic_heart_outline"
+							app:chipStrokeWidth="0dp"
+							app:ensureMinTouchTargetSize="false"
+							tools:text="@string/add_to_favourites" />
+
+					</LinearLayout>
+				</FrameLayout>
+
+				<androidx.constraintlayout.widget.Barrier
+					android:id="@+id/barrier_header"
+					android:layout_width="0dp"
+					android:layout_height="wrap_content"
+					app:barrierDirection="bottom"
+					app:barrierMargin="@dimen/margin_normal"
+					app:constraint_referenced_ids="heroContainer" />
+
+				<include layout="@layout/layout_details_table" />
+
+				<!-- Genres: right above the description section -->
+				<org.draken.usanami.core.ui.widgets.ChipsView
+					android:id="@+id/chips_tags"
+					android:layout_width="0dp"
+					android:layout_height="wrap_content"
+					android:layout_marginHorizontal="@dimen/screen_padding"
+					android:layout_marginTop="16dp"
+					app:chipSpacingHorizontal="6dp"
+					app:chipSpacingVertical="6dp"
+					app:chipStyle="@style/Widget.Usanami.Details.GenreChip"
+					app:layout_constraintEnd_toEndOf="parent"
+					app:layout_constraintStart_toStartOf="parent"
+					app:layout_constraintTop_toBottomOf="@+id/card_details" />
+
+				<!-- Description: exactly one More/Collapse toggle in the header -->
+				<LinearLayout
+					android:id="@+id/descriptionHeader"
+					android:layout_width="0dp"
+					android:layout_height="wrap_content"
+					android:layout_marginStart="@dimen/margin_small"
+					android:layout_marginTop="20dp"
+					android:layout_marginEnd="8dp"
+					android:baselineAligned="false"
+					android:gravity="center_vertical"
+					android:orientation="horizontal"
+					app:layout_constraintEnd_toEndOf="parent"
+					app:layout_constraintStart_toStartOf="parent"
+					app:layout_constraintTop_toBottomOf="@id/chips_tags">
 
 					<TextView
 						android:id="@+id/textView_description_title"
 						android:layout_width="0dp"
 						android:layout_height="wrap_content"
-						android:layout_marginStart="@dimen/margin_small"
-						android:layout_marginTop="@dimen/margin_normal"
 						android:layout_weight="1"
-						android:gravity="center_vertical|start"
 						android:padding="@dimen/grid_spacing"
 						android:singleLine="true"
 						android:text="@string/description"
-						android:textAppearance="?textAppearanceTitleSmall"
-						app:layout_constraintEnd_toStartOf="@id/button_description_more"
-						app:layout_constraintStart_toStartOf="parent"
-						app:layout_constraintTop_toBottomOf="@id/textView_progress_label" />
+						android:textAppearance="?textAppearanceTitleSmall" />
 
 					<Button
 						android:id="@+id/button_description_more"
 						style="@style/Widget.Usanami.Button.More"
 						android:layout_width="wrap_content"
 						android:layout_height="wrap_content"
-						android:layout_marginEnd="8dp"
-						android:text="@string/more"
-						app:layout_constraintBaseline_toBaselineOf="@id/textView_description_title"
-						app:layout_constraintEnd_toEndOf="parent" />
+						android:text="@string/more" />
+				</LinearLayout>
 
-					<org.draken.usanami.core.ui.widgets.SelectableTextView
-						android:id="@+id/textView_description"
-						android:layout_width="0dp"
-						android:layout_height="wrap_content"
-						android:layout_marginStart="@dimen/margin_normal"
-						android:layout_marginTop="@dimen/margin_small"
-						android:layout_marginEnd="@dimen/margin_normal"
-						android:ellipsize="end"
-						android:lineSpacingMultiplier="1.2"
-						android:maxLines="@integer/details_description_lines"
-						android:textAppearance="?attr/textAppearanceBodyMedium"
-						android:textIsSelectable="true"
-						app:layout_constraintEnd_toEndOf="parent"
-						app:layout_constraintStart_toStartOf="parent"
-						app:layout_constraintTop_toBottomOf="@id/textView_description_title"
-						tools:ignore="UnusedAttribute"
-						tools:text="@tools:sample/lorem/random" />
+				<com.google.android.material.card.MaterialCardView
+					android:id="@+id/card_description"
+					android:layout_width="0dp"
+					android:layout_height="wrap_content"
+					android:layout_marginHorizontal="@dimen/screen_padding"
+					app:cardBackgroundColor="?attr/colorSurfaceContainer"
+					app:cardElevation="0dp"
+					app:layout_constraintEnd_toEndOf="parent"
+					app:layout_constraintStart_toStartOf="parent"
+					app:layout_constraintTop_toBottomOf="@id/descriptionHeader"
+					app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.Usanami.Details.Card"
+					app:strokeWidth="0dp">
 
-					<org.draken.usanami.core.ui.widgets.ChipsView
-						android:id="@+id/chips_tags"
-						android:layout_width="0dp"
+					<LinearLayout
+						android:layout_width="match_parent"
 						android:layout_height="wrap_content"
-						android:layout_marginHorizontal="@dimen/screen_padding"
-						android:layout_marginTop="@dimen/margin_normal"
-						app:chipSpacingHorizontal="6dp"
-						app:chipSpacingVertical="6dp"
-						app:layout_constraintEnd_toEndOf="parent"
-						app:layout_constraintStart_toStartOf="parent"
-						app:layout_constraintTop_toBottomOf="@+id/textView_description" />
-
-					<TextView
-						android:id="@+id/textView_scrobbling_title"
-						android:layout_width="0dp"
-						android:layout_height="wrap_content"
-						android:layout_marginStart="@dimen/margin_small"
-						android:layout_marginTop="@dimen/margin_normal"
-						android:layout_weight="1"
-						android:gravity="center_vertical|start"
-						android:padding="@dimen/grid_spacing"
-						android:singleLine="true"
-						android:text="@string/tracking"
-						android:textAppearance="?textAppearanceTitleSmall"
-						app:layout_constraintEnd_toStartOf="@id/button_scrobbling_more"
-						app:layout_constraintStart_toStartOf="parent"
-						app:layout_constraintTop_toBottomOf="@id/chips_tags" />
-
-					<Button
-						android:id="@+id/button_scrobbling_more"
-						style="@style/Widget.Usanami.Button.More"
-						android:layout_width="wrap_content"
-						android:layout_height="wrap_content"
-						android:layout_marginEnd="8dp"
-						android:text="@string/manage"
-						app:layout_constraintBaseline_toBaselineOf="@id/textView_scrobbling_title"
-						app:layout_constraintEnd_toEndOf="parent" />
-
-					<androidx.recyclerview.widget.RecyclerView
-						android:id="@+id/recyclerView_scrobbling"
-						android:layout_width="0dp"
-						android:layout_height="wrap_content"
-						android:layout_marginStart="16dp"
-						android:layout_marginEnd="16dp"
-						android:layout_marginBottom="12dp"
-						android:nestedScrollingEnabled="false"
 						android:orientation="vertical"
-						android:overScrollMode="never"
-						android:scrollbars="none"
-						android:visibility="gone"
-						app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-						app:layout_constraintEnd_toEndOf="parent"
-						app:layout_constraintStart_toStartOf="parent"
-						app:layout_constraintTop_toBottomOf="@id/textView_scrobbling_title"
-						tools:itemCount="2"
-						tools:listitem="@layout/item_scrobbling_info"
-						tools:visibility="visible" />
+						android:padding="16dp">
 
-					<androidx.constraintlayout.widget.Group
-						android:id="@+id/group_scrobbling"
-						android:layout_width="wrap_content"
-						android:layout_height="wrap_content"
-						android:visibility="gone"
-						app:constraint_referenced_ids="recyclerView_scrobbling,textView_scrobbling_title,button_scrobbling_more"
-						tools:visibility="visible" />
+						<TextView
+							android:id="@+id/tvDetailsRatingBadge"
+							android:layout_width="wrap_content"
+							android:layout_height="wrap_content"
+							android:background="@drawable/bg_details_rating_badge"
+							android:drawablePadding="5dp"
+							android:fontFeatureSettings="tnum"
+							android:gravity="center_vertical"
+							android:maxLines="1"
+							android:paddingStart="10dp"
+							android:paddingTop="4dp"
+							android:paddingEnd="12dp"
+							android:paddingBottom="4dp"
+							android:textAppearance="?attr/textAppearanceLabelLarge"
+							android:textColor="?attr/colorOnTertiaryContainer"
+							android:textStyle="bold"
+							android:visibility="gone"
+							app:drawableStartCompat="@drawable/ic_star_small"
+							tools:text="8.3"
+							tools:visibility="visible" />
 
-					<TextView
-						android:id="@+id/textView_related_title"
-						android:layout_width="0dp"
-						android:layout_height="wrap_content"
-						android:layout_marginStart="@dimen/margin_small"
-						android:layout_marginTop="@dimen/margin_small"
-						android:layout_weight="1"
-						android:gravity="center_vertical|start"
-						android:padding="@dimen/grid_spacing"
-						android:singleLine="true"
-						android:text="@string/related_media"
-						android:textAppearance="?textAppearanceTitleSmall"
-						app:layout_constraintEnd_toStartOf="@id/button_related_more"
-						app:layout_constraintStart_toStartOf="parent"
-						app:layout_constraintTop_toBottomOf="@id/recyclerView_scrobbling" />
+						<org.draken.usanami.core.ui.widgets.SelectableTextView
+							android:id="@+id/textView_description"
+							android:layout_width="match_parent"
+							android:layout_height="wrap_content"
+							android:layout_marginTop="10dp"
+							android:ellipsize="end"
+							android:lineSpacingMultiplier="1.2"
+							android:maxLines="2"
+							android:textAppearance="?attr/textAppearanceBodyMedium"
+							android:textColor="?attr/colorOnSurfaceVariant"
+							android:textIsSelectable="true"
+							tools:ignore="UnusedAttribute"
+							tools:text="@tools:sample/lorem/random" />
+					</LinearLayout>
+				</com.google.android.material.card.MaterialCardView>
 
-					<Button
-						android:id="@+id/button_related_more"
-						style="@style/Widget.Usanami.Button.More"
-						android:layout_width="wrap_content"
-						android:layout_height="wrap_content"
-						android:layout_marginEnd="8dp"
-						android:text="@string/show_all"
-						android:visibility="gone"
-						app:layout_constraintBaseline_toBaselineOf="@id/textView_related_title"
-						app:layout_constraintEnd_toEndOf="parent" />
+				<androidx.constraintlayout.widget.Group
+					android:id="@+id/group_description"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					app:constraint_referenced_ids="descriptionHeader,card_description" />
 
-					<androidx.recyclerview.widget.RecyclerView
-						android:id="@+id/recyclerView_related"
-						android:layout_width="0dp"
-						android:layout_height="wrap_content"
-						android:layout_marginBottom="6dp"
-						android:clipToPadding="false"
-						android:nestedScrollingEnabled="false"
-						android:orientation="horizontal"
-						android:paddingStart="12dp"
-						android:paddingEnd="12dp"
-						app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-						app:layout_constraintEnd_toEndOf="parent"
-						app:layout_constraintStart_toStartOf="parent"
-						app:layout_constraintTop_toBottomOf="@id/textView_related_title"
-						tools:listitem="@layout/item_media_grid" />
+				<TextView
+					android:id="@+id/textView_scrobbling_title"
+					android:layout_width="0dp"
+					android:layout_height="wrap_content"
+					android:layout_marginStart="@dimen/margin_small"
+					android:layout_marginTop="@dimen/margin_normal"
+					android:layout_weight="1"
+					android:gravity="center_vertical|start"
+					android:padding="@dimen/grid_spacing"
+					android:singleLine="true"
+					android:text="@string/tracking"
+					android:textAppearance="?textAppearanceTitleSmall"
+					app:layout_constraintEnd_toStartOf="@id/button_scrobbling_more"
+					app:layout_constraintStart_toStartOf="parent"
+					app:layout_constraintTop_toBottomOf="@id/card_description" />
 
-					<androidx.constraintlayout.widget.Group
-						android:id="@+id/group_related"
-						android:layout_width="wrap_content"
-						android:layout_height="wrap_content"
-						android:visibility="gone"
-						app:constraint_referenced_ids="recyclerView_related,textView_related_title,button_related_more"
-						tools:visibility="visible" />
+				<Button
+					android:id="@+id/button_scrobbling_more"
+					style="@style/Widget.Usanami.Button.More"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_marginEnd="8dp"
+					android:text="@string/manage"
+					app:layout_constraintBaseline_toBaselineOf="@id/textView_scrobbling_title"
+					app:layout_constraintEnd_toEndOf="parent" />
 
-				</androidx.constraintlayout.widget.ConstraintLayout>
+				<androidx.recyclerview.widget.RecyclerView
+					android:id="@+id/recyclerView_scrobbling"
+					android:layout_width="0dp"
+					android:layout_height="wrap_content"
+					android:layout_marginStart="16dp"
+					android:layout_marginEnd="16dp"
+					android:layout_marginBottom="12dp"
+					android:nestedScrollingEnabled="false"
+					android:orientation="vertical"
+					android:overScrollMode="never"
+					android:scrollbars="none"
+					android:visibility="gone"
+					app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+					app:layout_constraintEnd_toEndOf="parent"
+					app:layout_constraintStart_toStartOf="parent"
+					app:layout_constraintTop_toBottomOf="@id/textView_scrobbling_title"
+					tools:itemCount="2"
+					tools:listitem="@layout/item_scrobbling_info"
+					tools:visibility="visible" />
 
-			</FrameLayout>
+				<androidx.constraintlayout.widget.Group
+					android:id="@+id/group_scrobbling"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:visibility="gone"
+					app:constraint_referenced_ids="recyclerView_scrobbling,textView_scrobbling_title,button_scrobbling_more"
+					tools:visibility="visible" />
 
+				<TextView
+					android:id="@+id/textView_related_title"
+					android:layout_width="0dp"
+					android:layout_height="wrap_content"
+					android:layout_marginStart="@dimen/margin_small"
+					android:layout_marginTop="@dimen/margin_small"
+					android:layout_weight="1"
+					android:gravity="center_vertical|start"
+					android:padding="@dimen/grid_spacing"
+					android:singleLine="true"
+					android:text="@string/related_media"
+					android:textAppearance="?textAppearanceTitleSmall"
+					app:layout_constraintEnd_toStartOf="@id/button_related_more"
+					app:layout_constraintStart_toStartOf="parent"
+					app:layout_constraintTop_toBottomOf="@id/recyclerView_scrobbling" />
+
+				<Button
+					android:id="@+id/button_related_more"
+					style="@style/Widget.Usanami.Button.More"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_marginEnd="8dp"
+					android:text="@string/show_all"
+					android:visibility="gone"
+					app:layout_constraintBaseline_toBaselineOf="@id/textView_related_title"
+					app:layout_constraintEnd_toEndOf="parent" />
+
+				<androidx.recyclerview.widget.RecyclerView
+					android:id="@+id/recyclerView_related"
+					android:layout_width="0dp"
+					android:layout_height="wrap_content"
+					android:layout_marginBottom="6dp"
+					android:clipToPadding="false"
+					android:nestedScrollingEnabled="false"
+					android:orientation="horizontal"
+					android:paddingStart="12dp"
+					android:paddingEnd="12dp"
+					app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+					app:layout_constraintEnd_toEndOf="parent"
+					app:layout_constraintStart_toStartOf="parent"
+					app:layout_constraintTop_toBottomOf="@id/textView_related_title"
+					tools:listitem="@layout/item_media_grid" />
+
+				<androidx.constraintlayout.widget.Group
+					android:id="@+id/group_related"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:visibility="gone"
+					app:constraint_referenced_ids="recyclerView_related,textView_related_title,button_related_more"
+					tools:visibility="visible" />
+
+			</androidx.constraintlayout.widget.ConstraintLayout>
 		</androidx.core.widget.NestedScrollView>
 	</androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
-	<com.google.android.material.appbar.AppBarLayout
-		android:id="@+id/appbar"
-		android:layout_width="match_parent"
-		android:layout_height="wrap_content"
-		android:background="@android:color/transparent"
-		android:clickable="false"
-		android:fitsSystemWindows="false"
-		android:stateListAnimator="@null"
-		app:elevation="0dp"
-		app:liftOnScroll="false">
+	<!-- ============ Floating bottom bar ============ -->
 
-		<com.google.android.material.appbar.MaterialToolbar
-			android:id="@id/toolbar"
-			android:layout_width="match_parent"
-			android:layout_height="wrap_content"
-			android:background="@android:color/transparent" />
-
-	</com.google.android.material.appbar.AppBarLayout>
-
-	<androidx.fragment.app.FragmentContainerView
-		android:id="@+id/container_bottom_sheet"
-		android:name="org.draken.usanami.details.ui.pager.EpisodesPagesSheet"
-		style="@style/Widget.Material3.BottomSheet"
-		android:layout_width="match_parent"
-		android:layout_height="match_parent"
-		android:elevation="6dp"
-		android:nestedScrollingEnabled="false"
-		android:outlineProvider="background"
-		app:behavior_fitToContents="false"
-		app:behavior_hideable="false"
-		app:behavior_peekHeight="@dimen/details_bs_peek_height"
-		app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior"
-		app:paddingBottomSystemWindowInsets="false"
-		tools:layout="@layout/sheet_episodes_pages" />
-
-	<View
-		android:id="@+id/navbarDim"
+	<LinearLayout
+		android:id="@+id/bottomBarContainer"
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
 		android:layout_gravity="bottom"
-		android:background="?colorSurfaceContainerLow"
-		android:elevation="9dp"
-		tools:layout_height="10dp" />
+		android:layout_marginStart="10dp"
+		android:layout_marginEnd="10dp"
+		android:layout_marginBottom="8dp"
+		android:orientation="vertical">
+
+		<View
+			android:id="@+id/bottomBarHandle"
+			android:layout_width="36dp"
+			android:layout_height="4dp"
+			android:layout_gravity="center_horizontal"
+			android:layout_marginBottom="6dp"
+			android:background="@drawable/bg_details_drag_handle" />
+
+		<com.google.android.material.card.MaterialCardView
+			android:id="@+id/bottomBar"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			app:cardBackgroundColor="@color/details_glass_bar"
+			app:cardCornerRadius="32dp"
+			app:cardElevation="3dp"
+			app:strokeWidth="0dp">
+
+			<LinearLayout
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:baselineAligned="false"
+				android:gravity="center_vertical"
+				android:orientation="horizontal"
+				android:paddingStart="10dp"
+				android:paddingTop="10dp"
+				android:paddingEnd="10dp"
+				android:paddingBottom="10dp">
+
+				<com.google.android.material.button.MaterialButton
+					android:id="@+id/btnEpisodesList"
+					style="@style/Widget.Material3Expressive.Button.IconButton.Tonal"
+					android:layout_width="52dp"
+					android:layout_height="52dp"
+					android:backgroundTint="?attr/colorPrimaryContainer"
+					android:contentDescription="@string/episodes"
+					app:icon="@drawable/ic_list_detailed"
+					app:iconGravity="textStart"
+					app:iconPadding="0dp"
+					app:iconSize="22dp"
+					app:iconTint="?attr/colorOnPrimaryContainer" />
+
+				<com.google.android.material.button.MaterialButton
+					android:id="@+id/btnDetailsBookmark"
+					style="@style/Widget.Material3Expressive.Button.IconButton.Tonal"
+					android:layout_width="52dp"
+					android:layout_height="52dp"
+					android:layout_marginStart="6dp"
+					android:backgroundTint="?attr/colorPrimaryContainer"
+					android:contentDescription="@string/bookmarks"
+					app:icon="@drawable/ic_bookmark"
+					app:iconGravity="textStart"
+					app:iconPadding="0dp"
+					app:iconSize="22dp"
+					app:iconTint="?attr/colorOnPrimaryContainer" />
+
+				<Space
+					android:layout_width="0dp"
+					android:layout_height="1dp"
+					android:layout_weight="1" />
+
+				<com.google.android.material.button.MaterialSplitButton
+					android:id="@+id/split_button_read"
+					android:layout_width="wrap_content"
+					android:layout_height="52dp"
+					android:baselineAligned="false"
+					android:gravity="center_vertical"
+					android:paddingTop="0dp"
+					android:paddingBottom="0dp"
+					app:innerCornerSize="0dp">
+
+					<Button
+						android:id="@+id/button_read"
+						style="?attr/materialSplitButtonLeadingFilledStyle"
+						android:layout_width="wrap_content"
+						android:layout_height="52dp"
+						android:ellipsize="end"
+						android:gravity="center"
+						android:includeFontPadding="false"
+						android:insetBottom="0dp"
+						android:insetTop="0dp"
+						android:lineSpacingMultiplier="0.92"
+						android:maxLines="2"
+						android:minHeight="52dp"
+						android:minWidth="@dimen/read_button_min_width"
+						android:paddingEnd="16dp"
+						android:paddingStart="16dp"
+						android:paddingTop="0dp"
+						android:paddingBottom="0dp"
+						android:text="@string/read" />
+
+					<Button
+						android:id="@+id/button_read_menu"
+						style="?attr/materialSplitButtonIconFilledStyle"
+						android:layout_width="52dp"
+						android:layout_height="52dp"
+						android:contentDescription="@string/show_menu"
+						android:insetBottom="0dp"
+						android:insetTop="0dp"
+						android:gravity="center"
+						android:minHeight="52dp"
+						android:minWidth="52dp"
+						app:icon="?expandCollapseIndicator"
+						app:toggleCheckedStateOnClick="false" />
+
+				</com.google.android.material.button.MaterialSplitButton>
+			</LinearLayout>
+		</com.google.android.material.card.MaterialCardView>
+	</LinearLayout>
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
