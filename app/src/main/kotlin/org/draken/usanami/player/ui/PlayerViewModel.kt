@@ -128,6 +128,10 @@ class PlayerViewModel @Inject constructor(
 	private val _downloadedIds = MutableStateFlow<Set<Long>>(emptySet())
 	val downloadedIds: StateFlow<Set<Long>> = _downloadedIds.asStateFlow()
 
+	// Per-episode watch progress/watched markers for the player episode list.
+	private val _episodeStates = MutableStateFlow<Map<Long, EpisodeWatchState>>(emptyMap())
+	val episodeStates: StateFlow<Map<Long, EpisodeWatchState>> = _episodeStates.asStateFlow()
+
 	// -- Quality
 	private val _availableQualities = MutableStateFlow<List<QualityOption>>(emptyList())
 	val availableQualities: StateFlow<List<QualityOption>> = _availableQualities.asStateFlow()
@@ -166,6 +170,7 @@ class PlayerViewModel @Inject constructor(
 	private var historyMedia: Media? = null
 	private var lastHistorySaveAt: Long = 0L
 	private var playJob: Job? = null
+	private var playRequestId = 0L
 	private var duSession: DuPlaybackSession? = null
 
 	private fun closeDuSession() {
@@ -173,10 +178,21 @@ class PlayerViewModel @Inject constructor(
 		duSession = null
 	}
 
+	/** Drops the previous episode's media so the old frame/audio stops right away. */
+	private fun stopCurrentMedia() {
+		playerRef?.stop()
+		playerRef?.clearMediaItems()
+		_mediaItem.value = null
+	}
+
 	// -- Resume position persistence (per episode, in milliseconds)
 	private var pendingSeekMs: Long = 0L
 	private val positionPrefs: SharedPreferences by lazy {
 		appContext.getSharedPreferences(POSITION_PREFS_NAME, Context.MODE_PRIVATE)
+	}
+
+	private val episodeStatePrefs: SharedPreferences by lazy {
+		appContext.getSharedPreferences(EPISODE_STATE_PREFS_NAME, Context.MODE_PRIVATE)
 	}
 
 	// -- Subtitle style persistence
@@ -241,7 +257,7 @@ class PlayerViewModel @Inject constructor(
 
 		if (videoUrl != null) {
 			_currentVideoUrl = videoUrl
-			val uri = if (episodeId > 0L) cacheManager.getDownloadUri(episodeId, videoUrl) else null
+			val uri = if (episodeId != 0L) cacheManager.getDownloadUri(episodeId, videoUrl) else null
 			_episodes.value = listOf(
 				PlayerEpisode(
 					key = 1L,
@@ -255,6 +271,7 @@ class PlayerViewModel @Inject constructor(
 			)
 			_currentIndex.value = 0
 			_seriesRating.value = 0f
+			loadEpisodeStates()
 			_mediaItem.value = buildMediaItem(uri ?: Uri.parse(videoUrl), videoTitle.orEmpty(), "legacy")
 			if (uri != null) {
 				_downloadState.value = DownloadState.Complete
@@ -422,6 +439,7 @@ class PlayerViewModel @Inject constructor(
 				_episodes.value = episodes.mapIndexed { index, ep ->
 					ep.toPlayerEpisode(fallbackNumber = index + 1, artworkUrl = seriesArtwork)
 				}
+				loadEpisodeStates()
 				val startIndex = _episodes.value.indexOfFirst { it.episodeId == episodeId }
 					.takeIf { it >= 0 } ?: 0
 				playIndex(startIndex)
@@ -430,7 +448,7 @@ class PlayerViewModel @Inject constructor(
 			} catch (e: Throwable) {
 				onError.call(e.message?.takeIf { it.isNotBlank() } ?: ERROR_NO_VIDEO)
 			} finally {
-				_isLoading.value = false
+				if (playJob?.isActive != true) _isLoading.value = false
 			}
 		}
 	}
@@ -478,7 +496,7 @@ class PlayerViewModel @Inject constructor(
 	fun downloadCurrentEpisode(): Boolean {
 		val url = _currentVideoUrl
 		val episodeId = _currentEpisodeId
-		if (url.isBlank() || episodeId <= 0L) return false
+		if (url.isBlank() || episodeId == 0L) return false
 		if (DuUrls.isDuEmbedUrl(url)) return false
 		if (_downloadState.value is DownloadState.Downloading || _downloadState.value is DownloadState.Progress) {
 			return true
@@ -508,7 +526,7 @@ class PlayerViewModel @Inject constructor(
 	fun deleteDownloadedEpisode() {
 		val episodeId = _currentEpisodeId
 		val url = _currentVideoUrl
-		if (episodeId > 0L && url.isNotBlank()) {
+		if (episodeId != 0L && url.isNotBlank()) {
 			cacheManager.deleteDownload(episodeId, url)
 		}
 		_downloadState.value = DownloadState.Idle
@@ -527,7 +545,7 @@ class PlayerViewModel @Inject constructor(
 			videoScheduler.observeWorks().collect { works ->
 				refreshDownloadedIds()
 				val episodeId = _currentEpisodeId
-				if (episodeId <= 0L) return@collect
+				if (episodeId == 0L) return@collect
 				var active = false
 				var matched = false
 				for (info in works) {
@@ -566,7 +584,7 @@ class PlayerViewModel @Inject constructor(
 	 * Check if the current episode is already in the download queue.
 	 */
 	private fun checkIfDownloading(episodeId: Long) {
-		if (episodeId <= 0L) return
+		if (episodeId == 0L) return
 		viewModelScope.launch {
 			if (videoScheduler.isDownloading(episodeId)) {
 				_downloadState.value = DownloadState.Downloading
@@ -661,31 +679,42 @@ class PlayerViewModel @Inject constructor(
 				artworkUrl = item.artworkUrl,
 			)
 		}
+		loadEpisodeStates()
 		if (_episodes.value.isNotEmpty()) {
 			playIndex(startIndex.coerceIn(0, _episodes.value.lastIndex))
 		}
 	}
 
-	fun playIndex(index: Int) {
+	fun playIndex(index: Int, restart: Boolean = false) {
 		val list = _episodes.value
 		if (index !in list.indices) return
 		val item = list[index]
 		// Remember where the previous episode was left before switching away.
 		persistPosition()
+		saveCurrentEpisodeState()
+		stopCurrentMedia()
+		val requestId = ++playRequestId
+		playJob?.cancel()
+		_isLoading.value = false
 		_currentIndex.value = index
 		_title.value = item.title
 		_currentEpisodeId = item.episodeId
 		_currentVideoUrl = ""
 		_downloadState.value = DownloadState.Idle
 		closeDuSession()
-		playJob?.cancel()
 		_availableServers.value = emptyList()
 		_selectedServerIndex.value = -1
 		_subtitleTracks.value = emptyList()
 		_selectedSubtitleIndex.value = -1
 		subtitleUserSelected = false
-		pendingSeekMs = bookmarkSeekMs.takeIf { it > 0L } ?: savedPositionFor(item.episodeId)
-		bookmarkSeekMs = 0L
+		if (restart) {
+			clearEpisodeState(item.episodeId)
+			pendingSeekMs = 0L
+			bookmarkSeekMs = 0L
+		} else {
+			pendingSeekMs = bookmarkSeekMs.takeIf { it > 0L } ?: savedPositionFor(item.episodeId)
+			bookmarkSeekMs = 0L
+		}
 		lastHistorySaveAt = 0L
 		writeHistory(0f)
 
@@ -699,10 +728,11 @@ class PlayerViewModel @Inject constructor(
 					return
 				}
 				setEpisodeInfo(item.episodeId, _currentMediaId, direct)
+				_isLoading.value = true
 				launchDuPlayback(index, item, direct, source, emptyList())
 				return
 			}
-			val uri = if (item.episodeId > 0L) cacheManager.getDownloadUri(item.episodeId, direct) else null
+			val uri = if (item.episodeId != 0L) cacheManager.getDownloadUri(item.episodeId, direct) else null
 			_mediaItem.value = buildMediaItem(uri ?: Uri.parse(direct), item.title, item.key.toString())
 			if (uri != null) {
 				_downloadState.value = DownloadState.Complete
@@ -714,8 +744,8 @@ class PlayerViewModel @Inject constructor(
 
 		val episode = item.tsukiEpisode ?: return
 		val source = _source ?: return
+		_isLoading.value = true
 		playJob = viewModelScope.launch {
-			_isLoading.value = true
 			try {
 				val repo = repositoryFactory.create(source)
 				val servers = try {
@@ -779,10 +809,10 @@ class PlayerViewModel @Inject constructor(
 						item.key.toString(),
 						subtitleConfigs,
 					)
-					if (episode.id > 0L) checkIfDownloading(episode.id)
+					if (episode.id != 0L) checkIfDownloading(episode.id)
 					return@launch
 				}
-				val uri = if (episode.id > 0L) cacheManager.getDownloadUri(episode.id, url) else null
+				val uri = if (episode.id != 0L) cacheManager.getDownloadUri(episode.id, url) else null
 				_mediaItem.value = buildMediaItem(
 					uri ?: Uri.parse(url),
 					item.title,
@@ -803,7 +833,7 @@ class PlayerViewModel @Inject constructor(
 				Log.w("PlayerVM", "playIndex failed for ${item.title}", e)
 				onError.call(formatErrorDetail(e, ERROR_NO_VIDEO))
 			} finally {
-				if (_currentIndex.value == index) _isLoading.value = false
+				if (requestId == playRequestId) _isLoading.value = false
 			}
 		}
 	}
@@ -815,6 +845,7 @@ class PlayerViewModel @Inject constructor(
 		source: MediaSource,
 		subtitleConfigs: List<MediaItem.SubtitleConfiguration>,
 	) {
+		val requestId = ++playRequestId
 		playJob = viewModelScope.launch {
 			_isLoading.value = true
 			try {
@@ -831,7 +862,7 @@ class PlayerViewModel @Inject constructor(
 					item.key.toString(),
 					subtitleConfigs,
 				)
-				if (item.episodeId > 0L) checkIfDownloading(item.episodeId)
+				if (item.episodeId != 0L) checkIfDownloading(item.episodeId)
 			} catch (e: CancellationException) {
 				throw e
 			} catch (e: CloudFlareProtectedException) {
@@ -841,7 +872,7 @@ class PlayerViewModel @Inject constructor(
 				Log.w("PlayerVM", "DU playback failed for ${item.title}", e)
 				onError.call(formatErrorDetail(e, ERROR_NO_VIDEO))
 			} finally {
-				if (_currentIndex.value == index) _isLoading.value = false
+				if (requestId == playRequestId) _isLoading.value = false
 			}
 		}
 	}
@@ -872,6 +903,69 @@ class PlayerViewModel @Inject constructor(
 		}
 		writeHistory(fraction)
 		persistPosition()
+		if (force) saveCurrentEpisodeState()
+	}
+
+	private fun episodeStateKey(episodeId: Long): String = "${_currentMediaId}_$episodeId"
+
+	private fun loadEpisodeStates() {
+		val map = HashMap<Long, EpisodeWatchState>()
+		val prefs = episodeStatePrefs
+		for (episode in _episodes.value) {
+			val id = episode.episodeId
+			if (id == 0L) continue
+			val key = episodeStateKey(id)
+			val watched = prefs.getBoolean("watched_$key", false)
+			val progress = prefs.getFloat("progress_$key", 0f).coerceIn(0f, 1f)
+			if (watched || progress > 0f) {
+				map[id] = EpisodeWatchState(if (watched) 1f else progress, watched)
+			}
+		}
+		_episodeStates.value = map
+	}
+
+	private fun recordEpisodeState(episodeId: Long, progress: Float, watched: Boolean) {
+		if (episodeId == 0L) return
+		val key = episodeStateKey(episodeId)
+		val existing = _episodeStates.value[episodeId]
+		val finalWatched = watched || existing?.watched == true
+		val clamped = progress.coerceIn(0f, 1f)
+		if (!finalWatched && clamped <= 0f) return
+		val state = EpisodeWatchState(if (finalWatched) 1f else clamped, finalWatched)
+		val editor = episodeStatePrefs.edit()
+		if (finalWatched) {
+			editor.putBoolean("watched_$key", true).putFloat("progress_$key", 1f)
+		} else {
+			editor.putFloat("progress_$key", clamped)
+		}
+		editor.apply()
+		if (existing != state) {
+			_episodeStates.value = _episodeStates.value.toMutableMap().apply { put(episodeId, state) }
+		}
+	}
+
+	private fun clearEpisodeState(episodeId: Long) {
+		if (episodeId == 0L) return
+		val key = episodeStateKey(episodeId)
+		episodeStatePrefs.edit()
+			.remove("watched_$key")
+			.remove("progress_$key")
+			.apply()
+		positionPrefs.edit().remove(positionKey(episodeId)).apply()
+		if (_episodeStates.value.containsKey(episodeId)) {
+			_episodeStates.value = _episodeStates.value.toMutableMap().apply { remove(episodeId) }
+		}
+	}
+
+	private fun saveCurrentEpisodeState() {
+		val episodeId = _currentEpisodeId
+		if (episodeId == 0L) return
+		val p = playerRef ?: return
+		val duration = p.duration
+		if (duration <= 0L || duration == C.TIME_UNSET) return
+		val position = p.currentPosition.coerceAtLeast(0L)
+		val fraction = (position.toFloat() / duration).coerceIn(0f, 1f)
+		recordEpisodeState(episodeId, fraction, position >= duration - POSITION_END_MARGIN_MS)
 	}
 
 	/**
@@ -881,7 +975,7 @@ class PlayerViewModel @Inject constructor(
 	private fun persistPosition() {
 		val p = playerRef ?: return
 		val episodeId = _currentEpisodeId
-		if (episodeId <= 0L) return
+		if (episodeId == 0L) return
 		val position = p.currentPosition
 		if (position <= 0L) return
 		val duration = p.duration
@@ -897,7 +991,7 @@ class PlayerViewModel @Inject constructor(
 	private fun positionKey(episodeId: Long): String = "${_currentMediaId}_$episodeId"
 
 	private fun savedPositionFor(episodeId: Long): Long {
-		if (episodeId <= 0L) return 0L
+		if (episodeId == 0L) return 0L
 		return positionPrefs.getLong(positionKey(episodeId), 0L).coerceAtLeast(0L)
 	}
 
@@ -916,9 +1010,10 @@ class PlayerViewModel @Inject constructor(
 	 * and record full progress for the episode in history.
 	 */
 	fun onEpisodeEnded() {
-		if (_currentEpisodeId > 0L) {
+		if (_currentEpisodeId != 0L) {
 			positionPrefs.edit().remove(positionKey(_currentEpisodeId)).apply()
 		}
+		recordEpisodeState(_currentEpisodeId, 1f, true)
 		pendingSeekMs = 0L
 		lastHistorySaveAt = 0L
 		writeHistory(1f)
@@ -931,7 +1026,7 @@ class PlayerViewModel @Inject constructor(
 		val index = _currentIndex.value
 		if (index !in list.indices) return
 		val episodeId = list[index].episodeId
-		if (episodeId <= 0L) return
+		if (episodeId == 0L) return
 		val count = list.size.coerceAtLeast(1)
 		val percent = ((index + episodeFraction.coerceIn(0f, 1f)) / count).coerceIn(0f, 1f)
 		viewModelScope.launch(Dispatchers.IO) {
@@ -1172,12 +1267,12 @@ class PlayerViewModel @Inject constructor(
 		val list = _episodes.value
 		val item = list.getOrNull(_currentIndex.value)
 		val episodePart = when {
-			_currentEpisodeId > 0L -> _currentEpisodeId.toString()
-			item != null && item.episodeId > 0L -> item.episodeId.toString()
+			_currentEpisodeId != 0L -> _currentEpisodeId.toString()
+			item != null && item.episodeId != 0L -> item.episodeId.toString()
 			item != null -> "key_${item.key}"
 			else -> "default"
 		}
-		val mediaPart = _currentMediaId.takeIf { it > 0L }?.toString() ?: "local"
+		val mediaPart = _currentMediaId.takeIf { it != 0L }?.toString() ?: "local"
 		return "${mediaPart}_$episodePart"
 	}
 
@@ -1219,6 +1314,7 @@ class PlayerViewModel @Inject constructor(
 	override fun onCleared() {
 		super.onCleared()
 		persistPosition()
+		saveCurrentEpisodeState()
 		playerRef = null
 		playJob?.cancel()
 		closeDuSession()
@@ -1229,6 +1325,7 @@ class PlayerViewModel @Inject constructor(
 		private const val ERROR_NO_VIDEO = "Không tìm thấy nguồn video"
 		private const val HISTORY_SAVE_INTERVAL_MS = 5_000L
 		private const val POSITION_PREFS_NAME = "player_positions"
+		private const val EPISODE_STATE_PREFS_NAME = "player_episode_states"
 		private const val SERVER_PREFS_NAME = "player_servers"
 		private const val POSITION_END_MARGIN_MS = 2_000L
 		private const val STYLE_PREFS_NAME = "player_subtitle_style"

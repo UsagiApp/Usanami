@@ -49,6 +49,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
 import com.google.android.material.color.DynamicColors
 import com.google.android.material.color.DynamicColorsOptions
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import org.draken.usanami.R
@@ -693,6 +694,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			episodes = viewModel.episodes.value,
 			currentIndex = viewModel.currentIndex.value,
 			downloadedIds = viewModel.downloadedIds.value,
+			episodeStates = viewModel.episodeStates.value,
 		)
 		sideSheetController?.submit(state)
 		sideSheetController?.setCurrentProgress(currentEpisodeProgress())
@@ -717,6 +719,12 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		viewModel.mediaItem.observe(this) { item ->
 			if (item != null) initializePlayer(item)
 		}
+		viewModel.isLoading.observe(this) { loading ->
+			if (loading) {
+				resetProgressUi()
+			}
+			updateBufferingState(loading || player?.playbackState == Player.STATE_BUFFERING)
+		}
 		viewModel.title.observe(this) { updateHeaderUi() }
 		viewModel.seriesTitle.observe(this) { updateHeaderUi() }
 		viewModel.seriesDescription.observe(this) { bindDescription() }
@@ -727,6 +735,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			updateSkipButtons()
 		}
 		viewModel.downloadedIds.observe(this) { submitEpisodes() }
+		viewModel.episodeStates.observe(this) { submitEpisodes() }
 		viewModel.playbackSpeed.observe(this) { updateSpeedUi() }
 		viewModel.resizeMode.observe(this) {
 			applyResizeMode(it)
@@ -870,7 +879,9 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 	private fun setupPlayerListeners() {
 		player?.addListener(object : Player.Listener {
 			override fun onPlaybackStateChanged(playbackState: Int) {
-				updateBufferingState(playbackState == Player.STATE_BUFFERING)
+				updateBufferingState(
+					playbackState == Player.STATE_BUFFERING || viewModel.isLoading.value,
+				)
 				if (playbackState == Player.STATE_READY) refreshTracks()
 				if (playbackState == Player.STATE_ENDED) {
 					viewModel.onEpisodeEnded()
@@ -1058,13 +1069,19 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		next.alpha = if (hasNext) 1f else 0.38f
 	}
 
+	private fun resetProgressUi() {
+		val bottom = viewBinding.bottomBar
+		bottom.tvPosition.text = PlayerFormat.formatTime(0L)
+		bottom.tvDuration.text = "--:--"
+		bottom.seekBar.progress = 0f
+		bottom.seekBar.bufferedProgress = 0f
+	}
+
 	private fun updateProgress() {
 		val p = player
 		val bottom = viewBinding.bottomBar
 		if (p == null) {
-			bottom.tvPosition.text = PlayerFormat.formatTime(0L)
-			bottom.tvDuration.text = "--:--"
-			bottom.seekBar.progress = 0f
+			resetProgressUi()
 			return
 		}
 		val duration = p.duration
@@ -2386,6 +2403,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			episodes = viewModel.episodes.value,
 			currentIndex = viewModel.currentIndex.value,
 			downloadedIds = viewModel.downloadedIds.value,
+			episodeStates = viewModel.episodeStates.value,
 		)
 		inlineEpisodesController?.submit(state)
 		sideSheetController?.let { controller ->
@@ -2460,9 +2478,30 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		val list = viewModel.episodes.value
 		val index = list.indexOfFirst { it.key == episode.key }
 		if (index < 0) return
+		val watchState = viewModel.episodeStates.value[episode.episodeId]
+		val wasWatched = watchState != null && (watchState.watched || watchState.progress > 0f)
+		if (index != viewModel.currentIndex.value && wasWatched) {
+			MaterialAlertDialogBuilder(this)
+				.setMessage(
+					"Chờ chút đã, trước khi chuyển thì tập này bạn đã từng xem qua rồi, " +
+						"liệu bạn muốn xem tiếp hay là xem lại từ đầu?",
+				)
+				.setNegativeButton("Xem lại từ đầu") { _, _ ->
+					selectEpisode(episode, index, restart = true)
+				}
+				.setPositiveButton("Xem tiếp") { _, _ ->
+					selectEpisode(episode, index, restart = false)
+				}
+				.show()
+			return
+		}
+		selectEpisode(episode, index, restart = false)
+	}
+
+	private fun selectEpisode(episode: PlayerEpisode, index: Int, restart: Boolean) {
 		// Locked 2x persists across episodes; an interrupted hold restores its baseline speed.
 		cancelHoldForEpisodeSwitch()
-		viewModel.playIndex(index)
+		viewModel.playIndex(index, restart)
 		updateSpeedUi()
 		val label = episodeLabel(episode, index)
 		Toast.makeText(

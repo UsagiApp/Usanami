@@ -11,11 +11,18 @@ import org.draken.usanami.R
 import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.databinding.ViewEpisodesPanelBinding
 import kotlin.math.abs
+import kotlin.math.roundToInt
+
+data class EpisodeWatchState(
+	val progress: Float = 0f,
+	val watched: Boolean = false,
+)
 
 data class EpisodesPanelState(
 	val episodes: List<PlayerEpisode>,
 	val currentIndex: Int,
 	val downloadedIds: Set<Long>,
+	val episodeStates: Map<Long, EpisodeWatchState> = emptyMap(),
 )
 
 /**
@@ -41,6 +48,7 @@ class EpisodesPanelController(
 	private var episodes: List<PlayerEpisode> = emptyList()
 	private var currentIndex: Int = -1
 	private var downloadedIds: Set<Long> = emptySet()
+	private var episodeStates: Map<Long, EpisodeWatchState> = emptyMap()
 	private var currentProgress: Int = 0
 
 	private var filter: EpisodeFilter = EpisodeFilter.fromValue(settings.playerEpisodesFilter)
@@ -128,6 +136,7 @@ class EpisodesPanelController(
 		episodes = state.episodes
 		currentIndex = state.currentIndex
 		downloadedIds = state.downloadedIds
+		episodeStates = state.episodeStates
 		refresh()
 		if (listChanged || previousKey != newKey) scrollToCurrent()
 	}
@@ -184,8 +193,10 @@ class EpisodesPanelController(
 		for (index in order) {
 			val episode = episodes[index]
 			val isCurrent = index == currentIndex
-			val isWatched = currentIndex >= 0 && index < currentIndex
-			val isDownloaded = episode.episodeId > 0L && episode.episodeId in downloadedIds
+			val watchState = episodeStates[episode.episodeId]
+			val isWatched = watchState?.watched == true
+			val progress = if (isWatched) 100 else ((watchState?.progress ?: 0f) * 100f).roundToInt().coerceIn(0, 100)
+			val isDownloaded = episode.episodeId != 0L && episode.episodeId in downloadedIds
 			when (filter) {
 				EpisodeFilter.ALL -> Unit
 				EpisodeFilter.DOWNLOADED -> if (!isDownloaded) continue
@@ -196,6 +207,7 @@ class EpisodesPanelController(
 				isCurrent = isCurrent,
 				isWatched = isWatched,
 				isDownloaded = isDownloaded,
+				progress = progress,
 			)
 		}
 		return result

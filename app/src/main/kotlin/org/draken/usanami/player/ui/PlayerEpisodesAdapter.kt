@@ -30,6 +30,7 @@ data class EpisodeDisplayItem(
 	val isCurrent: Boolean,
 	val isWatched: Boolean,
 	val isDownloaded: Boolean,
+	val progress: Int = 0,
 )
 
 class PlayerEpisodesAdapter(
@@ -136,10 +137,13 @@ class PlayerEpisodesAdapter(
 			binding.ivStatusIcon.setImageResource(statusIcon(item))
 			binding.ivStatusIcon.imageTintList = ColorStateList.valueOf(statusIconColor(item, context))
 
-			val showProgress = item.isCurrent || item.isWatched
+			val showProgress = item.isCurrent || item.isWatched || item.progress > 0
 			binding.progressBar.visibility = if (showProgress) View.VISIBLE else View.GONE
 			if (showProgress) {
-				binding.progressBar.setProgressCompat(if (item.isCurrent) currentProgress else 100, false)
+				binding.progressBar.setProgressCompat(
+					if (item.isCurrent) currentProgress else item.progress,
+					false,
+				)
 			}
 
 			binding.root.isActivated = item.isCurrent
@@ -183,10 +187,13 @@ class PlayerEpisodesAdapter(
 			binding.ivGridWatched.visibility = if (item.isWatched) View.VISIBLE else View.GONE
 			binding.ivGridDownload.visibility = if (item.isDownloaded) View.VISIBLE else View.GONE
 
-			val showProgress = item.isCurrent || item.isWatched
+			val showProgress = item.isCurrent || item.isWatched || item.progress > 0
 			binding.progressBar.visibility = if (showProgress) View.VISIBLE else View.GONE
 			if (showProgress) {
-				binding.progressBar.setProgressCompat(if (item.isCurrent) currentProgress else 100, false)
+				binding.progressBar.setProgressCompat(
+					if (item.isCurrent) currentProgress else item.progress,
+					false,
+				)
 			}
 
 			binding.root.isActivated = item.isCurrent
