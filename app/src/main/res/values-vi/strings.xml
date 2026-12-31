@@ -937,6 +937,7 @@
     <string name="player_next">Tập tiếp theo</string>
     <string name="player_subtitles">Phụ đề</string>
     <string name="player_fullscreen">Toàn màn hình</string>
+    <string name="player_exit_fullscreen">Thoát toàn màn hình</string>
     <string name="player_lock">Khóa</string>
     <string name="player_unlock">Mở khóa</string>
     <string name="playlist_title">Danh sách phát</string>

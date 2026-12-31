@@ -51,7 +51,6 @@
 			android:layout_height="40dp"
 			android:layout_marginStart="2dp"
 			android:contentDescription="@string/player_fullscreen"
-			android:visibility="gone"
 			app:icon="@drawable/ic_p_fullscreen" />
 	</LinearLayout>
 
@@ -114,13 +113,14 @@
 				app:icon="@drawable/ic_p_resize" />
 
 			<com.google.android.material.button.MaterialButton
-				android:id="@+id/chipFullscreen"
+				android:id="@+id/chipRotate"
 				style="@style/Widget.Usanami.Player.IslandSegment"
 				android:layout_width="wrap_content"
 				android:layout_height="44dp"
 				android:layout_marginEnd="2dp"
-				android:text="@string/player_fullscreen"
-				app:icon="@drawable/ic_p_fullscreen" />
+				android:contentDescription="@string/rotate_screen"
+				android:text="@string/rotate_screen"
+				app:icon="@drawable/ic_p_rotate" />
 
 			<com.google.android.material.button.MaterialButton
 				android:id="@+id/chipLock"

@@ -81,6 +81,7 @@
     <string name="player_next">Next</string>
     <string name="player_subtitles">Subtitles</string>
     <string name="player_fullscreen">Fullscreen</string>
+    <string name="player_exit_fullscreen">Exit fullscreen</string>
     <string name="player_lock">Lock</string>
     <string name="player_unlock">Unlock</string>
     <string name="playlist_title">Playlist</string>

@@ -225,13 +225,15 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		if (isLandscape) {
 			b.contentScroll.visibility = View.GONE
 			b.bottomBar.chipScroll.visibility = View.VISIBLE
-			b.bottomBar.btnFullscreenIcon.visibility = View.GONE
+			b.bottomBar.btnFullscreenIcon.setIconResource(R.drawable.ic_p_fullscreen_exit)
+			b.bottomBar.btnFullscreenIcon.contentDescription = getString(R.string.player_exit_fullscreen)
 			b.waveEdge.visibility = View.GONE
 			b.waveEdge.setActive(false)
 		} else {
 			b.contentScroll.visibility = View.VISIBLE
 			b.bottomBar.chipScroll.visibility = View.GONE
-			b.bottomBar.btnFullscreenIcon.visibility = View.VISIBLE
+			b.bottomBar.btnFullscreenIcon.setIconResource(R.drawable.ic_p_fullscreen)
+			b.bottomBar.btnFullscreenIcon.contentDescription = getString(R.string.player_fullscreen)
 			b.bottomBar.root.updatePadding(bottom = dp(24))
 			applyVideoAspectRatio()
 			setupWaveEdge()
@@ -554,7 +556,9 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			scheduleHideControls()
 		}
 
-		bottom.btnFullscreenIcon.setOnClickListener { enterFullscreen() }
+		bottom.btnFullscreenIcon.setOnClickListener {
+			if (isLandscape) exitFullscreen() else enterFullscreen()
+		}
 
 		viewBinding.topBar.btnTopBookmark?.let { btn ->
 			// Tap saves a bookmark instantly; hold opens the management sheet.
@@ -573,7 +577,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			viewModel.cycleResizeMode()
 			scheduleHideControls()
 		}
-		bottom.chipFullscreen.setOnClickListener { exitFullscreen() }
+		bottom.chipRotate.setOnClickListener { rotateScreen() }
 		bottom.chipLock.setOnClickListener { lockControls() }
 
 		content.btnContentEpisodes.root.setOnClickListener { onEpisodesPillClick() }
@@ -605,7 +609,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 					addHitArea(bottom.chipQuality, min)
 					addHitArea(bottom.chipSubtitles, min)
 					addHitArea(bottom.chipResize, min)
-					addHitArea(bottom.chipFullscreen, min)
+					addHitArea(bottom.chipRotate, min)
 					addHitArea(bottom.chipLock, min)
 				}
 			}
@@ -2363,6 +2367,14 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		if (!isLandscape) return
 		requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
 		showControls()
+	}
+
+	private fun rotateScreen() {
+		requestedOrientation = if (isLandscape) {
+			ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+		} else {
+			ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+		}
 	}
 
 	override fun finish() {
