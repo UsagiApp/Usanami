@@ -1178,6 +1178,8 @@
     <string name="work_inspector" translatable="false">Work Inspector</string>
     <string name="autoplay_next">Tự động phát tập tiếp theo</string>
     <string name="autoplay_next_summary">Tự động phát tập tiếp theo khi tập hiện tại kết thúc</string>
+    <string name="autoplay_next_on">Đã bật tự động phát tập tiếp theo</string>
+    <string name="autoplay_next_off">Đã tắt tự động phát tập tiếp theo</string>
     <string name="hardware_acceleration">Tăng tốc phần cứng</string>
     <string name="hardware_acceleration_summary">Dùng giải mã phần cứng khi phát video</string>
     <string name="subtitle_use_default">Dùng phụ đề hệ thống</string>

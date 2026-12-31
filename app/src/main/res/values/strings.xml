@@ -1009,6 +1009,8 @@
 	<!-- Player settings -->
 	<string name="autoplay_next">Autoplay next</string>
 	<string name="autoplay_next_summary">Automatically play the next episode when current finishes</string>
+	<string name="autoplay_next_on">Autoplay next episode enabled</string>
+	<string name="autoplay_next_off">Autoplay next episode disabled</string>
 	<string name="hardware_acceleration">Hardware acceleration</string>
 	<string name="hardware_acceleration_summary">Use hardware decoding for video playback</string>
 	<string name="subtitle_use_default">Use system subtitles</string>

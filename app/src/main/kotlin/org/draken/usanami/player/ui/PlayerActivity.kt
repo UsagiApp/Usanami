@@ -513,6 +513,11 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		top.switchAutoplay.isChecked = settings.isAutoplayNext
 		top.switchAutoplay.setOnCheckedChangeListener { _, checked ->
 			settings.isAutoplayNext = checked
+			Toast.makeText(
+				this,
+				if (checked) R.string.autoplay_next_on else R.string.autoplay_next_off,
+				Toast.LENGTH_SHORT,
+			).show()
 		}
 		top.btnDownload.setOnClickListener { onDownloadClicked() }
 		top.episodesPill.root.setOnClickListener { onEpisodesPillClick() }
