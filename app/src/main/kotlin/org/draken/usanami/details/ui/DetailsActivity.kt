@@ -269,6 +269,8 @@ class DetailsActivity :
 	}
 
 	override fun onDestroy() {
+		viewBinding.textViewDescription.viewTreeObserver.removeOnDrawListener(this)
+		viewBinding.textViewDescription.removeOnLayoutChangeListener(this)
 		faviconDisposable?.dispose()
 		faviconDisposable = null
 		super.onDestroy()
