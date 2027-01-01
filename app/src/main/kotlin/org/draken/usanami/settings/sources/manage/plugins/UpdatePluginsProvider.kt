@@ -11,6 +11,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import org.draken.tsukimix.core.parser.external.ExtensionProvider
 import org.draken.tsukimix.core.parser.external.NativeExtManager
 import org.draken.usanami.core.db.MediaDatabase
@@ -22,12 +23,15 @@ import org.draken.usanami.core.prefs.AppSettings
 import org.draken.usanami.filter.data.SavedFiltersRepository
 import org.json.JSONArray
 import org.json.JSONObject
+import tsuki.exception.TooManyRequestExceptions
 import tsuki.util.await
 import tsuki.util.runCatchingCancellable
 import java.io.File
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
+
+class GitHubRateLimitException : IOException("GitHub rate limit exceeded")
 
 @Singleton
 class UpdatePluginsProvider
@@ -122,47 +126,83 @@ class UpdatePluginsProvider
 		}
 
 		suspend fun requestTag(repository: String): String? =
-			runCatchingCancellable {
-				val req =
-					Request
-						.Builder()
-						.get()
-						.url("https://github.com/$repository/releases/latest")
-						.build()
+			runCatchingCancellable { requestTagInternal(repository) }.getOrNull()
+
+		private suspend fun requestTagInternal(repository: String): String? {
+			val req =
+				Request
+					.Builder()
+					.get()
+					.url("https://github.com/$repository/releases/latest")
+					.build()
+			return try {
 				okHttpClient.newCall(req).await().use { resp ->
+					val body = if (resp.code == 403 || resp.code == 429) resp.body.string() else null
+					if (resp.isGitHubRateLimit(body)) throw GitHubRateLimitException()
 					if (!resp.isSuccessful) return null
 					val segs = resp.request.url.pathSegments
 					val idx = segs.indexOf("tag")
 					(if (idx >= 0) segs.getOrNull(idx + 1) else segs.lastOrNull())?.takeIf { it.isNotBlank() }
 				}
-			}.getOrNull()
+			} catch (_: TooManyRequestExceptions) {
+				throw GitHubRateLimitException()
+			}
+		}
 
 		suspend fun requestPlugins(
 			repository: String,
 			tag: String,
 		): List<ExternalPluginDto> =
-			runCatchingCancellable {
-				val (owner, repo) = splitRepository(repository) ?: return emptyList()
-				val url =
-					HttpUrl
-						.Builder()
-						.scheme("https")
-						.host("api.github.com")
-						.addPathSegments("repos/$owner/$repo/releases/tags/$tag")
-						.build()
-				val req =
-					Request
-						.Builder()
-						.get()
-						.url(url)
-						.build()
+			runCatchingCancellable { requestPluginsInternal(repository, tag) }.getOrDefault(emptyList())
+
+		suspend fun requestLatestPlugins(repository: String): List<ExternalPluginDto> {
+			val tagResult = runCatchingCancellable { requestTagInternal(repository) }
+			tagResult.exceptionOrNull()?.let { if (it is GitHubRateLimitException) throw it }
+			val tag = tagResult.getOrNull() ?: return emptyList()
+			val pluginsResult = runCatchingCancellable { requestPluginsInternal(repository, tag) }
+			pluginsResult.exceptionOrNull()?.let { if (it is GitHubRateLimitException) throw it }
+			return pluginsResult.getOrDefault(emptyList())
+		}
+
+		private suspend fun requestPluginsInternal(
+			repository: String,
+			tag: String,
+		): List<ExternalPluginDto> {
+			val (owner, repo) = splitRepository(repository) ?: return emptyList()
+			val url =
+				HttpUrl
+					.Builder()
+					.scheme("https")
+					.host("api.github.com")
+					.addPathSegments("repos/$owner/$repo/releases/tags/$tag")
+					.build()
+			val req =
+				Request
+					.Builder()
+					.get()
+					.url(url)
+					.build()
+			return try {
 				okHttpClient.newCall(req).await().use { resp ->
-					if (!resp.isSuccessful) return emptyList()
 					val body = resp.body.string()
+					if (resp.isGitHubRateLimit(body)) throw GitHubRateLimitException()
+					if (!resp.isSuccessful) return emptyList()
 					if (body.isBlank()) return emptyList()
 					find(JSONObject(body).optJSONArray("assets")).map { ExternalPluginDto(repository, tag, it.first, it.second) }
 				}
-			}.getOrDefault(emptyList())
+			} catch (_: TooManyRequestExceptions) {
+				throw GitHubRateLimitException()
+			}
+		}
+
+		private fun Response.isGitHubRateLimit(body: String?): Boolean {
+			if (code == 429) return true
+			if (code != 403) return false
+			if (header("X-RateLimit-Remaining") == "0") return true
+			if (!header("Retry-After").isNullOrBlank()) return true
+			val message = body?.lowercase().orEmpty()
+			return "rate limit" in message || "abuse detection" in message
+		}
 
 		suspend fun importFromUrl(url: String): Boolean {
 			val trimmed = url.trim()

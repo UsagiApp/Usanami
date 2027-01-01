@@ -912,6 +912,7 @@
     <string name="proxy_bypass_enabled_summary">Đưa mạng của bạn qua lớp đường hầm tích hợp sẵn để ngăn nhà mạng chặn truy cập (beta)</string>
     <string name="import_github_summary">Bạn có thể nhập URL đầy đủ của GitHub hoặc \"Username/Repository\". Usanami sẽ tự động tìm và cài đặt tiện ích từ bản phát hành mới nhất.</string>
     <string name="load_failed">Đã có lỗi xảy ra khi tải tiện ích</string>
+    <string name="github_rate_limit">Đã vượt quá giới hạn GitHub Rate Limit. Vui lòng thử lại sau.</string>
     <string name="load_from_storage">Nhập từ bộ nhớ trong</string>
     <string name="load_storage_summary">Bạn có thể lựa chọn một tệp JAR trong bộ nhớ nội bộ, tệp đó sẽ được ghi nhận như là một tiện ích.</string>
     <string name="load_success">Tiện ích đã được thêm và tải thành công</string>

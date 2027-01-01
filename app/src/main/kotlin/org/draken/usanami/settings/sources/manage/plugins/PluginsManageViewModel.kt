@@ -180,14 +180,6 @@ class PluginsManageViewModel
 						return@launchJob
 					}
 					val catalogs = async(Dispatchers.IO) { catalogProvider.load(input) }.await()
-					val releases =
-						async(Dispatchers.IO) {
-							extProvider
-								.resolve(input)
-								?.let { repo ->
-									extProvider.requestTag(repo)?.let { t -> extProvider.requestPlugins(repo, t) }
-								}.orEmpty()
-						}.await()
 					if (catalogs.isNotEmpty()) {
 						catalogs.forEach { catalogProvider.restorePackage(it.packageName) }
 						catalogProvider.saveRepository(input)
@@ -195,6 +187,18 @@ class PluginsManageViewModel
 						operationResult.call(OperationResult.Success(R.string.load_success))
 						return@launchJob
 					}
+					val releases =
+						try {
+							async(Dispatchers.IO) {
+								extProvider
+									.resolve(input)
+									?.let { repo -> extProvider.requestLatestPlugins(repo) }
+									.orEmpty()
+							}.await()
+						} catch (_: GitHubRateLimitException) {
+							operationResult.call(OperationResult.Failure(R.string.github_rate_limit))
+							return@launchJob
+						}
 					if (releases.isNotEmpty() && releases.size <= 3) {
 						val select = releases.first()
 						val safeName = PluginFileLoader.resolve(select.fileName)

@@ -982,6 +982,7 @@
 	<string name="import_from_github">Import from GitHub</string>
 	<string name="import_github_summary">You can enter a full GitHub URL or Username/Repository. Usanami will automatically find and install the plugin from the latest release.</string>
 	<string name="load_failed">Failed to load plugin</string>
+	<string name="github_rate_limit">GitHub Rate Limit exceeded. Please try again later.</string>
 	<string name="import_from_url">Import from URL / URI</string>
 	<string name="import_url_summary">You can enter a full URL / URI. Usanami will automatically find and install the latest plugin for you.</string>
 	<string name="load_from_storage">Import from local storage</string>
