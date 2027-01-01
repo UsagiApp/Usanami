@@ -935,6 +935,9 @@
     <string name="player_back">Quay lại</string>
     <string name="player_previous">Tập trước</string>
     <string name="player_next">Tập tiếp theo</string>
+    <string name="player_audio_only">Chỉ nghe</string>
+    <string name="player_audio_only_off">Tắt chế độ chỉ nghe</string>
+    <string name="player_notification_channel">Điều khiển phát</string>
     <string name="player_subtitles">Phụ đề</string>
     <string name="player_fullscreen">Toàn màn hình</string>
     <string name="player_exit_fullscreen">Thoát toàn màn hình</string>

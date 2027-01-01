@@ -79,6 +79,9 @@
     <string name="player_back">Back</string>
     <string name="player_previous">Previous</string>
     <string name="player_next">Next</string>
+    <string name="player_audio_only">Audio only</string>
+    <string name="player_audio_only_off">Turn off audio only</string>
+    <string name="player_notification_channel">Playback controls</string>
     <string name="player_subtitles">Subtitles</string>
     <string name="player_fullscreen">Fullscreen</string>
     <string name="player_exit_fullscreen">Exit fullscreen</string>

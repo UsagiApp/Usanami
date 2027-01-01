@@ -2,17 +2,31 @@ package org.draken.usanami.player.ui
 
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.PictureInPictureParams
+import android.app.RemoteAction
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.graphics.drawable.Icon
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.media.MediaMetadata
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
 import android.text.TextUtils
@@ -33,6 +47,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.viewModels
+import androidx.core.content.ContextCompat
 import androidx.core.view.GestureDetectorCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -51,9 +66,14 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
 import com.google.android.material.color.DynamicColors
 import com.google.android.material.color.DynamicColorsOptions
+import coil3.ImageLoader
+import coil3.request.ImageRequest
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.draken.usanami.R
 import org.draken.usanami.core.exceptions.CloudFlareProtectedException
 import org.draken.usanami.core.prefs.AppSettings
@@ -61,10 +81,12 @@ import org.draken.usanami.core.ui.BaseFullscreenActivity
 import org.draken.usanami.core.util.ext.getThemeColor
 import org.draken.usanami.core.util.ext.observe
 import org.draken.usanami.core.util.ext.observeEvent
+import org.draken.usanami.core.util.ext.toBitmapOrNull
 import org.draken.usanami.databinding.ActivityPlayerBinding
 import org.draken.usanami.player.playlist.PlaylistItem
 import java.io.File
 import java.io.FileOutputStream
+import java.lang.ref.WeakReference
 import java.util.Locale
 import javax.inject.Inject
 import kotlin.math.abs
@@ -78,6 +100,9 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 
 	@Inject
 	lateinit var settings: AppSettings
+
+	@Inject
+	lateinit var coil: ImageLoader
 
 	private val viewModel: PlayerViewModel by viewModels()
 	private var player: Player? = null
@@ -106,6 +131,18 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 	private var controlsVisible = false
 	private var isSeeking = false
 	private var resumeOnStart = false
+	private var audioOnly = false
+	private var mediaSession: MediaSession? = null
+	private var mediaArtwork: Bitmap? = null
+	private var mediaArtworkUrl: String? = null
+	private var mediaArtworkJob: Job? = null
+	private var lastNotificationSignature: String? = null
+	private var recentlyInPip = false
+	private var backgroundAudioOnly = false
+	private var pipReceiverRegistered = false
+	private var lastPipPlaying: Boolean? = null
+	private var lastPipHasNext: Boolean? = null
+	private var lastPipAudioOnly: Boolean? = null
 	private var descriptionExpanded = false
 	private var playCornerTargetPx = -1
 	private var cornerAnimator: ValueAnimator? = null
@@ -149,6 +186,34 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		}
 	}
 
+	private val pipActionReceiver = object : BroadcastReceiver() {
+		override fun onReceive(context: Context?, intent: Intent?) {
+			if (intent?.action != ACTION_PIP_CONTROL) return
+			if (isFinishing || isDestroyed) return
+			when (intent.getIntExtra(EXTRA_PIP_ACTION, 0)) {
+				PIP_ACTION_PLAY_PAUSE -> togglePlayPause()
+				PIP_ACTION_AUDIO_ONLY -> {
+					if (isInPictureInPictureMode || viewModel.isInPipMode.value) {
+						enterBackgroundAudioOnly()
+					} else {
+						setAudioOnly(!audioOnly)
+					}
+				}
+				PIP_ACTION_NEXT -> {
+					viewModel.playNext()
+					updatePipOverlay()
+					refreshPipParams(force = true)
+				}
+				PIP_ACTION_PREVIOUS -> {
+					viewModel.playPrevious()
+					updatePipOverlay()
+					refreshPipParams(force = true)
+				}
+				PIP_ACTION_CLOSE -> closePlayerAndExit()
+			}
+		}
+	}
+
 	private val hideVerticalPillRunnable = Runnable { hideVerticalPills() }
 
 	private val hideSeekPreviewRunnable = Runnable { hideSeekPreview() }
@@ -168,6 +233,8 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		isPipSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
 			packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
 		originalOrientation = requestedOrientation
+		claimActivePlayer()
+		registerPipReceiver()
 
 		onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
 			override fun handleOnBackPressed() {
@@ -737,14 +804,24 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			}
 			updateBufferingState(loading || player?.playbackState == Player.STATE_BUFFERING)
 		}
-		viewModel.title.observe(this) { updateHeaderUi() }
-		viewModel.seriesTitle.observe(this) { updateHeaderUi() }
+		viewModel.title.observe(this) {
+			updateHeaderUi()
+			updateMediaSessionState()
+		}
+		viewModel.seriesTitle.observe(this) {
+			updateHeaderUi()
+			updateMediaSessionState()
+		}
 		viewModel.seriesDescription.observe(this) { bindDescription() }
 		viewModel.seriesRating.observe(this) { updateRatingBadge() }
-		viewModel.episodes.observe(this) { submitEpisodes() }
+		viewModel.episodes.observe(this) {
+			submitEpisodes()
+			updateMediaSessionState()
+		}
 		viewModel.currentIndex.observe(this) {
 			submitEpisodes()
 			updateSkipButtons()
+			updateMediaSessionState()
 		}
 		viewModel.downloadedIds.observe(this) { submitEpisodes() }
 		viewModel.episodeStates.observe(this) { submitEpisodes() }
@@ -865,6 +942,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			player = created
 			viewBinding.playerView.player = created
 			setupPlayerListeners()
+			ensureMediaSession(created)
 		}
 		lastVideoError = null
 		currentCaptchaError = null
@@ -928,6 +1006,15 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 				if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
 					viewModel.playNext()
 				}
+				updateMediaSessionState()
+			}
+
+			override fun onPositionDiscontinuity(
+				oldPosition: Player.PositionInfo,
+				newPosition: Player.PositionInfo,
+				reason: Int,
+			) {
+				updateMediaSessionState()
 			}
 
 			override fun onPlayerError(error: PlaybackException) {
@@ -1050,6 +1137,8 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		val btn = viewBinding.btnPlayPause
 		btn.setIconResource(if (playing) R.drawable.ic_p_pause else R.drawable.ic_p_play)
 		btn.contentDescription = getString(if (playing) R.string.pause else R.string.resume)
+		refreshPipParams()
+		updateMediaSessionState()
 		val target = if (playing) {
 			minOf(btn.width, btn.height).takeIf { it > 0 }?.div(2) ?: 0
 		} else {
@@ -1079,6 +1168,8 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		prev.alpha = if (hasPrev) 1f else 0.38f
 		next.isEnabled = hasNext
 		next.alpha = if (hasNext) 1f else 0.38f
+		refreshPipParams()
+		updateMediaSessionState()
 	}
 
 	private fun resetProgressUi() {
@@ -2652,16 +2743,374 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		super.finish()
 	}
 
+	// ───── System media controls (MediaSession) ─────
+
+	private fun createPlaybackNotificationChannel() {
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+		val manager = getSystemService(NotificationManager::class.java) ?: return
+		if (manager.getNotificationChannel(MEDIA_CHANNEL_ID) != null) return
+		val channel = NotificationChannel(
+			MEDIA_CHANNEL_ID,
+			getString(R.string.player_notification_channel),
+			NotificationManager.IMPORTANCE_LOW,
+		).apply {
+			description = getString(R.string.player_notification_channel)
+			setShowBadge(false)
+			lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+		}
+		manager.createNotificationChannel(channel)
+	}
+
+	private fun mediaContentPendingIntent(): PendingIntent {
+		val intent = Intent(this, PlayerActivity::class.java).apply {
+			addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+		}
+		return PendingIntent.getActivity(
+			this,
+			REQ_MEDIA_CONTENT,
+			intent,
+			PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+		)
+	}
+
+	private fun ensureMediaSession(p: Player) {
+		if (mediaSession != null) return
+		createPlaybackNotificationChannel()
+		val session = MediaSession(this, MEDIA_SESSION_TAG)
+		session.setFlags(
+			MediaSession.FLAG_HANDLES_MEDIA_BUTTONS or
+				MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS,
+		)
+		session.setSessionActivity(mediaContentPendingIntent())
+		session.setCallback(object : MediaSession.Callback() {
+			override fun onPlay() {
+				player?.play()
+				updateMediaSessionState()
+			}
+
+			override fun onPause() {
+				player?.pause()
+				updateMediaSessionState()
+			}
+
+			override fun onSkipToNext() {
+				if (viewModel.playNext()) updateMediaSessionState()
+			}
+
+			override fun onSkipToPrevious() {
+				if (viewModel.playPrevious()) updateMediaSessionState()
+			}
+
+			override fun onSeekTo(pos: Long) {
+				player?.seekTo(pos)
+				updateMediaSessionState()
+			}
+
+			override fun onCustomAction(action: String, extras: Bundle?) {
+				if (action == ACTION_MEDIA_AUDIO_ONLY) setAudioOnly(!audioOnly)
+			}
+		})
+		session.isActive = true
+		mediaSession = session
+		updateMediaSessionState()
+	}
+
+	private fun updateMediaSessionState() {
+		val session = mediaSession ?: return
+		val p = player ?: return
+		val playing = p.isPlaying
+		val hasNext = viewModel.hasNext()
+		val hasPrevious = viewModel.hasPrevious()
+		val state = when {
+			p.playbackState == Player.STATE_ENDED -> PlaybackState.STATE_STOPPED
+			p.playbackState == Player.STATE_BUFFERING -> PlaybackState.STATE_BUFFERING
+			playing -> PlaybackState.STATE_PLAYING
+			else -> PlaybackState.STATE_PAUSED
+		}
+		var actions = PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
+			PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_SEEK_TO
+		if (hasNext) actions = actions or PlaybackState.ACTION_SKIP_TO_NEXT
+		if (hasPrevious) actions = actions or PlaybackState.ACTION_SKIP_TO_PREVIOUS
+		val audioTitle = getString(if (audioOnly) R.string.player_audio_only_off else R.string.player_audio_only)
+		val playbackState = PlaybackState.Builder()
+			.setActions(actions)
+			.setState(
+				state,
+				p.currentPosition.coerceAtLeast(0L),
+				if (playing) p.playbackParameters.speed else 0f,
+			)
+			.addCustomAction(
+				PlaybackState.CustomAction.Builder(
+					ACTION_MEDIA_AUDIO_ONLY,
+					audioTitle,
+					R.drawable.ic_p_audio_only,
+				).build(),
+			)
+			.build()
+		session.setPlaybackState(playbackState)
+
+		val episodeTitle = viewModel.title.value.ifBlank { getString(R.string.app_name) }
+		val seriesTitle = viewModel.seriesTitle.value.ifBlank { episodeTitle }
+		val metadata = MediaMetadata.Builder()
+			.putString(MediaMetadata.METADATA_KEY_TITLE, episodeTitle)
+			.putString(MediaMetadata.METADATA_KEY_ARTIST, seriesTitle)
+			.putLong(MediaMetadata.METADATA_KEY_DURATION, p.duration.takeIf { it > 0L } ?: 0L)
+			.apply { mediaArtwork?.let { putBitmap(MediaMetadata.METADATA_KEY_ART, it) } }
+			.build()
+		session.setMetadata(metadata)
+		updatePlaybackNotification(session, playing, hasPrevious, hasNext, episodeTitle, seriesTitle)
+		loadMediaSessionArtwork()
+	}
+
+	@Suppress("DEPRECATION")
+	private fun updatePlaybackNotification(
+		session: MediaSession,
+		playing: Boolean,
+		hasPrevious: Boolean,
+		hasNext: Boolean,
+		title: String,
+		artist: String,
+	) {
+		val signature = "$playing|$hasPrevious|$hasNext|$audioOnly|$title|$artist|${mediaArtwork != null}"
+		if (signature == lastNotificationSignature) return
+		lastNotificationSignature = signature
+		val actions = ArrayList<Notification.Action>(4)
+		if (hasPrevious) {
+			val prevTitle = getString(R.string.player_previous)
+			actions += Notification.Action.Builder(
+				R.drawable.ic_p_prev,
+				prevTitle,
+				pipPendingIntent(REQ_MEDIA_PREVIOUS, PIP_ACTION_PREVIOUS),
+			).build()
+		}
+		val playPauseIndex = actions.size
+		val playPauseTitle = getString(if (playing) R.string.pause else R.string.resume)
+		actions += Notification.Action.Builder(
+			if (playing) R.drawable.ic_p_pause else R.drawable.ic_p_play,
+			playPauseTitle,
+			pipPendingIntent(REQ_MEDIA_PLAY_PAUSE, PIP_ACTION_PLAY_PAUSE),
+		).build()
+		val audioOnlyIndex = actions.size
+		val audioTitle = getString(if (audioOnly) R.string.player_audio_only_off else R.string.player_audio_only)
+		actions += Notification.Action.Builder(
+			R.drawable.ic_p_audio_only,
+			audioTitle,
+			pipPendingIntent(REQ_MEDIA_AUDIO_ONLY, PIP_ACTION_AUDIO_ONLY),
+		).build()
+		var nextIndex = -1
+		if (hasNext) {
+			nextIndex = actions.size
+			actions += Notification.Action.Builder(
+				R.drawable.ic_p_next,
+				getString(R.string.player_next),
+				pipPendingIntent(REQ_MEDIA_NEXT, PIP_ACTION_NEXT),
+			).build()
+		}
+		val compactActions = ArrayList<Int>(3)
+		compactActions += playPauseIndex
+		if (nextIndex >= 0) compactActions += nextIndex
+		compactActions += audioOnlyIndex
+		val style = Notification.MediaStyle()
+			.setMediaSession(session.sessionToken)
+			.setShowActionsInCompactView(*compactActions.take(3).toIntArray())
+		val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+			Notification.Builder(this, MEDIA_CHANNEL_ID)
+		} else {
+			Notification.Builder(this)
+		}
+		builder
+			.setSmallIcon(R.drawable.ic_p_play)
+			.setContentTitle(title)
+			.setContentText(artist)
+			.setStyle(style)
+			.setContentIntent(mediaContentPendingIntent())
+			.setVisibility(Notification.VISIBILITY_PUBLIC)
+			.setCategory(Notification.CATEGORY_TRANSPORT)
+			.setOnlyAlertOnce(true)
+			.setShowWhen(false)
+			.setOngoing(playing)
+		mediaArtwork?.let { builder.setLargeIcon(it) }
+		for (action in actions) builder.addAction(action)
+		runCatching {
+			getSystemService(NotificationManager::class.java)?.notify(PLAYBACK_NOTIFICATION_ID, builder.build())
+		}
+	}
+
+	private fun loadMediaSessionArtwork() {
+		val url = viewModel.episodes.value.getOrNull(viewModel.currentIndex.value)?.artworkUrl
+			?.takeIf { it.isNotBlank() } ?: return
+		if (url == mediaArtworkUrl) return
+		mediaArtworkUrl = url
+		mediaArtwork = null
+		mediaArtworkJob?.cancel()
+		mediaArtworkJob = lifecycleScope.launch {
+			val bitmap = runCatching {
+				withContext(Dispatchers.IO) {
+					coil.execute(
+						ImageRequest.Builder(this@PlayerActivity)
+							.data(url)
+							.size(320)
+							.build(),
+					)
+				}.toBitmapOrNull()
+			}.getOrNull()
+			if (bitmap != null && mediaArtworkUrl == url && !isDestroyed) {
+				mediaArtwork = bitmap
+				updateMediaSessionState()
+			}
+		}
+	}
+
 	// ───── PiP ─────
+
+	private fun claimActivePlayer() {
+		val previous = activeInstance?.get()
+		activeInstance = WeakReference(this)
+		if (previous != null && previous !== this) {
+			previous.closeAsReplaced()
+		}
+	}
+
+	private fun registerPipReceiver() {
+		if (pipReceiverRegistered) return
+		ContextCompat.registerReceiver(
+			this,
+			pipActionReceiver,
+			IntentFilter(ACTION_PIP_CONTROL),
+			ContextCompat.RECEIVER_NOT_EXPORTED,
+		)
+		pipReceiverRegistered = true
+	}
+
+	private fun closeAsReplaced() {
+		if (isFinishing || isDestroyed || isChangingConfigurations) return
+		closePlayerAndExit()
+	}
+
+	private fun closePlayerAndExit() {
+		if (isFinishing || isDestroyed) return
+		backgroundAudioOnly = false
+		player?.pause()
+		viewModel.onPlaybackProgress(force = true)
+		finish()
+	}
+
+	private fun isScreenInteractive(): Boolean {
+		val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
+		return powerManager == null || powerManager.isInteractive
+	}
+
+	private fun pipPendingIntent(requestCode: Int, action: Int): PendingIntent {
+		val intent = Intent(ACTION_PIP_CONTROL)
+			.setPackage(packageName)
+			.putExtra(EXTRA_PIP_ACTION, action)
+		return PendingIntent.getBroadcast(
+			this,
+			requestCode,
+			intent,
+			PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+		)
+	}
+
+	private fun buildPipParams(): PictureInPictureParams {
+		val builder = PictureInPictureParams.Builder()
+			.setAspectRatio(Rational(16, 9))
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+			builder.setActions(buildPipActions())
+		}
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+			val closeTitle = getString(R.string.player_close_cd)
+			builder.setCloseAction(
+				RemoteAction(
+					Icon.createWithResource(this, R.drawable.ic_p_close),
+					closeTitle,
+					closeTitle,
+					pipPendingIntent(REQ_PIP_CLOSE, PIP_ACTION_CLOSE),
+				),
+			)
+		}
+		return builder.build()
+	}
+
+	private fun buildPipActions(): List<RemoteAction> {
+		val actions = ArrayList<RemoteAction>(3)
+		val playing = player?.isPlaying == true
+		val playPauseTitle = getString(if (playing) R.string.pause else R.string.resume)
+		actions += RemoteAction(
+			Icon.createWithResource(this, if (playing) R.drawable.ic_p_pause else R.drawable.ic_p_play),
+			playPauseTitle,
+			playPauseTitle,
+			pipPendingIntent(REQ_PIP_PLAY_PAUSE, PIP_ACTION_PLAY_PAUSE),
+		)
+		val audioTitle = getString(if (audioOnly) R.string.player_audio_only_off else R.string.player_audio_only)
+		actions += RemoteAction(
+			Icon.createWithResource(this, R.drawable.ic_p_audio_only),
+			audioTitle,
+			audioTitle,
+			pipPendingIntent(REQ_PIP_AUDIO_ONLY, PIP_ACTION_AUDIO_ONLY),
+		)
+		if (viewModel.hasNext()) {
+			val nextTitle = getString(R.string.player_next)
+			actions += RemoteAction(
+				Icon.createWithResource(this, R.drawable.ic_p_next),
+				nextTitle,
+				nextTitle,
+				pipPendingIntent(REQ_PIP_NEXT, PIP_ACTION_NEXT),
+			)
+		}
+		return actions
+	}
+
+	private fun refreshPipParams(force: Boolean = false) {
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !isPipSupported) return
+		if (!isInPictureInPictureMode) {
+			lastPipPlaying = null
+			lastPipHasNext = null
+			lastPipAudioOnly = null
+			return
+		}
+		val playing = player?.isPlaying == true
+		val hasNext = viewModel.hasNext()
+		if (!force && playing == lastPipPlaying && hasNext == lastPipHasNext && audioOnly == lastPipAudioOnly) return
+		lastPipPlaying = playing
+		lastPipHasNext = hasNext
+		lastPipAudioOnly = audioOnly
+		runCatching { setPictureInPictureParams(buildPipParams()) }
+	}
+
+	private fun setAudioOnly(enabled: Boolean) {
+		if (audioOnly == enabled) return
+		audioOnly = enabled
+		player?.let { p ->
+			p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+				.setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, enabled)
+				.build()
+		}
+		updatePipOverlay()
+		refreshPipParams(force = true)
+		updateMediaSessionState()
+	}
+
+	private fun updatePipOverlay() {
+		if (!hasViewBinding()) return
+		val show = audioOnly && (isInPictureInPictureMode || viewModel.isInPipMode.value)
+		viewBinding.pipAudioOnlyOverlay?.visibility = if (show) View.VISIBLE else View.GONE
+	}
+
+	private fun enterBackgroundAudioOnly() {
+		backgroundAudioOnly = true
+		viewModel.savePlayerState(player?.currentPosition ?: 0L, true)
+		setAudioOnly(true)
+		player?.play()
+		updatePipOverlay()
+		runCatching { moveTaskToBack(true) }
+	}
 
 	private fun enterPipMode() {
 		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !isPipSupported) return
 		if (isFinishing || isDestroyed || viewModel.isInPipMode.value) return
 		player?.let { viewModel.savePlayerState(it.currentPosition, it.playWhenReady) }
-		val pipParams = PictureInPictureParams.Builder()
-			.setAspectRatio(Rational(16, 9))
-			.build()
-		enterPictureInPictureMode(pipParams)
+		enterPictureInPictureMode(buildPipParams())
 	}
 
 	override fun onUserLeaveHint() {
@@ -2677,6 +3126,11 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 	) {
 		super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
 		viewModel.onPipModeChanged(isInPictureInPictureMode)
+		if (isInPictureInPictureMode) recentlyInPip = true
+		if (isFinishing) {
+			updatePipOverlay()
+			return
+		}
 		if (isInPictureInPictureMode) {
 			mainHandler.removeCallbacks(hideControlsRunnable)
 			controlsVisible = false
@@ -2690,14 +3144,19 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			viewBinding.contentScroll.visibility = View.GONE
 			viewBinding.bufferingIndicator.visibility = View.GONE
 		} else {
-			updateBufferingState(player?.playbackState == Player.STATE_BUFFERING)
-			updateLockUi()
-			if (!viewModel.isLocked.value) showControls()
-			player?.let { p ->
-				if (viewModel.restorePosition > 0L) p.seekTo(viewModel.restorePosition)
-				p.playWhenReady = viewModel.restorePlayWhenReady
+			if (!backgroundAudioOnly) {
+				if (audioOnly) setAudioOnly(false)
+				updateBufferingState(player?.playbackState == Player.STATE_BUFFERING)
+				updateLockUi()
+				if (!viewModel.isLocked.value) showControls()
+				player?.let { p ->
+					if (viewModel.restorePosition > 0L) p.seekTo(viewModel.restorePosition)
+					p.playWhenReady = viewModel.restorePlayWhenReady
+				}
 			}
 		}
+		updatePipOverlay()
+		refreshPipParams(force = true)
 		applyPipVideoLayout(isInPictureInPictureMode)
 		if (!isInPictureInPictureMode) refreshWave()
 		updateWaveState()
@@ -2747,20 +3206,68 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		updateWaveState()
 	}
 
+	override fun onResume() {
+		super.onResume()
+		if (!isInPictureInPictureMode) {
+			recentlyInPip = false
+			if (backgroundAudioOnly) {
+				backgroundAudioOnly = false
+				if (audioOnly) setAudioOnly(false)
+				updatePipOverlay()
+				updateLockUi()
+				updateBufferingState(player?.playbackState == Player.STATE_BUFFERING)
+				if (!viewModel.isLocked.value) showControls()
+				updateWaveState()
+				updateMediaSessionState()
+			}
+		}
+	}
+
 	override fun onStop() {
 		super.onStop()
 		isForeground = false
 		updateWaveState()
-		mainHandler.removeCallbacks(progressRunnable)
 		mainHandler.removeCallbacks(hideControlsRunnable)
-		viewModel.onPlaybackProgress(force = true)
-		if (!viewModel.isInPipMode.value) {
+		if (backgroundAudioOnly) {
+			viewModel.onPlaybackProgress(force = true)
+			updateMediaSessionState()
+			return
+		}
+		mainHandler.removeCallbacks(progressRunnable)
+		val leavingPip = viewModel.isInPipMode.value || isInPictureInPictureMode || recentlyInPip
+		if (leavingPip) {
+			player?.pause()
+			viewModel.onPlaybackProgress(force = true)
+			if (!isFinishing && !isChangingConfigurations && isScreenInteractive()) {
+				finish()
+			}
+		} else {
+			viewModel.onPlaybackProgress(force = true)
 			resumeOnStart = player?.isPlaying == true
 			player?.pause()
 		}
 	}
 
 	override fun onDestroy() {
+		if (pipReceiverRegistered) {
+			runCatching { unregisterReceiver(pipActionReceiver) }
+			pipReceiverRegistered = false
+		}
+		val wasActivePlayer = activeInstance?.get() === this
+		if (wasActivePlayer) activeInstance = null
+		mediaArtworkJob?.cancel()
+		mediaArtworkJob = null
+		mediaSession?.let { session ->
+			runCatching { session.isActive = false }
+			runCatching { session.release() }
+		}
+		mediaSession = null
+		lastNotificationSignature = null
+		if (wasActivePlayer) {
+			runCatching {
+				getSystemService(NotificationManager::class.java)?.cancel(PLAYBACK_NOTIFICATION_ID)
+			}
+		}
 		super.onDestroy()
 		mainHandler.removeCallbacks(progressRunnable)
 		mainHandler.removeCallbacks(hideControlsRunnable)
@@ -2786,6 +3293,27 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 	private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
 
 	companion object {
+		private var activeInstance: WeakReference<PlayerActivity>? = null
+		private const val ACTION_PIP_CONTROL = "org.draken.usanami.action.PIP_CONTROL"
+		private const val EXTRA_PIP_ACTION = "pip_action"
+		private const val PIP_ACTION_PLAY_PAUSE = 1
+		private const val PIP_ACTION_AUDIO_ONLY = 2
+		private const val PIP_ACTION_NEXT = 3
+		private const val PIP_ACTION_CLOSE = 4
+		private const val PIP_ACTION_PREVIOUS = 5
+		private const val REQ_PIP_PLAY_PAUSE = 101
+		private const val REQ_PIP_AUDIO_ONLY = 102
+		private const val REQ_PIP_NEXT = 103
+		private const val REQ_PIP_CLOSE = 104
+		private const val REQ_MEDIA_PLAY_PAUSE = 201
+		private const val REQ_MEDIA_AUDIO_ONLY = 202
+		private const val REQ_MEDIA_NEXT = 203
+		private const val REQ_MEDIA_CONTENT = 204
+		private const val REQ_MEDIA_PREVIOUS = 205
+		private const val MEDIA_SESSION_TAG = "UsanamiPlayer"
+		private const val ACTION_MEDIA_AUDIO_ONLY = "org.draken.usanami.action.MEDIA_AUDIO_ONLY"
+		private const val MEDIA_CHANNEL_ID = "usanami_playback"
+		private const val PLAYBACK_NOTIFICATION_ID = 4757
 		private const val PROGRESS_INTERVAL_MS = 500L
 		private const val CONTROLS_HIDE_DELAY_MS = 3000L
 		private const val SEEK_STEP_MS = 10_000L
