@@ -4,6 +4,7 @@ import android.content.Context
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import android.widget.PopupMenu
 import androidx.core.widget.NestedScrollView
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -59,11 +60,15 @@ class EpisodesPanelController(
 	private var grid: Boolean = if (isSheet) false else settings.isPlayerEpisodesGridView
 
 	// The inline panel lives inside a NestedScrollView, so a wrap_content RecyclerView
-	// would bind every episode at once. Show a small first chunk and append more as
-	// the page scrolls near the bottom.
+	// would bind every episode at once. Show one range of 40 episodes at a time, and
+	// lazily append rows inside that range as the page scrolls near the bottom.
 	private val lazyChunking: Boolean get() = !isSheet && contentScroll != null
 	private var allItems: List<EpisodeDisplayItem> = emptyList()
+	private var selectedRange: Int = 0
+	private var rangeStart: Int = 0
+	private var rangeEnd: Int = 0
 	private var shownCount: Int = 0
+	private var autoFollowCurrent: Boolean = true
 	private var lastState: EpisodesPanelState? = null
 
 	init {
@@ -80,6 +85,7 @@ class EpisodesPanelController(
 			}
 			binding.rvEpisodes.isNestedScrollingEnabled = true
 			binding.btnEpisodeOrder.visibility = View.GONE
+			binding.btnEpisodeRange.visibility = View.GONE
 			binding.btnViewList.visibility = View.GONE
 			binding.btnViewGrid.visibility = View.GONE
 			attachSwipeToClose()
@@ -98,8 +104,10 @@ class EpisodesPanelController(
 			reversed = !reversed
 			settings.isPlayerEpisodesReversed = reversed
 			shownCount = INITIAL_CHUNK_SIZE
+			autoFollowCurrent = true
 			refresh()
 		}
+		binding.btnEpisodeRange.setOnClickListener { showRangeMenu() }
 		if (!isSheet) {
 			binding.btnViewList.setOnClickListener { setGrid(false) }
 			binding.btnViewGrid.setOnClickListener { setGrid(true) }
@@ -115,7 +123,7 @@ class EpisodesPanelController(
 	}
 
 	private fun maybeLoadMore(scrollY: Int) {
-		if (!lazyChunking || allItems.size <= shownCount) return
+		if (!lazyChunking || shownCount >= rangeEnd - rangeStart) return
 		val view = contentScroll ?: return
 		val child = view.getChildAt(0) ?: return
 		val remaining = child.bottom - (scrollY + view.height)
@@ -124,10 +132,10 @@ class EpisodesPanelController(
 
 	private fun appendChunk() {
 		val old = shownCount
-		val next = minOf(allItems.size, old + CHUNK_SIZE)
+		val next = minOf(rangeEnd - rangeStart, old + CHUNK_SIZE)
 		if (next <= old) return
 		shownCount = next
-		adapter.append(allItems.subList(old, next))
+		adapter.append(allItems.subList(rangeStart + old, rangeStart + next))
 	}
 
 	private fun attachSwipeToClose() {
@@ -172,7 +180,12 @@ class EpisodesPanelController(
 		currentIndex = state.currentIndex
 		downloadedIds = state.downloadedIds
 		episodeStates = state.episodeStates
-		if (listChanged && lazyChunking) shownCount = INITIAL_CHUNK_SIZE
+		if (listChanged) {
+			shownCount = INITIAL_CHUNK_SIZE
+			autoFollowCurrent = true
+		} else if (previousKey != newKey) {
+			autoFollowCurrent = true
+		}
 		refresh()
 		if (listChanged || previousKey != newKey) scrollToCurrent()
 	}
@@ -198,9 +211,54 @@ class EpisodesPanelController(
 		filter = newFilter
 		settings.playerEpisodesFilter = newFilter.value
 		shownCount = INITIAL_CHUNK_SIZE
+		autoFollowCurrent = true
 		refresh()
 		scrollToCurrent()
 	}
+
+	private fun showRangeMenu() {
+		if (!lazyChunking || allItems.isEmpty()) return
+		val menu = PopupMenu(context, binding.btnEpisodeRange)
+		val count = rangeCount(allItems.size)
+		for (range in 0 until count) {
+			val start = range * RANGE_SIZE
+			val end = minOf(allItems.size, start + RANGE_SIZE) - 1
+			val label = context.getString(
+				R.string.player_order_range,
+				itemLabel(allItems[start], start),
+				itemLabel(allItems[end], end),
+			)
+			menu.menu.add(0, range, range, label)
+		}
+		menu.setOnMenuItemClickListener { item ->
+			selectRange(item.itemId)
+			true
+		}
+		menu.show()
+	}
+
+	private fun selectRange(range: Int) {
+		if (range == selectedRange) {
+			scrollToPanel()
+			return
+		}
+		selectedRange = range
+		autoFollowCurrent = false
+		shownCount = INITIAL_CHUNK_SIZE
+		refresh()
+		scrollToPanel()
+	}
+
+	private fun scrollToPanel() {
+		val scroll = contentScroll ?: return
+		scroll.post { scroll.smoothScrollTo(0, binding.root.top) }
+	}
+
+	private fun itemLabel(item: EpisodeDisplayItem, index: Int): String =
+		item.episode.numberLabel() ?: (index + 1).toString()
+
+	private fun rangeCount(total: Int): Int =
+		if (total <= 0) 0 else (total + RANGE_SIZE - 1) / RANGE_SIZE
 
 	private fun setGrid(newGrid: Boolean) {
 		if (isSheet || grid == newGrid) return
@@ -220,10 +278,29 @@ class EpisodesPanelController(
 		val items = buildItems()
 		allItems = items
 		if (lazyChunking) {
+			if (autoFollowCurrent) {
+				val currentPos = items.indexOfFirst { it.isCurrent }
+				if (currentPos >= 0) {
+					val targetRange = currentPos / RANGE_SIZE
+					if (targetRange != selectedRange) {
+						selectedRange = targetRange
+						shownCount = INITIAL_CHUNK_SIZE
+					}
+				}
+				autoFollowCurrent = false
+			}
+			val count = rangeCount(items.size)
+			selectedRange = if (count == 0) 0 else selectedRange.coerceIn(0, count - 1)
+			rangeStart = selectedRange * RANGE_SIZE
+			rangeEnd = if (items.isEmpty()) 0 else minOf(items.size, rangeStart + RANGE_SIZE)
+			val maxShown = rangeEnd - rangeStart
 			if (shownCount < INITIAL_CHUNK_SIZE) shownCount = INITIAL_CHUNK_SIZE
-			shownCount = shownCount.coerceAtMost(items.size)
-			adapter.submit(items.subList(0, shownCount), grid)
+			shownCount = shownCount.coerceIn(0, maxShown)
+			adapter.submit(items.subList(rangeStart, rangeStart + shownCount), grid)
 		} else {
+			rangeStart = 0
+			rangeEnd = items.size
+			shownCount = items.size
 			adapter.submit(items, grid)
 		}
 		binding.rvEpisodes.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
@@ -286,6 +363,7 @@ class EpisodesPanelController(
 
 		if (isSheet) {
 			binding.btnEpisodeOrder.visibility = View.GONE
+			binding.btnEpisodeRange.visibility = View.GONE
 			binding.btnViewList.visibility = View.GONE
 			binding.btnViewGrid.visibility = View.GONE
 			return
@@ -294,6 +372,8 @@ class EpisodesPanelController(
 		if (episodes.isEmpty()) {
 			binding.btnEpisodeOrder.text = ""
 			binding.btnEpisodeOrder.visibility = View.GONE
+			binding.btnEpisodeRange.text = ""
+			binding.btnEpisodeRange.visibility = View.GONE
 		} else {
 			binding.btnEpisodeOrder.visibility = View.VISIBLE
 			val first = episodes.first().numberLabel() ?: "1"
@@ -303,11 +383,22 @@ class EpisodesPanelController(
 			} else {
 				context.getString(R.string.player_order_range, first, last)
 			}
+			if (lazyChunking && rangeEnd > rangeStart) {
+				binding.btnEpisodeRange.visibility = View.VISIBLE
+				binding.btnEpisodeRange.text = context.getString(
+					R.string.player_order_range,
+					itemLabel(allItems[rangeStart], rangeStart),
+					itemLabel(allItems[rangeEnd - 1], rangeEnd - 1),
+				)
+			} else {
+				binding.btnEpisodeRange.visibility = View.GONE
+			}
 		}
 	}
 
 	private companion object {
 		private const val INITIAL_CHUNK_SIZE = 12
 		private const val CHUNK_SIZE = 30
+		private const val RANGE_SIZE = 40
 	}
 }

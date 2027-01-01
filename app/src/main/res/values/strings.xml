@@ -1062,6 +1062,7 @@
 	<string name="player_episodes_order_cd">Reverse episode order</string>
 	<string name="player_view_list_cd">List view</string>
 	<string name="player_view_grid_cd">Grid view</string>
+	<string name="player_episodes_range_cd">Select episode range</string>
 	<string name="player_locked_pill">Locked · tap to unlock</string>
 	<string name="player_gesture_volume">Volume: %1$d%%</string>
 	<string name="player_gesture_brightness">Brightness: %1$d%%</string>

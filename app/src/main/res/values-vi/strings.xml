@@ -978,6 +978,7 @@
 	<string name="player_episodes_order_cd">Đảo thứ tự tập</string>
 	<string name="player_view_list_cd">Dạng danh sách</string>
 	<string name="player_view_grid_cd">Dạng lưới</string>
+	<string name="player_episodes_range_cd">Chọn khoảng tập</string>
 	<string name="player_locked_pill">Đã khóa · chạm để mở</string>
 	<string name="player_gesture_volume">Âm lượng: %1$d%%</string>
 	<string name="player_gesture_brightness">Độ sáng: %1$d%%</string>
