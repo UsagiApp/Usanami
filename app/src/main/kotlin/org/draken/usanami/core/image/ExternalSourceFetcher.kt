@@ -15,12 +15,13 @@ import okhttp3.Request
 import org.draken.usanami.core.model.unwrap
 import org.draken.usanami.core.util.ext.mangaSourceKey
 import coil3.Uri as CoilUri
+import okio.FileSystem
 import org.draken.tsukimix.core.parser.external.model.Anime as External
 
 class ExternalSourceFetcher(
 	private val httpSource: AnimeHttpSource,
 	private val url: String,
-	private val options: Options,
+	private val fileSystem: FileSystem,
 ) : Fetcher {
 	override suspend fun fetch(): FetchResult {
 		val response =
@@ -35,7 +36,7 @@ class ExternalSourceFetcher(
 					).awaitSuccess()
 			}
 		return SourceFetchResult(
-			source = ImageSource(response.body.source(), options.fileSystem),
+			source = ImageSource(response.body.source(), fileSystem),
 			mimeType = response.body.contentType()?.toString(),
 			dataSource = DataSource.NETWORK,
 		)
@@ -50,7 +51,7 @@ class ExternalSourceFetcher(
 			if (data.scheme != "http" && data.scheme != "https") return null
 			val source = options.extras[mangaSourceKey]?.unwrap() as? External ?: return null
 			val httpSource = source.catalogueSource as? AnimeHttpSource ?: return null
-			return ExternalSourceFetcher(httpSource, data.toString(), options)
+			return ExternalSourceFetcher(httpSource, data.toString(), options.fileSystem)
 		}
 	}
 }

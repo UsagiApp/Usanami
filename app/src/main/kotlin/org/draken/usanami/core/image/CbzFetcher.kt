@@ -9,6 +9,7 @@ import coil3.fetch.SourceFetchResult
 import coil3.request.Options
 import coil3.toAndroidUri
 import kotlinx.coroutines.runInterruptible
+import okio.FileSystem
 import okio.Path.Companion.toPath
 import okio.openZip
 import org.draken.usanami.core.util.MimeTypes
@@ -17,13 +18,13 @@ import coil3.Uri as CoilUri
 
 class CbzFetcher(
 	private val uri: Uri,
-	private val options: Options,
+	private val fileSystem: FileSystem,
 ) : Fetcher {
 
 	override suspend fun fetch() = runInterruptible {
 		val filePath = uri.schemeSpecificPart.toPath()
 		val entryName = requireNotNull(uri.fragment)
-		val fs = options.fileSystem.openZip(filePath)
+		val fs = fileSystem.openZip(filePath)
 		SourceFetchResult(
 			source = ImageSource(entryName.toPath(), fs),
 			mimeType = MimeTypes.getMimeTypeFromExtension(entryName)?.toString(),
@@ -40,7 +41,7 @@ class CbzFetcher(
 		): Fetcher? {
 			val androidUri = data.toAndroidUri()
 			return if (androidUri.isZipUri()) {
-				CbzFetcher(androidUri, options)
+				CbzFetcher(androidUri, options.fileSystem)
 			} else {
 				null
 			}
