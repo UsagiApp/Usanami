@@ -15,6 +15,12 @@ android {
 	buildToolsVersion = '37.0.0'
 	namespace = 'org.draken.usanami'
 
+	def localProperties = new Properties()
+	def localPropertiesFile = rootProject.file('local.properties')
+	if (localPropertiesFile.exists()) {
+		localProperties.load(new FileInputStream(localPropertiesFile))
+	}
+
 	defaultConfig {
 		applicationId 'org.draken.usanami'
 		minSdk = 21
@@ -27,12 +33,23 @@ android {
 			// https://issuetracker.google.com/issues/408030127
 			generateLocaleConfig false
 		}
-		def localProperties = new Properties()
-		def localPropertiesFile = rootProject.file('local.properties')
-		if (localPropertiesFile.exists()) {
-			localProperties.load(new FileInputStream(localPropertiesFile))
-		}
 		resValue 'string', 'tg_backup_bot_token', localProperties.getProperty('tg_backup_bot_token', System.getenv('TG_BACKUP_BOT_TOKEN') ?: '')
+	}
+	signingConfigs {
+		release {
+			// CI: KEYSTORE_BASE64 + KEYSTORE_PASSWORD + KEY_ALIAS + KEY_PASSWORD.
+			// Local: keystore_base64 / keystore_password / key_alias / key_password in local.properties.
+			def storeB64 = System.getenv('KEYSTORE_BASE64') ?: localProperties.getProperty('keystore_base64', '')
+			if (storeB64) {
+				def storeFileOut = file("${buildDir}/release.keystore")
+				storeFileOut.parentFile.mkdirs()
+				storeFileOut.bytes = storeB64.decodeBase64()
+				storeFile storeFileOut
+				storePassword System.getenv('KEYSTORE_PASSWORD') ?: localProperties.getProperty('keystore_password', '')
+				keyAlias System.getenv('KEY_ALIAS') ?: localProperties.getProperty('key_alias', 'usanami')
+				keyPassword System.getenv('KEY_PASSWORD') ?: localProperties.getProperty('key_password', '')
+			}
+		}
 	}
 	dependenciesInfo {
 		includeInApk = false
@@ -46,6 +63,9 @@ android {
 			minifyEnabled true
 			shrinkResources true
 			proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+			if (System.getenv('KEYSTORE_BASE64') ?: localProperties.getProperty('keystore_base64', '')) {
+				signingConfig signingConfigs.release
+			}
 		}
 	}
 	buildFeatures {
