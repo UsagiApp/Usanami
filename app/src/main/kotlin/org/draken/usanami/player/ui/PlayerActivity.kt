@@ -165,6 +165,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 	private var holdSpeedLocked = false
 	private var holdSpeedDraggedLock = false
 	private var holdStartedLocked = false
+	private var holdLockArmed = false
 	private var holdSpeedRestore = 1.0f
 	private var speedBeforeHold = 1.0f
 	private var lastVideoError: String? = null
@@ -1427,6 +1428,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		holdSpeedCandidate = true
 		holdSpeedTriggered = false
 		holdSpeedDraggedLock = false
+		holdLockArmed = false
 		gestureDetector.onTouchEvent(event)
 		mainHandler.removeCallbacks(holdSpeedRunnable)
 		mainHandler.postDelayed(holdSpeedRunnable, HOLD_SPEED_DELAY_MS)
@@ -1494,9 +1496,11 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 				val pillDown = dragDy.coerceIn(0f, dp(HOLD_PILL_MAX_SLIDE_DP).toFloat())
 				viewBinding.holdSpeedPill.translationY = pillDown
 				if (!holdSpeedDraggedLock) {
-					val dragFraction = (dragDy / dp(HOLD_SPEED_LOCK_DRAG_DP)).coerceIn(0f, 1f)
+					val threshold = dp(HOLD_SPEED_LOCK_DRAG_DP)
+					val dragFraction = (dragDy / threshold).coerceIn(0f, 1f)
 					viewBinding.holdProgress.progress = (dragFraction * 100f).roundToInt()
-					if (dragDy >= dp(HOLD_SPEED_LOCK_DRAG_DP)) toggleHoldLock()
+					// Arm the toggle; it only commits when the finger is lifted.
+					holdLockArmed = dragDy >= threshold
 				}
 			}
 			else -> Unit
@@ -1531,6 +1535,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 				scheduleHideControls()
 			}
 			GESTURE_HOLD -> {
+				if (cancelled) holdLockArmed = false
 				finishHoldGesture()
 				gestureMode = GESTURE_NONE
 				scheduleHideControls()
@@ -1570,6 +1575,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		holdSpeedTriggered = false
 		holdSpeedDraggedLock = false
 		holdStartedLocked = false
+		holdLockArmed = false
 	}
 
 	private fun setControlsDimmed(dim: Boolean) {
@@ -1854,6 +1860,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		holdSpeedCandidate = false
 		holdSpeedTriggered = true
 		holdSpeedDraggedLock = false
+		holdLockArmed = false
 		holdStartedLocked = holdSpeedLocked
 		if (holdStartedLocked) {
 			speedBeforeHold = HOLD_SPEED
@@ -1928,6 +1935,12 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 	}
 
 	private fun finishHoldGesture() {
+		val commitToggle = holdSpeedTriggered && holdLockArmed
+		holdLockArmed = false
+		if (commitToggle) {
+			// Dragged past the lock threshold and released: commit the lock/unlock now.
+			toggleHoldLock()
+		}
 		if (holdSpeedTriggered && !holdSpeedLocked) {
 			// Release restores the pre-hold speed (also covers a just-unlocked hold).
 			viewModel.setPlaybackSpeed(speedBeforeHold)
@@ -1996,6 +2009,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		holdSpeedTriggered = false
 		holdSpeedDraggedLock = false
 		holdStartedLocked = false
+		holdLockArmed = false
 		if (gestureMode == GESTURE_HOLD) gestureMode = GESTURE_IGNORE
 		hideHoldPillImmediate()
 		setControlsDimmed(false)
