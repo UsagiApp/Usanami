@@ -926,7 +926,7 @@ class PlayerViewModel @Inject constructor(
 		val p = playerRef
 		val duration = p?.duration ?: 0L
 		val fraction = if (p != null && duration > 0L && duration != C.TIME_UNSET) {
-			(p.currentPosition.coerceAtLeast(0L).toFloat() / duration).coerceIn(0f, 1f)
+			(effectivePosition(p).toFloat() / duration).coerceIn(0f, 1f)
 		} else {
 			0f
 		}
@@ -986,13 +986,25 @@ class PlayerViewModel @Inject constructor(
 		}
 	}
 
+	/**
+	 * Playback position to report for [p]. A finished player reports the end of the
+	 * media even when the underlying stream hands back 0.
+	 */
+	private fun effectivePosition(p: Player): Long {
+		val duration = p.duration
+		if (p.playbackState == Player.STATE_ENDED && duration > 0L && duration != C.TIME_UNSET) {
+			return duration
+		}
+		return p.currentPosition.coerceAtLeast(0L)
+	}
+
 	private fun saveCurrentEpisodeState() {
 		val episodeId = _currentEpisodeId
 		if (episodeId == 0L) return
 		val p = playerRef ?: return
 		val duration = p.duration
 		if (duration <= 0L || duration == C.TIME_UNSET) return
-		val position = p.currentPosition.coerceAtLeast(0L)
+		val position = effectivePosition(p)
 		val fraction = (position.toFloat() / duration).coerceIn(0f, 1f)
 		recordEpisodeState(episodeId, fraction, position >= duration - POSITION_END_MARGIN_MS)
 	}
@@ -1005,7 +1017,7 @@ class PlayerViewModel @Inject constructor(
 		val p = playerRef ?: return
 		val episodeId = _currentEpisodeId
 		if (episodeId == 0L) return
-		val position = p.currentPosition
+		val position = effectivePosition(p)
 		if (position <= 0L) return
 		val duration = p.duration
 		if (duration > 0L && duration != C.TIME_UNSET) {

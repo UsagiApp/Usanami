@@ -27,8 +27,6 @@ class PlayerSeekBar @JvmOverloads constructor(
 	private val previewHandleWidth = 7f * density
 	private val normalHandleHeight = 22f * density
 	private val previewHandleHeight = 30f * density
-	private val handleWidth = 22f * density
-	private val handleHalf = handleWidth / 2f
 
 	private val activeColor = context.getThemeColor(appcompatR.attr.colorPrimary)
 	private val inactiveColor = context.getThemeColor(materialR.attr.colorSurfaceContainerHighest)
@@ -92,8 +90,11 @@ class PlayerSeekBar @JvmOverloads constructor(
 		val trackHalf = (if (previewActive) previewTrackHeight else normalTrackHeight) / 2f
 		val top = cy - trackHalf
 		val bottom = cy + trackHalf
-		val startInset = if (showHandle) handleHalf else 0f
-		val usable = if (showHandle) (w - handleWidth).coerceAtLeast(1f) else w
+		// The pill's own half width is the only inset: 0 travels edge to edge, 1
+		// lands the pill flush against the track's right end.
+		val pillHalf = if (showHandle) handleHalfWidth() else 0f
+		val startInset = pillHalf
+		val usable = if (showHandle) (w - pillHalf * 2f).coerceAtLeast(1f) else w
 
 		trackPaint.color = inactiveColor
 		canvas.drawRoundRect(0f, top, w, bottom, trackHalf, trackHalf, trackPaint)
@@ -169,10 +170,13 @@ class PlayerSeekBar @JvmOverloads constructor(
 		return true
 	}
 
+	private fun handleHalfWidth(): Float =
+		(if (previewActive) previewHandleWidth else normalHandleWidth) / 2f
+
 	private fun updateFromTouch(x: Float) {
-		val usable = if (showHandle) (width - handleWidth).coerceAtLeast(1f) else width.toFloat().coerceAtLeast(1f)
-		val startInset = if (showHandle) handleHalf else 0f
-		val fraction = ((x - startInset) / usable).coerceIn(0f, 1f)
+		val pillHalf = if (showHandle) handleHalfWidth() else 0f
+		val usable = (width - pillHalf * 2f).coerceAtLeast(1f)
+		val fraction = ((x - pillHalf) / usable).coerceIn(0f, 1f)
 		progress = fraction
 		onSeekProgress?.invoke(fraction)
 	}

@@ -1015,10 +1015,13 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 					viewModel.onEpisodeEnded()
 					if (settings.isAutoplayNext && viewModel.hasNext()) {
 						viewModel.playNext()
-					} else if (viewModel.isLocked.value) {
-						updateLockUi()
 					} else {
-						showControls()
+						updateProgress()
+						if (viewModel.isLocked.value) {
+							updateLockUi()
+						} else {
+							showControls()
+						}
 					}
 				}
 				updatePlayPauseState()
@@ -1240,12 +1243,15 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		}
 		val duration = p.duration
 		val hasDuration = duration > 0L && duration != C.TIME_UNSET
+		// A finished player can report position 0 on some streams; pin the finished
+		// episode to its end so the bar and the clock never read 00:00.
+		val ended = p.playbackState == Player.STATE_ENDED
 		viewModel.onPlaybackProgress()
 		if (!isSeeking) {
 			if (hasDuration) {
-				val pos = p.currentPosition.coerceIn(0L, duration)
+				val pos = if (ended) duration else p.currentPosition.coerceIn(0L, duration)
 				bottom.seekBar.progress = (pos.toFloat() / duration).coerceIn(0f, 1f)
-				val buffered = p.bufferedPosition.coerceIn(0L, duration)
+				val buffered = if (ended) duration else p.bufferedPosition.coerceIn(0L, duration)
 				bottom.seekBar.bufferedProgress = (buffered.toFloat() / duration).coerceIn(0f, 1f)
 				bottom.tvPosition.text = PlayerFormat.formatTime(pos)
 				bottom.tvDuration.text = PlayerFormat.formatTime(duration)
@@ -1304,6 +1310,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		val p = player ?: return 0
 		val duration = p.duration
 		if (duration <= 0L || duration == C.TIME_UNSET) return 0
+		if (p.playbackState == Player.STATE_ENDED) return 100
 		return ((p.currentPosition.coerceAtLeast(0L) * 100L) / duration).toInt().coerceIn(0, 100)
 	}
 
