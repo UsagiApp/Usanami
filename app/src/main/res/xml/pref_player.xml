@@ -12,9 +12,21 @@
 
     <SwitchPreferenceCompat
         android:defaultValue="true"
-        android:key="autoplay_next"
+        android:key="player_autoplay_next"
         android:summary="@string/autoplay_next_summary"
         android:title="@string/autoplay_next" />
+
+    <SwitchPreferenceCompat
+        android:defaultValue="true"
+        android:key="player_aniskip_enabled"
+        android:summary="@string/aniskip_settings_summary"
+        android:title="@string/aniskip_settings_title" />
+
+    <SwitchPreferenceCompat
+        android:defaultValue="true"
+        android:key="player_aniskip_skip_outro"
+        android:summary="@string/aniskip_skip_outro_summary"
+        android:title="@string/aniskip_skip_outro_title" />
 
     <SwitchPreferenceCompat
         android:defaultValue="false"

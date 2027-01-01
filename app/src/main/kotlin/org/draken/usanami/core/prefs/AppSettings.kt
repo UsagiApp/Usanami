@@ -742,6 +742,14 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		get() = prefs.getBoolean(KEY_PLAYER_AUTOPLAY_NEXT, true)
 		set(value) = prefs.edit { putBoolean(KEY_PLAYER_AUTOPLAY_NEXT, value) }
 
+	var isAniskipEnabled: Boolean
+		get() = prefs.getBoolean(KEY_PLAYER_ANISKIP_ENABLED, true)
+		set(value) = prefs.edit { putBoolean(KEY_PLAYER_ANISKIP_ENABLED, value) }
+
+	var isAniskipSkipOutro: Boolean
+		get() = prefs.getBoolean(KEY_PLAYER_ANISKIP_SKIP_OUTRO, true)
+		set(value) = prefs.edit { putBoolean(KEY_PLAYER_ANISKIP_SKIP_OUTRO, value) }
+
 	init {
 		migrateBackdropBlur()
 	}
@@ -927,6 +935,8 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_PLAYER_EPISODES_FILTER = "player_episodes_filter"
 		const val KEY_PLAYER_EPISODES_REVERSED = "player_episodes_reversed"
 		const val KEY_PLAYER_AUTOPLAY_NEXT = "player_autoplay_next"
+		const val KEY_PLAYER_ANISKIP_ENABLED = "player_aniskip_enabled"
+		const val KEY_PLAYER_ANISKIP_SKIP_OUTRO = "player_aniskip_skip_outro"
 
 		// keys for non-persistent preferences
 		const val KEY_APP_VERSION = "app_version"

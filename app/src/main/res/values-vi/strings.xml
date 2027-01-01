@@ -1185,6 +1185,12 @@
     <string name="webtoon_zoom_out">Thu nhỏ webtoon</string>
     <string name="leak_canary" translatable="false">LeakCanary</string>
     <string name="work_inspector" translatable="false">Work Inspector</string>
+    <string name="aniskip_settings_title">Bỏ qua intro/outro</string>
+    <string name="aniskip_settings_summary">Hiện nút bỏ qua dựa trên dữ liệu AniSkip</string>
+    <string name="aniskip_skip_outro_title">Bỏ qua outro</string>
+    <string name="aniskip_skip_outro_summary">Hiện nút bỏ qua cho phần nhạc kết</string>
+    <string name="player_skip_intro">Bỏ qua intro</string>
+    <string name="player_skip_outro">Bỏ qua outro</string>
     <string name="autoplay_next">Tự động phát tập tiếp theo</string>
     <string name="autoplay_next_summary">Tự động phát tập tiếp theo khi tập hiện tại kết thúc</string>
     <string name="autoplay_next_on">Đã bật tự động phát tập tiếp theo</string>

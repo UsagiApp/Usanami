@@ -88,6 +88,8 @@ import org.draken.usanami.core.util.ext.observeEvent
 import org.draken.usanami.core.util.ext.toBitmapOrNull
 import org.draken.usanami.databinding.ActivityPlayerBinding
 import org.draken.usanami.player.playlist.PlaylistItem
+import org.draken.usanami.player.skip.SkipInterval
+import org.draken.usanami.player.skip.SkipType
 import java.io.File
 import java.io.FileOutputStream
 import java.lang.ref.WeakReference
@@ -183,6 +185,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 	private var seekStartMs = 0L
 	private var seekTargetMs = 0L
 	private var seekPreviewToken = 0
+	private var currentSkipInterval: SkipInterval? = null
 
 	private val hideControlsRunnable = Runnable {
 		if (player?.isPlaying == true && !isSeeking) hideControls()
@@ -675,6 +678,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			if (viewModel.playNext()) scheduleHideControls()
 		}
 		viewBinding.btnUnlock.setOnClickListener { unlockControls() }
+		viewBinding.btnPlayerSkip.setOnClickListener { skipCurrentInterval() }
 
 		bottom.seekBar.onSeekStart = {
 			isSeeking = true
@@ -853,7 +857,9 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			submitEpisodes()
 			updateSkipButtons()
 			updateMediaSessionState()
+			hideSkipIntervalButton()
 		}
+		viewModel.skipIntervals.observe(this) { updateSkipIntervalButton() }
 		viewModel.downloadedIds.observe(this) { submitEpisodes() }
 		viewModel.episodeStates.observe(this) { submitEpisodes() }
 		viewModel.playbackSpeed.observe(this) { updateSpeedUi() }
@@ -1253,6 +1259,43 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		sideSheetController?.setCurrentProgress(progress)
 		updatePlayPauseState()
 		updateSkipButtons()
+		updateSkipIntervalButton()
+	}
+
+	private fun updateSkipIntervalButton() {
+		val btn = viewBinding.btnPlayerSkip
+		val p = player
+		val duration = p?.duration ?: 0L
+		if (p == null || !settings.isAniskipEnabled || viewModel.isLocked.value ||
+			viewModel.isInPipMode.value || duration <= 0L || duration == C.TIME_UNSET
+		) {
+			hideSkipIntervalButton()
+			return
+		}
+		viewModel.requestSkipTimes(duration / 1000L)
+		val pos = p.currentPosition
+		val interval = viewModel.skipIntervals.value.firstOrNull {
+			it.contains(pos) && (it.type != SkipType.OUTRO || settings.isAniskipSkipOutro)
+		}
+		if (interval == null) {
+			hideSkipIntervalButton()
+			return
+		}
+		currentSkipInterval = interval
+		btn.setText(if (interval.type == SkipType.INTRO) R.string.player_skip_intro else R.string.player_skip_outro)
+		if (btn.visibility != View.VISIBLE) btn.visibility = View.VISIBLE
+	}
+
+	private fun hideSkipIntervalButton() {
+		currentSkipInterval = null
+		val btn = viewBinding.btnPlayerSkip
+		if (btn.visibility != View.GONE) btn.visibility = View.GONE
+	}
+
+	private fun skipCurrentInterval() {
+		val interval = currentSkipInterval ?: return
+		player?.seekTo(interval.endMs)
+		hideSkipIntervalButton()
 	}
 
 	private fun currentEpisodeProgress(): Int {

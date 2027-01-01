@@ -45,6 +45,8 @@ import org.draken.usanami.history.data.HistoryRepository
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okio.Buffer
+import org.draken.usanami.player.skip.AniskipRepository
+import org.draken.usanami.player.skip.SkipInterval
 import org.draken.usanami.player.du.DuPlaybackManager
 import org.draken.usanami.player.du.DuPlaybackSession
 import org.draken.usanami.player.du.DuUrls
@@ -70,6 +72,7 @@ class PlayerViewModel @Inject constructor(
 	private val historyRepository: HistoryRepository,
 	@ApplicationContext private val appContext: Context,
 	private val duPlaybackManager: DuPlaybackManager,
+	private val aniskipRepository: AniskipRepository,
 ) : ViewModel() {
 
 	val onError = MutableEventFlow<String>()
@@ -114,6 +117,12 @@ class PlayerViewModel @Inject constructor(
 	// -- PiP
 	private val _isInPipMode = MutableStateFlow(false)
 	val isInPipMode: StateFlow<Boolean> = _isInPipMode.asStateFlow()
+
+	// -- AniSkip intervals for the current episode
+	private val _skipIntervals = MutableStateFlow<List<SkipInterval>>(emptyList())
+	val skipIntervals: StateFlow<List<SkipInterval>> = _skipIntervals.asStateFlow()
+	private var skipRequestKey: String? = null
+	private var skipJob: Job? = null
 
 	// -- Episodes
 	private val _episodes = MutableStateFlow<List<PlayerEpisode>>(emptyList())
@@ -180,6 +189,37 @@ class PlayerViewModel @Inject constructor(
 		playerRef?.stop()
 		playerRef?.clearMediaItems()
 		_mediaItem.value = null
+		resetSkipTimes()
+	}
+
+	// ───── AniSkip ─────
+
+	val currentMediaId: Long get() = _currentMediaId
+
+	/** Fetches skip intervals once the episode duration is known; keyed by episode + length. */
+	fun requestSkipTimes(episodeLengthSec: Long) {
+		if (episodeLengthSec <= 0L) return
+		val episode = _episodes.value.getOrNull(_currentIndex.value) ?: return
+		val key = "${episode.episodeId}:$episodeLengthSec"
+		if (key == skipRequestKey) return
+		skipRequestKey = key
+		skipJob?.cancel()
+		val mediaId = _currentMediaId
+		val title = _seriesTitle.value
+		val number = episode.number.toInt()
+		skipJob = viewModelScope.launch {
+			val result = aniskipRepository.getSkipTimes(mediaId, title, number, episodeLengthSec)
+			if (skipRequestKey == key) {
+				_skipIntervals.value = result
+			}
+		}
+	}
+
+	private fun resetSkipTimes() {
+		skipJob?.cancel()
+		skipJob = null
+		skipRequestKey = null
+		_skipIntervals.value = emptyList()
 	}
 
 	// -- Resume position persistence (per episode, in milliseconds)

@@ -1015,6 +1015,12 @@
 	<string name="work_inspector">Work Inspector</string>
 
 	<!-- Player settings -->
+	<string name="aniskip_settings_title">Skip intro/outro</string>
+	<string name="aniskip_settings_summary">Show skip buttons powered by AniSkip</string>
+	<string name="aniskip_skip_outro_title">Skip outro</string>
+	<string name="aniskip_skip_outro_summary">Show the skip button for ending credits</string>
+	<string name="player_skip_intro">Skip intro</string>
+	<string name="player_skip_outro">Skip outro</string>
 	<string name="autoplay_next">Autoplay next</string>
 	<string name="autoplay_next_summary">Automatically play the next episode when current finishes</string>
 	<string name="autoplay_next_on">Autoplay next episode enabled</string>

@@ -94,6 +94,17 @@
 				android:layout_gravity="bottom" />
 		</FrameLayout>
 
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/btnPlayerSkip"
+			style="@style/Widget.Usanami.Player.SkipPill"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_gravity="end|bottom"
+			android:layout_marginEnd="16dp"
+			android:layout_marginBottom="96dp"
+			android:text="@string/player_skip_intro"
+			android:visibility="gone" />
+
 		<!-- The wave edge is a portrait-only signature; landscape keeps the straight fullscreen edge. -->
 		<org.draken.usanami.player.ui.WaveEdgeView
 			android:id="@+id/waveEdge"
