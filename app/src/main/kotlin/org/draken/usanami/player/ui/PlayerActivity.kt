@@ -63,6 +63,7 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
+import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
 import com.google.android.material.color.DynamicColors
@@ -117,6 +118,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 	private var isPipSupported = false
 	private var isLandscape = false
 	private var isFullscreen = false
+	private var isPortraitVideo = false
 	private val touchSlop by lazy { ViewConfiguration.get(this).scaledTouchSlop }
 	private var originalOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
 
@@ -950,6 +952,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		}
 		lastVideoError = null
 		currentCaptchaError = null
+		isPortraitVideo = false
 		viewBinding.videoError.videoErrorOverlay.visibility = View.GONE
 		player?.setMediaItem(mediaItem)
 		player?.prepare()
@@ -1004,6 +1007,17 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 
 			override fun onTracksChanged(tracks: Tracks) {
 				if (player?.playbackState == Player.STATE_READY) refreshTracks()
+			}
+
+			override fun onVideoSizeChanged(videoSize: VideoSize) {
+				if (videoSize.width <= 0 || videoSize.height <= 0) return
+				val rotated = videoSize.unappliedRotationDegrees == 90 ||
+					videoSize.unappliedRotationDegrees == 270
+				isPortraitVideo = if (rotated) {
+					videoSize.width > videoSize.height
+				} else {
+					videoSize.height > videoSize.width
+				}
 			}
 
 			override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -2740,8 +2754,32 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 	private fun enterFullscreen() {
 		if (isFullscreen) return
 		isFullscreen = true
-		requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+		val targetOrientation = if (isPortraitVideo) {
+			if (isAutoRotateEnabled()) {
+				ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+			} else {
+				ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+			}
+		} else {
+			ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+		}
+		val orientationChanges = when (targetOrientation) {
+			ActivityInfo.SCREEN_ORIENTATION_PORTRAIT -> isLandscape
+			ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE -> !isLandscape
+			else -> false
+		}
+		requestedOrientation = targetOrientation
+		if (!orientationChanges) {
+			dismissTransientSheets()
+			controlsVisible = false
+			bindUi()
+			showControls()
+		}
 	}
+
+	private fun isAutoRotateEnabled(): Boolean = runCatching {
+		Settings.System.getInt(contentResolver, Settings.System.ACCELEROMETER_ROTATION, 0) == 1
+	}.getOrDefault(false)
 
 	private fun exitFullscreen() {
 		if (!isFullscreen) return
