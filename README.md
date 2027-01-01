@@ -69,7 +69,6 @@ It uses [Unm-Tsuki](https://github.com/UsagiApp/Unm-Tsuki) for media models, par
 | [Usanami](https://github.com/UsagiApp/Usanami) | Main Android application |
 | [Unm-Tsuki](https://github.com/UsagiApp/Unm-Tsuki) | Core library: Media / Episode / VideoSource models, parsers, networking and config |
 | [Unm-TsukiMix](https://github.com/UsagiApp/Unm-TsukiMix) | Compatibility layer for loading and running Aniyomi / Tachiyomi extension JARs |
-| [usanami-plugins](https://github.com/sang765/usanami-plugins) | Native Tsuki video source plugins |
 
 ### Building
 
