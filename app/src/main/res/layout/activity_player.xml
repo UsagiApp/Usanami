@@ -363,6 +363,16 @@
 						android:contentDescription="@string/player_gesture_seek_hint"
 						android:scaleType="centerCrop" />
 
+					<androidx.media3.ui.PlayerView
+						android:id="@+id/previewPlayerView"
+						android:layout_width="match_parent"
+						android:layout_height="match_parent"
+						android:visibility="gone"
+						app:resize_mode="zoom"
+						app:show_buffering="never"
+						app:surface_type="texture_view"
+						app:use_controller="false" />
+
 					<ImageView
 						android:layout_width="26dp"
 						android:layout_height="26dp"

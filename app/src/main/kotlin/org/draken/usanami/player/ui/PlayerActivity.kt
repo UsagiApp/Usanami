@@ -185,7 +185,18 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 	private var seekStartMs = 0L
 	private var seekTargetMs = 0L
 	private var seekPreviewToken = 0
+	// Secondary muted player that renders the frame at the scrub target.
+	private var previewPlayer: Player? = null
+	private var previewSeekPosted = false
+	private var pendingPreviewSeekMs = -1L
 	private var currentSkipInterval: SkipInterval? = null
+
+	private val previewSeekRunnable = Runnable {
+		previewSeekPosted = false
+		val target = pendingPreviewSeekMs
+		pendingPreviewSeekMs = -1L
+		if (target >= 0L) previewPlayer?.seekTo(target)
+	}
 
 	private val hideControlsRunnable = Runnable {
 		if (player?.isPlaying == true && !isSeeking) hideControls()
@@ -683,16 +694,22 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		bottom.seekBar.onSeekStart = {
 			isSeeking = true
 			mainHandler.removeCallbacks(hideControlsRunnable)
+			seekStartMs = (player?.currentPosition ?: 0L).coerceAtLeast(0L)
+			seekTargetMs = seekStartMs
+			showSeekPreview()
 		}
 		bottom.seekBar.onSeekProgress = { fraction ->
 			val duration = player?.duration ?: 0L
 			if (duration > 0L && duration != C.TIME_UNSET) {
-				bottom.tvPosition.text = PlayerFormat.formatTime((fraction * duration).toLong())
+				val target = (fraction * duration).toLong()
+				seekTargetMs = target
+				updateSeekPreview(target)
 			}
 		}
 		bottom.seekBar.onSeekEnd = { fraction ->
 			isSeeking = false
 			val duration = player?.duration ?: 0L
+			hideSeekPreview()
 			if (duration > 0L && duration != C.TIME_UNSET) {
 				player?.seekTo((fraction * duration).toLong())
 			}
@@ -984,6 +1001,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		lastVideoError = null
 		currentCaptchaError = null
 		isPortraitVideo = false
+		releasePreviewPlayer()
 		viewBinding.videoError.videoErrorOverlay.visibility = View.GONE
 		player?.setMediaItem(mediaItem)
 		player?.prepare()
@@ -1832,14 +1850,16 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 	private fun showSeekPreview() {
 		val b = viewBinding
 		val card = b.seekPreviewCard
-		// Grab the current frame as the preview thumbnail; fall back to an empty frame.
+		// Hold the current frame as a fallback until the preview player renders
+		// the frame at the scrub target.
 		val frame = captureCurrentFrame()
 		if (frame != null) {
 			b.ivPreviewThumb.setImageBitmap(frame)
 		} else {
 			b.ivPreviewThumb.setImageDrawable(null)
 		}
-		updateSeekPreview(seekStartMs)
+		ensurePreviewPlayer()
+		updateSeekPreview(seekTargetMs)
 		if (card.visibility != View.VISIBLE) {
 			card.visibility = View.VISIBLE
 			card.alpha = 0f
@@ -1863,6 +1883,53 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		b.tvPreviewTime.text = PlayerFormat.formatTime(targetMs)
 		b.tvPreviewDelta.text = formatSeekDelta(targetMs - seekStartMs)
 		b.bottomBar.tvPosition.text = PlayerFormat.formatTime(targetMs)
+		schedulePreviewSeek(targetMs)
+	}
+
+	/**
+	 * Lazily builds the muted preview player and attaches it to the preview card.
+	 * It decodes the frame at the scrub target, so the bubble shows real video.
+	 */
+	private fun ensurePreviewPlayer() {
+		if (previewPlayer != null) return
+		val mediaItem = viewModel.mediaItem.value ?: return
+		val previewItem = mediaItem.buildUpon().setSubtitleConfigurations(emptyList()).build()
+		val created = viewModel.createPreviewPlayer(this)
+		created.addListener(object : Player.Listener {
+			override fun onRenderedFirstFrame() {
+				if (!hasViewBinding() || previewPlayer !== created) return
+				viewBinding.ivPreviewThumb.visibility = View.GONE
+			}
+		})
+		created.setMediaItem(previewItem, seekTargetMs.coerceAtLeast(0L))
+		created.prepare()
+		previewPlayer = created
+		val b = viewBinding
+		b.ivPreviewThumb.visibility = View.VISIBLE
+		b.previewPlayerView.visibility = View.VISIBLE
+		b.previewPlayerView.player = created
+	}
+
+	private fun releasePreviewPlayer() {
+		val active = previewPlayer ?: return
+		previewPlayer = null
+		mainHandler.removeCallbacks(previewSeekRunnable)
+		previewSeekPosted = false
+		pendingPreviewSeekMs = -1L
+		if (hasViewBinding()) {
+			viewBinding.previewPlayerView.player = null
+			viewBinding.previewPlayerView.visibility = View.GONE
+			viewBinding.ivPreviewThumb.visibility = View.VISIBLE
+		}
+		runCatching { active.release() }
+	}
+
+	/** Caps preview seeks at one per [PREVIEW_SEEK_INTERVAL_MS] during a drag. */
+	private fun schedulePreviewSeek(targetMs: Long) {
+		pendingPreviewSeekMs = targetMs
+		if (previewSeekPosted) return
+		previewSeekPosted = true
+		mainHandler.postDelayed(previewSeekRunnable, PREVIEW_SEEK_INTERVAL_MS)
 	}
 
 	private fun formatSeekDelta(deltaMs: Long): String {
@@ -1901,6 +1968,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 				card.visibility = View.GONE
 				viewBinding.ivPreviewThumb.setImageDrawable(null)
 			}
+			releasePreviewPlayer()
 		}.start()
 	}
 
@@ -3454,6 +3522,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		super.onDestroy()
 		mainHandler.removeCallbacks(progressRunnable)
 		mainHandler.removeCallbacks(hideControlsRunnable)
+		mainHandler.removeCallbacks(previewSeekRunnable)
 		mainHandler.removeCallbacks(hideVerticalPillRunnable)
 		mainHandler.removeCallbacks(hideSeekPreviewRunnable)
 		mainHandler.removeCallbacks(hideSeekFeedbackRunnable)
@@ -3465,6 +3534,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		}
 		cornerAnimator?.cancel()
 		viewModel.onPlaybackProgress(force = true)
+		releasePreviewPlayer()
 		player?.release()
 		player = null
 		viewModel.releasePlayer()
@@ -3498,6 +3568,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		private const val MEDIA_CHANNEL_ID = "usanami_playback"
 		private const val PLAYBACK_NOTIFICATION_ID = 4757
 		private const val PROGRESS_INTERVAL_MS = 500L
+		private const val PREVIEW_SEEK_INTERVAL_MS = 120L
 		private const val CONTROLS_HIDE_DELAY_MS = 3000L
 		private const val SEEK_STEP_MS = 10_000L
 

@@ -526,6 +526,23 @@ class PlayerViewModel @Inject constructor(
 		return player
 	}
 
+	/** Muted, paused player that only decodes frames for the seek preview bubble. */
+	fun createPreviewPlayer(context: Context): Player {
+		val headers = _currentVideoUrl
+			.takeIf { it.isNotBlank() && !DuUrls.isDuEmbedUrl(it) }
+			?.let { ExternalVideoHeaders.get(it) }
+		val cacheFactory = cacheManager.createCacheDataSourceFactory(headers)
+		val mediaSourceFactory = DefaultMediaSourceFactory(cacheFactory)
+		return ExoPlayer.Builder(context)
+			.setMediaSourceFactory(mediaSourceFactory)
+			.build()
+			.apply {
+				repeatMode = Player.REPEAT_MODE_OFF
+				playWhenReady = false
+				volume = 0f
+			}
+	}
+
 	/**
 	 * Download the currently playing episode for offline playback.
 	 * Returns false when the episode has no downloadable source.
