@@ -1188,6 +1188,8 @@
     <string name="work_inspector" translatable="false">Work Inspector</string>
     <string name="aniskip_settings_title">Bỏ qua intro/outro</string>
     <string name="aniskip_settings_summary">Hiện nút bỏ qua dựa trên dữ liệu AniSkip</string>
+    <string name="ambient_mode_title">Chế độ môi trường</string>
+    <string name="ambient_mode_summary">Lấy màu từ khung hình đang phát để toả ra quanh video (chỉ khi toàn màn hình và ở giao diện tối)</string>
     <string name="aniskip_skip_outro_title">Bỏ qua outro</string>
     <string name="aniskip_skip_outro_summary">Hiện nút bỏ qua cho phần nhạc kết</string>
     <string name="player_skip_intro">Bỏ qua intro</string>

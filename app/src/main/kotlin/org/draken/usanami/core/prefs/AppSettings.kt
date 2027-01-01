@@ -750,6 +750,11 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		get() = prefs.getBoolean(KEY_PLAYER_ANISKIP_SKIP_OUTRO, true)
 		set(value) = prefs.edit { putBoolean(KEY_PLAYER_ANISKIP_SKIP_OUTRO, value) }
 
+	/** YouTube-style ambient backdrop around fullscreen video. Dark theme only. */
+	var isAmbientModeEnabled: Boolean
+		get() = prefs.getBoolean(KEY_PLAYER_AMBIENT_MODE, true)
+		set(value) = prefs.edit { putBoolean(KEY_PLAYER_AMBIENT_MODE, value) }
+
 	init {
 		migrateBackdropBlur()
 	}
@@ -937,6 +942,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_PLAYER_AUTOPLAY_NEXT = "player_autoplay_next"
 		const val KEY_PLAYER_ANISKIP_ENABLED = "player_aniskip_enabled"
 		const val KEY_PLAYER_ANISKIP_SKIP_OUTRO = "player_aniskip_skip_outro"
+		const val KEY_PLAYER_AMBIENT_MODE = "player_ambient_mode"
 
 		// keys for non-persistent preferences
 		const val KEY_APP_VERSION = "app_version"

@@ -1017,6 +1017,8 @@
 	<!-- Player settings -->
 	<string name="aniskip_settings_title">Skip intro/outro</string>
 	<string name="aniskip_settings_summary">Show skip buttons powered by AniSkip</string>
+	<string name="ambient_mode_title">Ambient mode</string>
+	<string name="ambient_mode_summary">Tint the area around the video with colours from the current scene (fullscreen, dark theme only)</string>
 	<string name="aniskip_skip_outro_title">Skip outro</string>
 	<string name="aniskip_skip_outro_summary">Show the skip button for ending credits</string>
 	<string name="player_skip_intro">Skip intro</string>

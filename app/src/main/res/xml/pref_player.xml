@@ -29,6 +29,12 @@
         android:title="@string/aniskip_skip_outro_title" />
 
     <SwitchPreferenceCompat
+        android:defaultValue="true"
+        android:key="player_ambient_mode"
+        android:summary="@string/ambient_mode_summary"
+        android:title="@string/ambient_mode_title" />
+
+    <SwitchPreferenceCompat
         android:defaultValue="false"
         android:key="hardware_acceleration"
         android:summary="@string/hardware_acceleration_summary"

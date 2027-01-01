@@ -130,6 +130,23 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 	private var isForeground = true
 	private var reducedMotion = false
 
+	// Ambient mode: tiny frame samples stretched behind the letterboxed video
+	private val ambientSample by lazy {
+		Bitmap.createBitmap(
+			AmbientBackgroundView.SAMPLE_WIDTH,
+			AmbientBackgroundView.SAMPLE_HEIGHT,
+			Bitmap.Config.ARGB_8888,
+		)
+	}
+	private val ambientRunnable = object : Runnable {
+		override fun run() {
+			sampleAmbientFrame()
+			if (isAmbientEligible() && isForeground) {
+				mainHandler.postDelayed(this, AMBIENT_SAMPLE_INTERVAL_MS)
+			}
+		}
+	}
+
 	// Side sheet (landscape)
 	private var sideSheetOpen = false
 	private var sideSheetController: EpisodesPanelController? = null
@@ -495,6 +512,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 	/** Runs the wave only while playback is visibly advancing in the foreground. */
 	private fun updateWaveState() {
 		if (!hasViewBinding()) return
+		updateAmbientState()
 		val wave = viewBinding.waveEdge
 		if (isFullscreen) {
 			wave.setActive(false)
@@ -505,6 +523,46 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			p != null && p.isPlaying && p.playbackState != Player.STATE_BUFFERING
 		wave.setActive(active)
 		wave.refresh()
+	}
+
+	// ───── Ambient mode ─────
+
+	private fun isNightTheme(): Boolean =
+		(resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+			Configuration.UI_MODE_NIGHT_YES
+
+	/** Ambient only runs in dark theme, fullscreen, with the pref on. */
+	private fun isAmbientEligible(): Boolean =
+		isFullscreen && isNightTheme() && settings.isAmbientModeEnabled && !viewModel.isInPipMode.value
+
+	private fun updateAmbientState() {
+		if (!hasViewBinding()) return
+		val ambient = viewBinding.ambientView
+		if (!isAmbientEligible()) {
+			mainHandler.removeCallbacks(ambientRunnable)
+			ambient.visibility = View.GONE
+			ambient.clearFrame()
+			return
+		}
+		ambient.visibility = View.VISIBLE
+		val p = player
+		val sampling = isForeground && p != null && p.isPlaying &&
+			p.playbackState == Player.STATE_READY
+		mainHandler.removeCallbacks(ambientRunnable)
+		if (sampling) {
+			mainHandler.post(ambientRunnable)
+		}
+	}
+
+	/** Copies the current video frame into the 32x18 sample buffer and hands it to the backdrop. */
+	private fun sampleAmbientFrame() {
+		if (!hasViewBinding()) return
+		val p = player ?: return
+		if (p.playbackState != Player.STATE_READY || !p.isPlaying) return
+		val surface = viewBinding.playerView.videoSurfaceView as? TextureView ?: return
+		val sample = ambientSample
+		val captured = runCatching { surface.getBitmap(sample) != null }.getOrDefault(false)
+		if (captured) viewBinding.ambientView.submitFrame(sample)
 	}
 
 	private fun applyGestureOverlaySizing() {
@@ -3492,6 +3550,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			return
 		}
 		mainHandler.removeCallbacks(progressRunnable)
+		mainHandler.removeCallbacks(ambientRunnable)
 		val leavingPip = viewModel.isInPipMode.value || isInPictureInPictureMode || recentlyInPip
 		if (leavingPip) {
 			player?.pause()
@@ -3528,6 +3587,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		}
 		super.onDestroy()
 		mainHandler.removeCallbacks(progressRunnable)
+		mainHandler.removeCallbacks(ambientRunnable)
 		mainHandler.removeCallbacks(hideControlsRunnable)
 		mainHandler.removeCallbacks(previewSeekRunnable)
 		mainHandler.removeCallbacks(hideVerticalPillRunnable)
@@ -3576,6 +3636,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		private const val PLAYBACK_NOTIFICATION_ID = 4757
 		private const val PROGRESS_INTERVAL_MS = 500L
 		private const val PREVIEW_SEEK_INTERVAL_MS = 120L
+		private const val AMBIENT_SAMPLE_INTERVAL_MS = 200L
 		private const val CONTROLS_HIDE_DELAY_MS = 3000L
 		private const val SEEK_STEP_MS = 10_000L
 
