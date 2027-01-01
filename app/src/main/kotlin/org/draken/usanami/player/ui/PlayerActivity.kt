@@ -19,6 +19,7 @@ import android.graphics.drawable.Icon
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
@@ -148,6 +149,8 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 	private var cornerAnimator: ValueAnimator? = null
 	private var currentDownloadState: PlayerViewModel.DownloadState = PlayerViewModel.DownloadState.Idle
 
+	private val audioManager by lazy { getSystemService(Context.AUDIO_SERVICE) as AudioManager }
+
 	private var bookmarkSheet: BookmarkSheet? = null
 	private var inlineEpisodesController: EpisodesPanelController? = null
 
@@ -227,6 +230,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
+		volumeControlStream = AudioManager.STREAM_MUSIC
 		applyPlayerTheme()
 		window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
@@ -938,7 +942,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		if (player == null) {
 			val created = viewModel.createPlayer(this)
 			created.playbackParameters = PlaybackParameters(viewModel.playbackSpeed.value)
-			created.volume = viewModel.volume.value
+			created.volume = 1f
 			player = created
 			viewBinding.playerView.player = created
 			setupPlayerListeners()
@@ -1416,7 +1420,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 						showBrightnessPill(gestureStartBrightness)
 					} else {
 						gestureMode = GESTURE_VOLUME
-						gestureStartVolume = viewModel.volume.value
+						gestureStartVolume = currentMediaVolumeFraction()
 						showVolumePill(gestureStartVolume)
 					}
 					setControlsDimmed(true)
@@ -1437,8 +1441,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			GESTURE_VOLUME -> {
 				val delta = -dy / viewHeight
 				val value = (gestureStartVolume + delta * VERTICAL_SENSITIVITY).coerceIn(0f, 1f)
-				viewModel.setVolume(value)
-				showVolumePill(value)
+				showVolumePill(setMediaVolumeFraction(value))
 			}
 			GESTURE_SEEK -> {
 				updateSeekGesture(event.x, viewWidth)
@@ -1564,6 +1567,36 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		b.tvVolumeLabel.setText(R.string.player_gesture_volume_label)
 		b.ivVolumeIcon.setImageResource(if (value <= 0.001f) R.drawable.ic_p_volume_off else R.drawable.ic_p_volume)
 		setVerticalFill(b.volumeFill, b.volumeTrack, value)
+	}
+
+	private fun currentMediaVolumeFraction(): Float {
+		val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+		if (max <= 0) return 0f
+		val min = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+			audioManager.getStreamMinVolume(AudioManager.STREAM_MUSIC)
+		} else {
+			0
+		}
+		val current = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+		if (max <= min) return if (current > 0) 1f else 0f
+		return ((current - min).toFloat() / (max - min)).coerceIn(0f, 1f)
+	}
+
+	private fun setMediaVolumeFraction(value: Float): Float {
+		val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+		if (max <= 0) return 0f
+		val min = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+			audioManager.getStreamMinVolume(AudioManager.STREAM_MUSIC)
+		} else {
+			0
+		}
+		if (max <= min) return if (audioManager.getStreamVolume(AudioManager.STREAM_MUSIC) > 0) 1f else 0f
+		val step = (min + value.coerceIn(0f, 1f) * (max - min)).roundToInt().coerceIn(min, max)
+		runCatching {
+			audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, step, 0)
+		}
+		val current = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+		return ((current - min).toFloat() / (max - min)).coerceIn(0f, 1f)
 	}
 
 	private fun showVerticalPill(pill: View) {
@@ -3196,7 +3229,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		reducedMotion = isReducedMotionEnabled()
 		if (hasViewBinding()) viewBinding.waveEdge.setReducedMotion(reducedMotion)
 		player?.playbackParameters = PlaybackParameters(viewModel.playbackSpeed.value)
-		player?.volume = viewModel.volume.value
+		player?.volume = 1f
 		if (resumeOnStart && !viewModel.isInPipMode.value) {
 			player?.play()
 		}

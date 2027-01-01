@@ -107,12 +107,9 @@ class PlayerViewModel @Inject constructor(
 	private val _isLocked = MutableStateFlow(false)
 	val isLocked: StateFlow<Boolean> = _isLocked
 
-	// -- Brightness / Volume
+	// -- Brightness
 	private val _brightness = MutableStateFlow(0.5f)
 	val brightness: StateFlow<Float> = _brightness
-
-	private val _volume = MutableStateFlow(1.0f)
-	val volume: StateFlow<Float> = _volume
 
 	// -- PiP
 	private val _isInPipMode = MutableStateFlow(false)
@@ -633,14 +630,6 @@ class PlayerViewModel @Inject constructor(
 			lp?.screenBrightness = value.coerceIn(0.01f, 1f)
 			(context as? android.app.Activity)?.window?.attributes = lp
 		} catch (_: Exception) {}
-	}
-
-	fun setVolume(value: Float) {
-		_volume.value = value.coerceIn(0f, 1f)
-		playerRef?.let {
-			val targetVol = (value * 100f).toInt().coerceIn(0, 100)
-			it.volume = targetVol / 100f
-		}
 	}
 
 	// ───── PiP ─────
