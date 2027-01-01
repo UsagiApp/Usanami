@@ -4,6 +4,7 @@ import android.content.Context
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import androidx.core.widget.NestedScrollView
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -36,6 +37,7 @@ class EpisodesPanelController(
 	private val isSheet: Boolean,
 	private val onEpisodeClick: (PlayerEpisode) -> Unit,
 	private val onClose: (() -> Unit)? = null,
+	private val contentScroll: NestedScrollView? = null,
 ) {
 
 	private val adapter = PlayerEpisodesAdapter { episode ->
@@ -55,6 +57,14 @@ class EpisodesPanelController(
 	private var reversed: Boolean = settings.isPlayerEpisodesReversed
 	// The side sheet always uses the compact list layout; the inline panel defaults to the grid.
 	private var grid: Boolean = if (isSheet) false else settings.isPlayerEpisodesGridView
+
+	// The inline panel lives inside a NestedScrollView, so a wrap_content RecyclerView
+	// would bind every episode at once. Show a small first chunk and append more as
+	// the page scrolls near the bottom.
+	private val lazyChunking: Boolean get() = !isSheet && contentScroll != null
+	private var allItems: List<EpisodeDisplayItem> = emptyList()
+	private var shownCount: Int = 0
+	private var lastState: EpisodesPanelState? = null
 
 	init {
 		binding.btnEpisodesClose.visibility = if (isSheet) View.VISIBLE else View.GONE
@@ -87,6 +97,7 @@ class EpisodesPanelController(
 		binding.btnEpisodeOrder.setOnClickListener {
 			reversed = !reversed
 			settings.isPlayerEpisodesReversed = reversed
+			shownCount = INITIAL_CHUNK_SIZE
 			refresh()
 		}
 		if (!isSheet) {
@@ -94,7 +105,29 @@ class EpisodesPanelController(
 			binding.btnViewGrid.setOnClickListener { setGrid(true) }
 		}
 
+		if (lazyChunking) {
+			contentScroll?.setOnScrollChangeListener { _, _, scrollY, _, _ ->
+				maybeLoadMore(scrollY)
+			}
+		}
+
 		updateControls()
+	}
+
+	private fun maybeLoadMore(scrollY: Int) {
+		if (!lazyChunking || allItems.size <= shownCount) return
+		val view = contentScroll ?: return
+		val child = view.getChildAt(0) ?: return
+		val remaining = child.bottom - (scrollY + view.height)
+		if (remaining <= view.height) appendChunk()
+	}
+
+	private fun appendChunk() {
+		val old = shownCount
+		val next = minOf(allItems.size, old + CHUNK_SIZE)
+		if (next <= old) return
+		shownCount = next
+		adapter.append(allItems.subList(old, next))
 	}
 
 	private fun attachSwipeToClose() {
@@ -130,13 +163,16 @@ class EpisodesPanelController(
 	}
 
 	fun submit(state: EpisodesPanelState) {
+		if (state == lastState) return
+		lastState = state
 		val previousKey = episodes.getOrNull(currentIndex)?.key
 		val newKey = state.episodes.getOrNull(state.currentIndex)?.key
-		val listChanged = episodes.map { it.key } != state.episodes.map { it.key }
+		val listChanged = episodes != state.episodes
 		episodes = state.episodes
 		currentIndex = state.currentIndex
 		downloadedIds = state.downloadedIds
 		episodeStates = state.episodeStates
+		if (listChanged && lazyChunking) shownCount = INITIAL_CHUNK_SIZE
 		refresh()
 		if (listChanged || previousKey != newKey) scrollToCurrent()
 	}
@@ -161,6 +197,7 @@ class EpisodesPanelController(
 		if (filter == newFilter) return
 		filter = newFilter
 		settings.playerEpisodesFilter = newFilter.value
+		shownCount = INITIAL_CHUNK_SIZE
 		refresh()
 		scrollToCurrent()
 	}
@@ -171,6 +208,7 @@ class EpisodesPanelController(
 		settings.isPlayerEpisodesGridView = newGrid
 		adapter.grid = grid
 		binding.rvEpisodes.layoutManager = createLayoutManager()
+		shownCount = INITIAL_CHUNK_SIZE
 		updateControls()
 		refresh()
 	}
@@ -180,7 +218,14 @@ class EpisodesPanelController(
 
 	private fun refresh() {
 		val items = buildItems()
-		adapter.submit(items, grid)
+		allItems = items
+		if (lazyChunking) {
+			if (shownCount < INITIAL_CHUNK_SIZE) shownCount = INITIAL_CHUNK_SIZE
+			shownCount = shownCount.coerceAtMost(items.size)
+			adapter.submit(items.subList(0, shownCount), grid)
+		} else {
+			adapter.submit(items, grid)
+		}
 		binding.rvEpisodes.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
 		updateControls()
 		updateSubtitle(items.isEmpty())
@@ -259,5 +304,10 @@ class EpisodesPanelController(
 				context.getString(R.string.player_order_range, first, last)
 			}
 		}
+	}
+
+	private companion object {
+		private const val INITIAL_CHUNK_SIZE = 12
+		private const val CHUNK_SIZE = 30
 	}
 }

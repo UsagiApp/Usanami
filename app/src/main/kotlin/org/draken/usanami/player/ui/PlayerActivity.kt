@@ -681,6 +681,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			settings = settings,
 			isSheet = false,
 			onEpisodeClick = { episode -> onEpisodeSelected(episode, fromSheet = false) },
+			contentScroll = viewBinding.contentScroll,
 		)
 	}
 

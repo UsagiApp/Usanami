@@ -42,10 +42,26 @@ class PlayerEpisodesAdapter(
 	var currentProgress: Int = 0
 
 	fun submit(newItems: List<EpisodeDisplayItem>, isGrid: Boolean) {
+		val previous = items
+		val gridChanged = grid != isGrid
+		if (!gridChanged && previous == newItems) return
 		items = newItems
 		grid = isGrid
-		@Suppress("NotifyDataSetChanged")
-		notifyDataSetChanged()
+		if (gridChanged || previous.size != newItems.size) {
+			@Suppress("NotifyDataSetChanged")
+			notifyDataSetChanged()
+			return
+		}
+		for (i in newItems.indices) {
+			if (previous[i] != newItems[i]) notifyItemChanged(i)
+		}
+	}
+
+	fun append(newItems: List<EpisodeDisplayItem>) {
+		if (newItems.isEmpty()) return
+		val start = items.size
+		items = items + newItems
+		notifyItemRangeInserted(start, newItems.size)
 	}
 
 	fun setProgress(progress: Int) {
