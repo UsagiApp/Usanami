@@ -185,6 +185,8 @@ class DetailsActivity :
 				}
 			},
 		)
+		infoBinding.textViewLocal.setOnClickListener(this)
+		infoBinding.textViewSource.setOnClickListener(this)
 		viewBinding.imageViewCover.setOnClickListener(this)
 		viewBinding.imageViewCover.addImageRequestListener(CoverRatioListener())
 		viewBinding.imageViewBanner.setOnClickListener(this)
