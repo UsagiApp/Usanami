@@ -141,7 +141,8 @@ fun String.toBackupSourceName(): String {
 
 fun Collection<String>.toMediaSources() = map(::MediaSource)
 
-fun MediaSource.isNsfw(): Boolean = contentType == ContentType.HENTAI
+fun MediaSource.isNsfw(): Boolean =
+	contentType == ContentType.HENTAI || contentType == ContentType.ADULT_MOVIE
 
 fun MediaSource.resolve(): MediaSource =
 	if (this is UnresolvedMediaSource) {
@@ -158,6 +159,7 @@ val ContentType.titleResId
 		ContentType.MOVIE -> R.string.content_type_movie
 		ContentType.TV_SERIES -> R.string.content_type_tv_series
 		ContentType.HENTAI -> R.string.content_type_hentai
+		ContentType.ADULT_MOVIE -> R.string.content_type_adult_movie
 		ContentType.OVA -> R.string.content_type_ova
 		ContentType.SPECIAL -> R.string.content_type_special
 		ContentType.MUSIC_VIDEO -> R.string.content_type_music_video

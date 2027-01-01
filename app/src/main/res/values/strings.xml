@@ -557,6 +557,7 @@
     <string name="content_type_documentary">Documentary</string>
     <string name="content_type_short_film">Short film</string>
     <string name="content_type_hentai">Hentai</string>
+    <string name="content_type_adult_movie">Adult movie</string>
     <string name="content_type_comics">Comics</string>
     <string name="content_type_other">Other</string>
     <string name="source_summary_pattern" translatable="false">%1$s, %2$s</string>

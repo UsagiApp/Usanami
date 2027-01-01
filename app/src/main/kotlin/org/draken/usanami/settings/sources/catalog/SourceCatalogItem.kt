@@ -70,7 +70,7 @@ sealed interface SourceCatalogItem : ListModel {
 		val isInstalled get() = installed != null
 		val hasUpdate get() = (artifact.versionCode ?: 0) > (installed?.versionCode ?: 0)
 		val contentType get() = source.contentType
-		val isNsfw get() = contentType == ContentType.HENTAI
+		val isNsfw get() = contentType == ContentType.HENTAI || contentType == ContentType.ADULT_MOVIE
 		val displayName get() = source.name
 
 		fun description(context: Context): String {
@@ -80,12 +80,7 @@ sealed interface SourceCatalogItem : ListModel {
 				} else {
 					languageDisplayName(context)
 				}
-			val typeLabel =
-				when (contentType) {
-					ContentType.ANIME -> context.getString(R.string.content_type_anime)
-					ContentType.HENTAI -> context.getString(R.string.content_type_hentai)
-					else -> context.getString(R.string.unknown)
-				}
+			val typeLabel = context.getString(contentType.titleResId)
 			val label = if (isPreInstalledApk) context.getString(R.string.external_source) else pluginName
 			return "$typeLabel, $lang • $label"
 		}

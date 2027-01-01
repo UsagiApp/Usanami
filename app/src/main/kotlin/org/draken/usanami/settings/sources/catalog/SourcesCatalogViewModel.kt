@@ -459,7 +459,7 @@ class SourcesCatalogViewModel
 						canonicalLanguageCode(it.language) == canonicalLanguageCode(defLang)
 					} ?: art.sources.firstOrNull { it.language.equals("en", true) }
 						?: art.sources.firstOrNull() ?: continue
-				if (settings.isNsfwContentDisabled && c.contentType == ContentType.HENTAI) continue
+				if (settings.isNsfwContentDisabled && (c.contentType == ContentType.HENTAI || c.contentType == ContentType.ADULT_MOVIE)) continue
 				if (filter.types.isNotEmpty() && c.contentType !in filter.types) continue
 				if (!query.isNullOrBlank() &&
 					!c.name.contains(query, true) &&
@@ -534,7 +534,7 @@ class SourcesCatalogViewModel
 						.flatMap { it.sources }
 						.mapSortedByCount { it.contentType }
 				}
-			return if (isNsfwDisabled) all.filterNot { it == ContentType.HENTAI } else all
+			return if (isNsfwDisabled) all.filterNot { it == ContentType.HENTAI || it == ContentType.ADULT_MOVIE } else all
 		}
 
 		private fun scopedArtifacts(artifacts: List<ExtArtifact>): List<ExtArtifact> {

@@ -135,7 +135,7 @@ class MediaSearchRepository @Inject constructor(
 		val skipNsfw = settings.isNsfwContentDisabled
 		val sources = sourcesRepository.allMediaSources
 			.filter { x ->
-				(x.contentType != ContentType.HENTAI || !skipNsfw) && x.title.contains(query, ignoreCase = true)
+				((x.contentType != ContentType.HENTAI && x.contentType != ContentType.ADULT_MOVIE) || !skipNsfw) && x.title.contains(query, ignoreCase = true)
 			}
 		return if (limit == 0) {
 			sources
