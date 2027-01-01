@@ -1,5 +1,6 @@
 package org.draken.usanami.settings.sources.catalog
 
+import android.content.Context
 import android.graphics.drawable.Animatable
 import android.widget.ImageView
 import androidx.core.content.ContextCompat
@@ -105,7 +106,10 @@ fun sourceCatalogItemExtensionAD(
 		if (item.isInstalling) {
 			binding.imageViewAdd.isEnabled = false
 			binding.imageViewAdd.setImageDrawable(
-				CircularProgressDrawable(context).apply {
+				SizedCircularProgressDrawable(
+					context,
+					context.resources.getDimensionPixelSize(R.dimen.card_indicator_size_small),
+				).apply {
 					setStyle(CircularProgressDrawable.DEFAULT)
 					setColorSchemeColors(context.getThemeColor(appcompatR.attr.colorControlNormal))
 					start()
@@ -131,6 +135,15 @@ fun sourceCatalogItemExtensionAD(
 				)
 		}
 	}
+}
+
+private class SizedCircularProgressDrawable(
+	context: Context,
+	private val sizePx: Int,
+) : CircularProgressDrawable(context) {
+	override fun getIntrinsicWidth(): Int = sizePx
+
+	override fun getIntrinsicHeight(): Int = sizePx
 }
 
 fun sourceCatalogItemHintAD() =
