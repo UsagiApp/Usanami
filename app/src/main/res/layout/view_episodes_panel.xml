@@ -6,10 +6,16 @@
 	android:orientation="vertical">
 
 	<LinearLayout
+		android:id="@+id/episodesHeaderBlock"
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
-		android:gravity="center_vertical"
-		android:orientation="horizontal">
+		android:orientation="vertical">
+
+		<LinearLayout
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:gravity="center_vertical"
+			android:orientation="horizontal">
 
 		<LinearLayout
 			android:layout_width="0dp"
@@ -22,7 +28,7 @@
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"
 				android:text="@string/player_episodes_title"
-				android:textAppearance="?attr/textAppearanceTitleLarge"
+				android:textAppearance="@style/TextAppearance.Usanami.Player.HeaderTitle"
 				android:textStyle="bold"
 				android:textColor="?attr/colorOnSurface" />
 
@@ -144,7 +150,8 @@
 				app:iconGravity="textStart"
 				app:iconPadding="0dp" />
 		</LinearLayout>
-	</HorizontalScrollView>
+		</HorizontalScrollView>
+	</LinearLayout>
 
 	<androidx.recyclerview.widget.RecyclerView
 		android:id="@+id/rvEpisodes"

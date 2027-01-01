@@ -485,21 +485,30 @@
 			android:layout_height="match_parent" />
 	</FrameLayout>
 
-	<androidx.core.widget.NestedScrollView
-		android:id="@+id/contentScroll"
+	<LinearLayout
+		android:id="@+id/contentSheet"
 		android:layout_width="match_parent"
 		android:layout_height="0dp"
 		android:layout_weight="1"
 		android:clipToPadding="false"
-		android:fillViewport="true"
-		android:scrollbars="none">
+		android:orientation="vertical">
 
 		<include
 			android:id="@+id/playerContent"
 			layout="@layout/view_player_content"
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content" />
-	</androidx.core.widget.NestedScrollView>
+
+		<include
+			android:id="@+id/episodesPanel"
+			layout="@layout/view_episodes_panel"
+			android:layout_width="match_parent"
+			android:layout_height="0dp"
+			android:layout_weight="1"
+			android:layout_marginStart="16dp"
+			android:layout_marginTop="14dp"
+			android:layout_marginEnd="16dp" />
+	</LinearLayout>
 
 	<!-- Landscape-only side sheet kept as GONE stubs so the shared binding stays non-null in portrait. -->
 	<FrameLayout

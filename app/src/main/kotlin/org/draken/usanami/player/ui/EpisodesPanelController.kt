@@ -5,7 +5,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.widget.PopupMenu
-import androidx.core.widget.NestedScrollView
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -38,7 +37,8 @@ class EpisodesPanelController(
 	private val isSheet: Boolean,
 	private val onEpisodeClick: (PlayerEpisode) -> Unit,
 	private val onClose: (() -> Unit)? = null,
-	private val contentScroll: NestedScrollView? = null,
+	private val inlinePanel: Boolean = false,
+	private val onRequestExpand: (() -> Unit)? = null,
 ) {
 
 	private val adapter = PlayerEpisodesAdapter { episode ->
@@ -59,10 +59,9 @@ class EpisodesPanelController(
 	// The side sheet always uses the compact list layout; the inline panel defaults to the grid.
 	private var grid: Boolean = if (isSheet) false else settings.isPlayerEpisodesGridView
 
-	// The inline panel lives inside a NestedScrollView, so a wrap_content RecyclerView
-	// would bind every episode at once. Show one range of 40 episodes at a time, and
-	// lazily append rows inside that range as the page scrolls near the bottom.
-	private val lazyChunking: Boolean get() = !isSheet && contentScroll != null
+	// The inline panel keeps a fixed-height RecyclerView below the pinned upper header.
+	// Show one range of 40 episodes at a time and lazily append rows in that range.
+	private val lazyChunking: Boolean get() = !isSheet && inlinePanel
 	private var allItems: List<EpisodeDisplayItem> = emptyList()
 	private var selectedRange: Int = 0
 	private var rangeStart: Int = 0
@@ -90,7 +89,7 @@ class EpisodesPanelController(
 			binding.btnViewGrid.visibility = View.GONE
 			attachSwipeToClose()
 		} else {
-			binding.rvEpisodes.isNestedScrollingEnabled = false
+			binding.rvEpisodes.isNestedScrollingEnabled = true
 		}
 		binding.rvEpisodes.adapter = adapter
 		binding.rvEpisodes.itemAnimator = null
@@ -114,20 +113,16 @@ class EpisodesPanelController(
 		}
 
 		if (lazyChunking) {
-			contentScroll?.setOnScrollChangeListener { _, _, scrollY, _, _ ->
-				maybeLoadMore(scrollY)
-			}
+			binding.rvEpisodes.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+				override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
+					if (dy <= 0) return
+					val manager = rv.layoutManager as? LinearLayoutManager ?: return
+					if (manager.findLastVisibleItemPosition() >= shownCount - 6) appendChunk()
+				}
+			})
 		}
 
 		updateControls()
-	}
-
-	private fun maybeLoadMore(scrollY: Int) {
-		if (!lazyChunking || shownCount >= rangeEnd - rangeStart) return
-		val view = contentScroll ?: return
-		val child = view.getChildAt(0) ?: return
-		val remaining = child.bottom - (scrollY + view.height)
-		if (remaining <= view.height) appendChunk()
 	}
 
 	private fun appendChunk() {
@@ -250,8 +245,7 @@ class EpisodesPanelController(
 	}
 
 	private fun scrollToPanel() {
-		val scroll = contentScroll ?: return
-		scroll.post { scroll.smoothScrollTo(0, binding.root.top) }
+		onRequestExpand?.invoke()
 	}
 
 	private fun itemLabel(item: EpisodeDisplayItem, index: Int): String =

@@ -26,6 +26,12 @@
 		<item name="colorOutline">#938F99</item>
 		<item name="android:colorBackground">#15121C</item>
 	</style>
+	<!-- Explicit bold header typography, independent of theme textAppearance remapping. -->
+	<style name="TextAppearance.Usanami.Player.HeaderTitle" parent="TextAppearance.Material3.TitleLarge">
+		<item name="android:fontFamily">sans-serif-medium</item>
+		<item name="android:textStyle">bold</item>
+	</style>
+
 	<style name="ShapeAppearanceOverlay.Usanami.NamiCard" parent="">
 		<item name="cornerFamily">rounded</item>
 		<item name="cornerSize">28dp</item>

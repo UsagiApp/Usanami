@@ -2,9 +2,11 @@ package org.draken.usanami.player.ui
 
 import android.content.Context
 import android.graphics.Typeface
+import android.os.Build
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
@@ -106,10 +108,28 @@ class RollingEpisodeNumberView @JvmOverloads constructor(
 		)
 	}
 
+	/** Re-applies the bold digit typeface after configuration or theme changes. */
+	fun refreshTypeface() {
+		fun apply(view: View) {
+			if (view is TextView) applyBoldTypeface(view)
+			if (view is ViewGroup) {
+				for (i in 0 until view.childCount) apply(view.getChildAt(i))
+			}
+		}
+		apply(this)
+	}
+
+	private fun applyBoldTypeface(view: TextView) {
+		view.typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+			view.fontVariationSettings = "'wght' 700"
+		}
+	}
+
 	private fun makeDigitView(ch: Char): TextView = TextView(context).apply {
 		text = ch.toString()
 		setTextSize(TypedValue.COMPLEX_UNIT_SP, 56f)
-		typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+		applyBoldTypeface(this)
 		includeFontPadding = false
 		gravity = Gravity.TOP or Gravity.START
 		setTextColor(context.getThemeColor(appcompatR.attr.colorPrimary))

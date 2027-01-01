@@ -18,6 +18,7 @@ import android.content.res.Configuration
 import android.graphics.drawable.Icon
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.media.AudioManager
 import android.media.MediaMetadata
@@ -55,6 +56,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.doOnLayout
 import androidx.core.view.updatePadding
+import androidx.core.widget.TextViewCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -155,6 +157,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 
 	private var bookmarkSheet: BookmarkSheet? = null
 	private var inlineEpisodesController: EpisodesPanelController? = null
+	private var contentSheet: PlayerContentSheet? = null
 
 	// Hold-to-2x / drag-down-to-lock gesture state
 	private var holdSpeedCandidate = false
@@ -255,6 +258,9 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 
 	/** Back while playing goes to PiP; back while paused/stopped saves progress and exits. */
 	private fun handleBackPressed() {
+		if (viewBinding.contentSheet.visibility == View.VISIBLE && contentSheet?.collapseIfExpanded() == true) {
+			return
+		}
 		val p = player
 		val playing = p != null && (p.isPlaying || (p.playWhenReady && p.playbackState == Player.STATE_BUFFERING))
 		if (isPipSupported && playing && p.playbackState != Player.STATE_ENDED && !viewModel.isInPipMode.value && !isInPictureInPictureMode) {
@@ -316,7 +322,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		applyNamiSurfaceTints()
 
 		if (isFullscreen) {
-			b.contentScroll.visibility = View.GONE
+			b.contentSheet.visibility = View.GONE
 			b.bottomBar.chipScroll.visibility = View.VISIBLE
 			b.bottomBar.btnFullscreenIcon.setIconResource(R.drawable.ic_p_fullscreen_exit)
 			b.bottomBar.btnFullscreenIcon.contentDescription = getString(R.string.player_exit_fullscreen)
@@ -329,13 +335,22 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 				compactChipRow()
 			}
 		} else {
-			b.contentScroll.visibility = View.VISIBLE
+			b.contentSheet.visibility = View.VISIBLE
 			b.bottomBar.chipScroll.visibility = View.GONE
 			b.bottomBar.btnFullscreenIcon.setIconResource(R.drawable.ic_p_fullscreen)
 			b.bottomBar.btnFullscreenIcon.contentDescription = getString(R.string.player_fullscreen)
 			b.bottomBar.root.updatePadding(bottom = dp(24))
 			applyVideoAspectRatio()
 			setupWaveEdge()
+		}
+		contentSheet = PlayerContentSheet(
+			context = this,
+			videoContainer = b.videoContainer,
+			episodesHeaderViews = listOf(b.episodesPanel.tvEpisodesHeader, b.episodesPanel.tvEpisodesSubtitle),
+			descriptionCard = b.playerContent.cardDescription,
+		).also { sheet ->
+			sheet.setEnabled(!isFullscreen && !isLandscape && !viewModel.isLocked.value && !viewModel.isInPipMode.value)
+			sheet.installDragHandling()
 		}
 		applyGestureOverlaySizing()
 		applySideSheetSizing()
@@ -361,6 +376,25 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			showControls()
 		}
 		updateWaveState()
+		ensureHeaderTypography()
+	}
+
+	/** Keeps the header bold across re-inflation, PiP return and configuration changes. */
+	private fun ensureHeaderTypography() {
+		val content = viewBinding.playerContent
+		val titleAppearance = R.style.TextAppearance_Usanami_Player_HeaderTitle
+		TextViewCompat.setTextAppearance(content.tvContentTitle, titleAppearance)
+		TextViewCompat.setTextAppearance(content.tvContentTitleIncoming, titleAppearance)
+		TextViewCompat.setTextAppearance(viewBinding.episodesPanel.tvEpisodesHeader, titleAppearance)
+		val bold = Typeface.create("sans-serif-medium", Typeface.BOLD)
+		listOf(
+			content.tvSeriesLabel,
+			content.tvMetaQuality,
+			content.tvSubtitleLabel,
+			content.tvRatingBadge,
+			content.btnDescriptionToggle,
+		).forEach { it.typeface = bold }
+		content.tvEpisodeNumber.refreshTypeface()
 	}
 
 	// ───── Nami surfaces / sizing / wave ─────
@@ -514,6 +548,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		dismissTransientSheets()
 		controlsVisible = false
 		bindUi()
+		ensureHeaderTypography()
 		if (!newLandscape && !isFullscreen && requestedOrientation != originalOrientation) {
 			requestedOrientation = originalOrientation
 		}
@@ -532,21 +567,9 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 	}
 
 	private fun applyVideoAspectRatio() {
-		viewBinding.videoContainer.doOnLayout { v ->
-			if (isLandscape) return@doOnLayout
-			val width = v.width
-			if (width <= 0) return@doOnLayout
-			val target = width * 9 / 16
-			if (v.layoutParams.height != target) {
-				v.post {
-					if (isLandscape) return@post
-					val lp = v.layoutParams
-					if (lp.height != target) {
-						lp.height = target
-						v.layoutParams = lp
-					}
-				}
-			}
+		viewBinding.videoContainer.doOnLayout {
+			if (isLandscape || isFullscreen) return@doOnLayout
+			contentSheet?.refreshMetrics()
 		}
 	}
 
@@ -562,8 +585,8 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 				v.updatePadding(top = bars.top, left = bars.left, right = bars.right)
 				insets
 			}
-			val scroll = viewBinding.contentScroll
-			ViewCompat.setOnApplyWindowInsetsListener(scroll) { v, insets ->
+			val sheet = viewBinding.contentSheet
+			ViewCompat.setOnApplyWindowInsetsListener(sheet) { v, insets ->
 				val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
 				v.updatePadding(bottom = bars.bottom)
 				insets
@@ -750,11 +773,12 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		}
 		inlineEpisodesController = EpisodesPanelController(
 			context = this,
-			binding = content.episodesPanel,
+			binding = viewBinding.episodesPanel,
 			settings = settings,
 			isSheet = false,
 			onEpisodeClick = { episode -> onEpisodeSelected(episode, fromSheet = false) },
-			contentScroll = viewBinding.contentScroll,
+			inlinePanel = true,
+			onRequestExpand = { contentSheet?.settle(PlayerContentSheet.Level.EPISODES) },
 		)
 	}
 
@@ -1304,7 +1328,8 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			mainHandler.removeCallbacks(hideControlsRunnable)
 			viewBinding.controlsRoot.animate().cancel()
 			viewBinding.controlsRoot.visibility = View.GONE
-			viewBinding.contentScroll.visibility = View.GONE
+			viewBinding.contentSheet.visibility = View.GONE
+			contentSheet?.setEnabled(false)
 			viewBinding.btnUnlock.visibility = View.VISIBLE
 			hideAllGestureOverlays()
 			closeSideSheet()
@@ -1312,8 +1337,9 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		} else {
 			viewBinding.btnUnlock.visibility = View.GONE
 			if (!isFullscreen && !viewModel.isInPipMode.value) {
-				viewBinding.contentScroll.visibility = View.VISIBLE
+				viewBinding.contentSheet.visibility = View.VISIBLE
 			}
+			contentSheet?.setEnabled(!isFullscreen && !isLandscape && !viewModel.isInPipMode.value)
 			updateBufferingState(player?.playbackState == Player.STATE_BUFFERING)
 			if (holdSpeedTriggered) showHoldSpeedPill()
 		}
@@ -2604,7 +2630,8 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			return
 		}
 		descriptionExpanded = false
-		content.cardDescription.visibility = View.VISIBLE
+		content.cardDescription.visibility =
+			if (contentSheet?.currentLevel == PlayerContentSheet.Level.EPISODES) View.GONE else View.VISIBLE
 		content.tvDescription.text = spanned
 		applyDescriptionState()
 		content.tvDescription.post { refreshDescriptionToggle() }
@@ -2664,11 +2691,8 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 
 	private fun scrollToInlineEpisodes() {
 		if (isFullscreen) return
-		val scroll = viewBinding.contentScroll
-		val target = viewBinding.playerContent.episodesPanel.root
-		scroll.post {
-			scroll.smoothScrollTo(0, target.top)
-		}
+		contentSheet?.settle(PlayerContentSheet.Level.EPISODES)
+		inlineEpisodesController?.scrollToCurrent()
 	}
 
 	private fun openSideSheet() {
@@ -3212,7 +3236,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			closeSideSheet(immediate = true)
 			viewBinding.controlsRoot.visibility = View.GONE
 			viewBinding.btnUnlock.visibility = View.GONE
-			viewBinding.contentScroll.visibility = View.GONE
+			viewBinding.contentSheet.visibility = View.GONE
 			viewBinding.bufferingIndicator.visibility = View.GONE
 		} else {
 			if (!backgroundAudioOnly) {
@@ -3231,6 +3255,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		applyPipVideoLayout(isInPictureInPictureMode)
 		if (!isInPictureInPictureMode) refreshWave()
 		updateWaveState()
+		if (!isInPictureInPictureMode) ensureHeaderTypography()
 	}
 
 	/**

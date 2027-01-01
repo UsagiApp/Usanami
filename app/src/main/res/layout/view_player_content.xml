@@ -5,7 +5,7 @@
 	android:layout_height="wrap_content"
 	android:orientation="vertical"
 	android:paddingTop="8dp"
-	android:paddingBottom="24dp">
+	android:paddingBottom="8dp">
 
 	<LinearLayout
 		android:layout_width="match_parent"
@@ -37,6 +37,7 @@
 				android:letterSpacing="0.08"
 				android:maxLines="1"
 				android:textAllCaps="true"
+				android:fontFamily="sans-serif-medium"
 				android:textSize="11sp"
 				android:textStyle="bold"
 				android:textColor="?attr/colorPrimary"
@@ -56,7 +57,7 @@
 					android:layout_height="wrap_content"
 					android:ellipsize="end"
 					android:maxLines="2"
-					android:textAppearance="?attr/textAppearanceTitleLarge"
+					android:textAppearance="@style/TextAppearance.Usanami.Player.HeaderTitle"
 					android:textColor="?attr/colorOnSurface" />
 
 				<TextView
@@ -83,6 +84,7 @@
 					android:layout_height="24dp"
 					android:background="@drawable/bg_player_badge_quality"
 					android:drawablePadding="4dp"
+					android:fontFamily="sans-serif-medium"
 					android:fontFeatureSettings="tnum"
 					android:gravity="center_vertical"
 					android:includeFontPadding="false"
@@ -103,6 +105,7 @@
 					android:background="@drawable/bg_player_badge_subtitle"
 					android:drawablePadding="4dp"
 					android:ellipsize="end"
+					android:fontFamily="sans-serif-medium"
 					android:gravity="center_vertical"
 					android:includeFontPadding="false"
 					android:maxLines="1"
@@ -226,6 +229,7 @@
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"
 				android:background="@drawable/bg_player_rating_badge"
+				android:fontFamily="sans-serif-medium"
 				android:fontFeatureSettings="tnum"
 				android:maxLines="1"
 				android:paddingStart="9dp"
@@ -256,6 +260,7 @@
 				android:clickable="true"
 				android:focusable="true"
 				android:paddingTop="4dp"
+				android:fontFamily="sans-serif-medium"
 				android:paddingBottom="4dp"
 				android:textAppearance="?attr/textAppearanceLabelLarge"
 				android:textStyle="bold"
@@ -263,12 +268,4 @@
 		</LinearLayout>
 	</com.google.android.material.card.MaterialCardView>
 
-	<include
-		android:id="@+id/episodesPanel"
-		layout="@layout/view_episodes_panel"
-		android:layout_width="match_parent"
-		android:layout_height="wrap_content"
-		android:layout_marginStart="16dp"
-		android:layout_marginTop="22dp"
-		android:layout_marginEnd="16dp" />
 </LinearLayout>

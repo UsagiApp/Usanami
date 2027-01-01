@@ -470,7 +470,7 @@
 			android:layout_height="match_parent" />
 	</FrameLayout>
 
-	<!-- Shared binding stub: landscape keeps playback controls inside the video overlay. -->
+	<!-- Shared binding stubs: landscape keeps playback controls inside the video overlay. -->
 	<androidx.core.widget.NestedScrollView
 		android:id="@+id/contentScroll"
 		android:layout_width="match_parent"
@@ -483,6 +483,19 @@
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content" />
 	</androidx.core.widget.NestedScrollView>
+
+	<LinearLayout
+		android:id="@+id/contentSheet"
+		android:layout_width="0dp"
+		android:layout_height="0dp"
+		android:visibility="gone">
+
+		<include
+			android:id="@+id/episodesPanel"
+			layout="@layout/view_episodes_panel"
+			android:layout_width="0dp"
+			android:layout_height="0dp" />
+	</LinearLayout>
 
 	<FrameLayout
 		android:id="@+id/sideSheetContainer"
