@@ -271,9 +271,16 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 		loadPlaylistFromIntent()
 	}
 
-	/** Back while playing goes to PiP; back while paused/stopped saves progress and exits. */
+	/**
+	 * Back leaves fullscreen first; outside fullscreen it goes to PiP while playing,
+	 * and saves progress and exits while paused/stopped.
+	 */
 	private fun handleBackPressed() {
 		if (viewBinding.contentSheet.visibility == View.VISIBLE && contentSheet?.collapseIfExpanded() == true) {
+			return
+		}
+		if (isFullscreen) {
+			exitFullscreen()
 			return
 		}
 		val p = player
