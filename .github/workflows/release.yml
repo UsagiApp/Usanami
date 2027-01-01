@@ -52,4 +52,16 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create "${{ github.ref_name }}" "$APK" --generate-notes --title "Usanami ${{ github.ref_name }}"
+          TAG: ${{ github.ref_name }}
+        run: |
+          args=(--title "Usanami $TAG")
+          notes_file=".github/release-notes/$TAG.md"
+          if [[ -f "$notes_file" ]]; then
+            args+=(--notes-file "$notes_file")
+          else
+            args+=(--generate-notes)
+          fi
+          if [[ "$TAG" == *-* ]]; then
+            args+=(--prerelease)
+          fi
+          gh release create "$TAG" "$APK" "${args[@]}"
