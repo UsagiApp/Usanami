@@ -26,6 +26,15 @@
 -keep class org.jsoup.parser.Tag
 -keep class org.jsoup.internal.StringUtil
 
+# Native Tsuki plugins are loaded at runtime through DexClassLoader and
+# link against the app's copy of these APIs and runtime libraries.
+-keep class tsuki.** { *; }
+-keep class org.jsoup.** { *; }
+-keep class kotlin.** { *; }
+-keep class kotlinx.coroutines.** { *; }
+-keep class org.json.** { *; }
+-keep class okhttp3.** { *; }
+
 # For core-exts dependency, optimization is needed if possible
 -keep class org.koitharu.kotatsu.parsers.** { *; }
 -keep class * extends org.koitharu.kotatsu.parsers.MangaLoaderContext { *; }
