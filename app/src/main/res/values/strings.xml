@@ -1149,7 +1149,8 @@
 	<string name="player_gesture_brightness_label">Brightness</string>
 	<string name="player_gesture_volume_label">Volume</string>
 	<string name="player_subtitle_chip">Subtitles %1$s</string>
-	<string name="player_subtitle_off_chip">Subtitles off</string>
+	<string name="player_subtitle_off_chip">No subtitles</string>
+	<string name="player_subtitle_unsupported">This source doesn\'t support subtitles</string>
 	<string name="player_subtitle_lang_vi">Vietnamese</string>
 	<string name="player_subtitle_lang_en">English</string>
 	<string name="player_subtitle_lang_ja">Japanese</string>

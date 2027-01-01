@@ -25,11 +25,18 @@ class OptionSheet : BottomSheetDialogFragment() {
 	private var listener: ((Int) -> Unit)? = null
 	private var headerActionText: String? = null
 	private var headerActionListener: (() -> Unit)? = null
+	private var emptyMessage: String? = null
 	private var viewBinding: BottomSheetOptionsBinding? = null
 
 	fun configureHeaderAction(text: String, onClick: () -> Unit): OptionSheet {
 		this.headerActionText = text
 		this.headerActionListener = onClick
+		return this
+	}
+
+	/** Text shown instead of the option list when [options] is empty. */
+	fun configureEmptyMessage(text: String): OptionSheet {
+		this.emptyMessage = text
 		return this
 	}
 
@@ -58,6 +65,14 @@ class OptionSheet : BottomSheetDialogFragment() {
 		binding.tvSheetTitle.text = sheetTitle
 		binding.rvOptions.layoutManager = LinearLayoutManager(requireContext())
 		binding.rvOptions.adapter = OptionAdapter()
+		val empty = emptyMessage
+		if (options.isEmpty() && empty != null) {
+			binding.tvSheetEmpty.text = empty
+			binding.tvSheetEmpty.visibility = View.VISIBLE
+			binding.rvOptions.visibility = View.GONE
+		} else {
+			binding.tvSheetEmpty.visibility = View.GONE
+		}
 		val action = headerActionText
 		if (action != null) {
 			binding.btnSheetHeaderAction.visibility = View.VISIBLE

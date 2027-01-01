@@ -1059,7 +1059,8 @@
 	<string name="player_gesture_brightness_label">Độ sáng</string>
 	<string name="player_gesture_volume_label">Âm lượng</string>
 	<string name="player_subtitle_chip">Phụ đề %1$s</string>
-	<string name="player_subtitle_off_chip">Phụ đề tắt</string>
+	<string name="player_subtitle_off_chip">Không có phụ đề</string>
+	<string name="player_subtitle_unsupported">Nguồn này không hỗ trợ phụ đề</string>
 	<string name="player_subtitle_lang_vi">Việt</string>
 	<string name="player_subtitle_lang_en">Anh</string>
 	<string name="player_subtitle_lang_ja">Nhật</string>

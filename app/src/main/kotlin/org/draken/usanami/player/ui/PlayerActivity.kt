@@ -1142,9 +1142,11 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			if (group.type != C.TRACK_TYPE_TEXT) continue
 			for (i in 0 until group.length) {
 				val format = group.getTrackFormat(i)
+				// A track with neither label nor language is a phantom track from the
+				// stream; it has no name to show and must not become a "Phụ đề" entry.
 				val label = format.label?.takeIf { it.isNotBlank() }
 					?: format.language?.takeIf { it.isNotBlank() }
-					?: getString(R.string.subtitles)
+					?: continue
 				subtitles += SubtitleTrack(
 					index = subtitles.size,
 					label = label,
@@ -2154,13 +2156,22 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 	private fun showSubtitleSheet() {
 		if (supportFragmentManager.findFragmentByTag(TAG_SUBTITLE_SHEET) != null) return
 		val tracks = viewModel.subtitleTracks.value
-		val labels = buildList {
-			add(getString(R.string.subtitle_off))
-			tracks.forEach { add(it.label) }
-		}
-		val selected = viewModel.selectedSubtitleIndex.value + 1
-		OptionSheet()
-			.configure(
+		val sheet = OptionSheet()
+		if (tracks.isEmpty()) {
+			sheet
+				.configure(
+					title = getString(R.string.subtitles),
+					options = emptyList(),
+					selectedIndex = -1,
+				) { }
+				.configureEmptyMessage(getString(R.string.player_subtitle_unsupported))
+		} else {
+			val labels = buildList {
+				add(getString(R.string.subtitle_off))
+				tracks.forEach { add(it.label) }
+			}
+			val selected = viewModel.selectedSubtitleIndex.value + 1
+			sheet.configure(
 				title = getString(R.string.subtitles),
 				options = labels,
 				selectedIndex = selected,
@@ -2171,6 +2182,8 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 				updateSubtitleUi()
 				scheduleHideControls()
 			}
+		}
+		sheet
 			.configureHeaderAction(getString(R.string.player_subtitle_customize)) {
 				showSubtitleStyleSheet()
 			}
@@ -2536,6 +2549,7 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 	}
 
 	private fun updateSubtitleUi() {
+		val hasTracks = viewModel.subtitleTracks.value.isNotEmpty()
 		val track = selectedSubtitle()
 		val off = viewModel.selectedSubtitleIndex.value < 0 || track == null
 		val chip = if (off) {
@@ -2544,13 +2558,22 @@ class PlayerActivity : BaseFullscreenActivity<ActivityPlayerBinding>() {
 			getString(R.string.player_subtitle_chip, subtitleLanguageShort(track!!))
 		}
 		val bottom = viewBinding.bottomBar
+		val content = viewBinding.playerContent
+		// No subtitle track from the source: hide the chip and the meta badges
+		// instead of showing a dead "no subtitles" control. The action button
+		// stays so the sheet can explain that the source has no subtitles.
+		val visibility = if (hasTracks) View.VISIBLE else View.GONE
+		val changed = bottom.chipSubtitles.visibility != visibility
+		bottom.chipSubtitles.visibility = visibility
 		bottom.chipSubtitles.text = chip
 		bottom.chipSubtitles.isSelected = !off
-		val content = viewBinding.playerContent
 		content.btnActionSubtitles.text = chip
 		content.btnActionSubtitles.isSelected = !off
 		viewBinding.topBar.tvSubtitleLabel.text = chip
+		viewBinding.topBar.tvSubtitleLabel.visibility = visibility
 		content.tvSubtitleLabel.text = chip
+		content.tvSubtitleLabel.visibility = visibility
+		if (changed) viewBinding.root.post { setupTouchTargets() }
 	}
 
 	private fun updateSpeedUi() {
