@@ -141,6 +141,7 @@ class ReadButtonDelegate(
 	private fun buildLabel(isLoading: Boolean, info: HistoryInfo): CharSequence {
 		if (isLoading) return context.getString(R.string.loading_)
 		if (info.isIncognitoMode) return context.getString(R.string.incognito)
+		if (info.totalEpisodes == 0) return context.getString(R.string.no_episodes)
 		val hint = when {
 			info.canContinue && info.estimatedTime?.formatShort(context.resources) != null ->
 				context.getString(

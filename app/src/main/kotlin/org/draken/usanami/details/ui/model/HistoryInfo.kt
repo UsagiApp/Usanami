@@ -13,8 +13,9 @@ data class HistoryInfo(
 	val canDownload: Boolean,
 	val estimatedTime: ReadingTime?,
 ) {
+	/** Read and download need at least one episode; 0 keeps both buttons disabled. */
 	val isValid: Boolean
-		get() = totalEpisodes >= 0
+		get() = totalEpisodes > 0
 
 	val canContinue
 		get() = currentEpisode >= 0
