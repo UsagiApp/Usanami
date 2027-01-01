@@ -38,7 +38,7 @@
 		android:tooltipText="@string/show_menu"
 		app:srcCompat="@drawable/abc_ic_menu_overflow_material" />
 
-	<com.google.android.material.progressindicator.CircularProgressIndicator
+	<org.draken.usanami.core.ui.widgets.UsanamiCircularProgressIndicator
 		android:id="@+id/progressBar"
 		android:layout_width="wrap_content"
 		android:layout_height="wrap_content"

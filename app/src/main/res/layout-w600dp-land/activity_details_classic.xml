@@ -369,7 +369,7 @@
 						tools:listitem="@layout/item_scrobbling_info"
 						tools:visibility="visible" />
 
-					<com.google.android.material.progressindicator.LinearProgressIndicator
+					<org.draken.usanami.core.ui.widgets.UsanamiLinearProgressIndicator
 						android:id="@+id/progressBar"
 						android:layout_width="0dp"
 						android:layout_height="wrap_content"

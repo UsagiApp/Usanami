@@ -53,7 +53,7 @@
                 android:textColor="?android:textColorSecondary"
                 tools:text="250MB / 10GB" />
 
-            <com.google.android.material.progressindicator.LinearProgressIndicator
+            <org.draken.usanami.core.ui.widgets.UsanamiLinearProgressIndicator
                 android:id="@+id/indicator_size"
                 android:layout_width="160dp"
                 android:layout_height="wrap_content"

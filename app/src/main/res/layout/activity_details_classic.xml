@@ -428,7 +428,7 @@
 						app:constraint_referenced_ids="recyclerView_related,textView_related_title,button_related_more"
 						tools:visibility="visible" />
 
-					<com.google.android.material.progressindicator.LinearProgressIndicator
+					<org.draken.usanami.core.ui.widgets.UsanamiLinearProgressIndicator
 						android:id="@+id/progressBar"
 						android:layout_width="0dp"
 						android:layout_height="wrap_content"

@@ -15,7 +15,7 @@
 		android:visibility="gone"
 		tools:visibility="visible">
 
-		<com.google.android.material.progressindicator.CircularProgressIndicator
+		<org.draken.usanami.core.ui.widgets.UsanamiCircularProgressIndicator
 			android:id="@+id/progressBar"
 			android:layout_width="wrap_content"
 			android:layout_height="wrap_content"

@@ -63,7 +63,7 @@
 			app:barrierDirection="bottom"
 			app:constraint_referenced_ids="imageView_cover,textView_status,button_expand,textView_details" />
 
-		<com.google.android.material.progressindicator.LinearProgressIndicator
+		<org.draken.usanami.core.ui.widgets.UsanamiLinearProgressIndicator
 			android:id="@+id/progressBar"
 			android:layout_width="0dp"
 			android:layout_height="wrap_content"

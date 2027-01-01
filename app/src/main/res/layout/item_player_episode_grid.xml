@@ -133,7 +133,7 @@
 			android:textStyle="bold"
 			android:textColor="@color/player_episode_text" />
 
-		<com.google.android.material.progressindicator.LinearProgressIndicator
+		<org.draken.usanami.core.ui.widgets.UsanamiLinearProgressIndicator
 			android:id="@+id/progressBar"
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"

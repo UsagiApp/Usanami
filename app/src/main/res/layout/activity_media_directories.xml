@@ -34,7 +34,7 @@
         app:layout_behavior="com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior"
         tools:listitem="@layout/item_storage_config2" />
 
-    <com.google.android.material.progressindicator.LinearProgressIndicator
+    <org.draken.usanami.core.ui.widgets.UsanamiLinearProgressIndicator
         android:id="@+id/progressBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

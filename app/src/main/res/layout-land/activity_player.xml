@@ -101,7 +101,7 @@
 			android:layout_height="1dp"
 			android:visibility="gone" />
 
-		<com.google.android.material.progressindicator.CircularProgressIndicator
+		<org.draken.usanami.core.ui.widgets.UsanamiCircularProgressIndicator
 			android:id="@+id/bufferingIndicator"
 			android:layout_width="wrap_content"
 			android:layout_height="wrap_content"
@@ -440,7 +440,7 @@
 				android:textAppearance="?attr/textAppearanceBodySmall"
 				android:textColor="?attr/colorOnPrimaryContainer" />
 
-			<com.google.android.material.progressindicator.LinearProgressIndicator
+			<org.draken.usanami.core.ui.widgets.UsanamiLinearProgressIndicator
 				android:id="@+id/holdProgress"
 				android:layout_width="220dp"
 				android:layout_height="wrap_content"

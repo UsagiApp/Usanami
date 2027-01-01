@@ -86,7 +86,7 @@
 				tools:title="@string/download_option_next_unread_n_episodes"
 				tools:visibility="visible" />
 
-			<com.google.android.material.progressindicator.LinearProgressIndicator
+			<org.draken.usanami.core.ui.widgets.UsanamiLinearProgressIndicator
 				android:id="@+id/progressBar"
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content" />

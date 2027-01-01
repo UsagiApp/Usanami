@@ -22,7 +22,7 @@
 
 	</androidx.core.widget.NestedScrollView>
 
-	<com.google.android.material.progressindicator.LinearProgressIndicator
+	<org.draken.usanami.core.ui.widgets.UsanamiLinearProgressIndicator
 		android:id="@+id/progressBar"
 		android:layout_width="wrap_content"
 		android:layout_height="match_parent"

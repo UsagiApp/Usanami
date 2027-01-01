@@ -54,7 +54,7 @@
 				app:strokeWidth="1dp"
 				tools:src="@tools:sample/backgrounds/scenic" />
 
-			<com.google.android.material.progressindicator.CircularProgressIndicator
+			<org.draken.usanami.core.ui.widgets.UsanamiCircularProgressIndicator
 				android:id="@+id/progress_before"
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"
@@ -91,7 +91,7 @@
 				app:strokeWidth="1dp"
 				tools:src="@tools:sample/backgrounds/scenic" />
 
-			<com.google.android.material.progressindicator.CircularProgressIndicator
+			<org.draken.usanami.core.ui.widgets.UsanamiCircularProgressIndicator
 				android:id="@+id/progress_after"
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"
