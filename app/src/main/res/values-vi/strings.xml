@@ -1120,7 +1120,7 @@
     <string name="download_option_first_n_episodes">Từ đầu đến %s</string>
     <string name="download_option_next_unread_n_episodes">Từ chưa đọc đến %s</string>
     <string name="local_media_directories">Thư mục anime trên thiết bị</string>
-    <string name="related_media">Anime liên quan</string>
+    <string name="related_media">Có thể bạn sẽ thích</string>
     <string name="related_media_summary">Hiển thị danh sách anime có liên quan. Đôi khi có thể không có hoặc không liên quan</string>
     <string name="media_list">Danh sách anime</string>
     <string name="content_type_media">Nội dung</string>
