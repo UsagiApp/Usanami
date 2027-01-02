@@ -14,7 +14,7 @@ collections = "1.5.0"
 # 2.5.3 crashed (issue 1268); 2.10.0 has 16 KB-aligned native libs
 conscrypt = "2.10.0"
 constraintlayout = "2.2.1"
-coreKtx = "1.17.0"
+coreKtx = "1.19.0"
 coroutines = "1.10.2"
 dagger = "2.57.2"
 desugar = "2.1.5"
